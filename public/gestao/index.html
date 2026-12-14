@@ -1589,6 +1589,7 @@ VIEWS.empresa={
       <div class="row"><div><label for="eimo">Modo</label><select id="eimo"><option value="simulacao">Simulação (mostra na tela)</option><option value="direto" ${impCfg().modo==='direto'?'selected':''}>Direto na impressora (recomendado)</option><option value="pdf" ${impCfg().modo==='pdf'?'selected':''}>Cupom em PDF (baixa o arquivo)</option></select></div>
        <div><label for="eimm">Modelo</label><select id="eimm">${IMP_MODELOS.map(m=>`<option ${impCfg().modelo===m?'selected':''}>${m}</option>`).join('')}</select></div></div>
       <div class="row" style="margin-top:10px"><div><label for="eimp">Largura do papel</label><select id="eimp"><option value="80">80 mm (48 colunas)</option><option value="58" ${impCfg().papel==='58'?'selected':''}>58 mm (32 colunas)</option></select></div>
+       <div><label for="eimf">Tamanho da letra</label><select id="eimf">${[['normal','Normal'],['grande','Grande (recomendado)'],['maior','Extra grande']].map(([k,n])=>`<option value="${k}" ${(impCfg().fonte||'grande')===k?'selected':''}>${n}</option>`).join('')}</select></div>
        <div><label for="eimv">Vias do cupom</label><select id="eimv">${[1,2,3].map(n=>`<option ${num(impCfg().vias)===n?'selected':''}>${n}</option>`).join('')}</select></div></div>
       <label style="display:flex;gap:10px;align-items:center;color:var(--ink);font-size:15px;margin:12px 0 0"><input type="checkbox" id="eima" ${impCfg().auto?'checked':''} style="width:20px;height:20px;min-height:0;accent-color:var(--acc)">Imprimir sozinho ao finalizar venda, enviar mesa para a produção e aprovar orçamento</label>
       <label style="display:flex;gap:10px;align-items:center;color:var(--ink);font-size:15px;margin:8px 0 0"><input type="checkbox" id="eimc" ${impCfg().producao!==false?'checked':''} style="width:20px;height:20px;min-height:0;accent-color:var(--acc)">Imprimir também a via da produção (sem preços)</label>
@@ -1612,7 +1613,7 @@ VIEWS.empresa={
     $('#emenu').onchange=e=>{rasc.menu=e.target.value;aplicaTema(rasc)};
     $('#elg').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{rasc.logo=await reduzImagem(f);lg();aplicaTema(rasc)}catch{toast('Não consegui ler essa imagem.')}};
     $('#elgx').onclick=()=>{rasc.logo='';lg();aplicaTema(rasc)};
-    const ler=()=>({...rasc,nome:val('enome'),razao:val('erazao'),cnpj:val('ecnpj'),ie:val('eie'),telefone:val('etel'),whatsapp:val('ewpp'),email:val('eeml'),instagram:val('eig'),site:val('esite'),pix:val('epix'),cidade:val('ecid'),margem:val('emg')===''?'':Math.min(95,Math.max(0,num(val('emg')))),taxaIfood:Math.min(100,Math.max(0,num(val('etxi')))),taxaKeeta:Math.min(100,Math.max(0,num(val('etxk')))),endereco:val('eend'),horario:val('ehor'),rodape:val('erod'),impressora:{modo:$('#eimo').value,modelo:$('#eimm').value,papel:$('#eimp').value,vias:num($('#eimv').value)||1,auto:$('#eima').checked,producao:$('#eimc').checked}});
+    const ler=()=>({...rasc,nome:val('enome'),razao:val('erazao'),cnpj:val('ecnpj'),ie:val('eie'),telefone:val('etel'),whatsapp:val('ewpp'),email:val('eeml'),instagram:val('eig'),site:val('esite'),pix:val('epix'),cidade:val('ecid'),margem:val('emg')===''?'':Math.min(95,Math.max(0,num(val('emg')))),taxaIfood:Math.min(100,Math.max(0,num(val('etxi')))),taxaKeeta:Math.min(100,Math.max(0,num(val('etxk')))),endereco:val('eend'),horario:val('ehor'),rodape:val('erod'),impressora:{modo:$('#eimo').value,modelo:$('#eimm').value,papel:$('#eimp').value,vias:num($('#eimv').value)||1,auto:$('#eima').checked,producao:$('#eimc').checked,fonte:$('#eimf').value}});
     $('#edesf').onclick=()=>{aplicaTema(EMP);route()};
     $('#epdf').onclick=()=>pdfOrcamento({numero:'EXEMPLO',clienteNome:'Cliente de exemplo',evento:addDays(today(),10),validade:addDays(today(),7),itens:[{nome:'Bolo de aniversário 2 kg',qtd:1,preco:180},{nome:'Cento de brigadeiros',qtd:2,preco:140}],frete:15,sinal:150,obs:'Exemplo para conferir o layout.'},ler());
     $('#eimt').onclick=()=>{const e=ler(),cfg=impCfg(e);const C=Cupom(cfg);const sv=EMP;EMP=e;
@@ -1659,8 +1660,8 @@ function reduzImagem(file){return new Promise((ok,no)=>{const u=URL.createObject
 
 /* ---------- IMPRESSORA (Bematech / ESC-POS) ---------- */
 const IMP_MODELOS=['Bematech MP-4200 TH','Bematech MP-4200 HS','Bematech MP-100S TH','Bematech MP-2800 TH','Bematech MP-4000 TH','Outra impressora térmica'];
-const impCfg=(e=EMP)=>({modo:'simulacao',modelo:IMP_MODELOS[0],papel:'80',vias:1,auto:false,producao:true,...(e.impressora||{})});
-const impCols=cfg=>cfg.papel==='58'?32:48;
+const impCfg=(e=EMP)=>({modo:'simulacao',modelo:IMP_MODELOS[0],papel:'80',vias:1,auto:false,producao:true,fonte:'grande',...(e.impressora||{})});
+const impCols=cfg=>{const f=cfg.fonte||'grande';return cfg.papel==='58'?(f==='maior'?24:f==='grande'?28:32):(f==='maior'?36:f==='grande'?42:48)};
 function Cupom(cfg){const W=impCols(cfg);const L=[];
   const wrap=(t,w)=>{const out=[];String(t??'').split('\n').forEach(par=>{let ln='';par.split(/\s+/).filter(Boolean).forEach(wd=>{while(wd.length>w){if(ln){out.push(ln);ln=''}out.push(wd.slice(0,w));wd=wd.slice(w)}if(!ln)ln=wd;else if((ln+' '+wd).length<=w)ln+=' '+wd;else{out.push(ln);ln=wd}});out.push(ln)});return out};
   const C={W,L,
@@ -1720,7 +1721,7 @@ async function imprimir(cupons,nome,cfg=impCfg()){
 // Direto: monta a bobina num quadro invisível e manda para a impressora padrão (com o Chrome em --kiosk-printing sai sem janela)
 function imprimirDireto(fol,nome,cfg){
   const W=impCols(cfg),larg=cfg.papel==='58'?58:80,util=cfg.papel==='58'?48:72,fs=+(util/W/0.6).toFixed(3),mx=(larg-util)/2;
-  const html=`<!doctype html><html><head><meta charset="utf-8"><title>${esc(nome)}</title><style>@page{margin:0}html,body{margin:0;padding:0;background:#fff;color:#000}.c{width:${util}mm;padding:2mm ${mx}mm 8mm;font:${fs}mm/1.22 "Courier New",Courier,monospace;white-space:pre}.b{font-weight:700}.big{font-size:${fs*2}mm;font-weight:700;line-height:1.15}.c+.c{break-before:page}</style></head><body>${fol.map(c=>`<div class="c">${c.L.map(l=>`<div class="${l.b?'b':''}${l.big?' big':''}">${esc(l.t)||' '}</div>`).join('')}</div>`).join('')}</body></html>`;
+  const html=`<!doctype html><html><head><meta charset="utf-8"><title>${esc(nome)}</title><style>@page{margin:0}html,body{margin:0;padding:0;background:#fff;color:#000}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}.c{width:${util}mm;padding:2mm ${mx}mm 8mm;font:700 ${fs}mm/1.25 "Courier New",Courier,monospace;color:#000;white-space:pre;-webkit-text-stroke:.12mm #000}.big{font-size:${fs*2}mm;font-weight:900;line-height:1.15}.c+.c{break-before:page}</style></head><body>${fol.map(c=>`<div class="c">${c.L.map(l=>`<div class="${l.b?'b':''}${l.big?' big':''}">${esc(l.t)||' '}</div>`).join('')}</div>`).join('')}</body></html>`;
   document.getElementById('dgprt')?.remove();
   const f=document.createElement('iframe');f.id='dgprt';f.title='Impressão';f.setAttribute('aria-hidden','true');f.tabIndex=-1;
   f.style.cssText='position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0;pointer-events:none';
@@ -1741,7 +1742,7 @@ async function cupomPdf(fol,nome,cfg){
   const fs=util/W/0.2117,lh=fs*0.42,mx=(larg-util)/2;let doc;
   fol.forEach(c=>{const h=Math.max(larg+20,8+c.L.reduce((s,l)=>s+(l.big?lh*1.9:lh),0)+10);
     if(!doc)doc=new jsPDF({unit:'mm',format:[larg,h],orientation:'portrait'});else doc.addPage([larg,h],'portrait');
-    let y=6;c.L.forEach(l=>{doc.setFont('courier',l.b||l.big?'bold':'normal');doc.setFontSize(l.big?fs*2:fs);y+=l.big?lh*1.9:lh;doc.text(pdfTxt(l.t),mx,y)})});
+    let y=6;c.L.forEach(l=>{doc.setFont('courier','bold');doc.setFontSize(l.big?fs*2:fs);y+=l.big?lh*1.9:lh;doc.text(pdfTxt(l.t),mx,y)})});
   try{await dl.save({filename:nome,data:doc.output('blob')});toast('Cupom pronto. Abra e imprima na '+cfg.modelo.replace(/ \(.*\)/,''))}catch(err){if(err?.code!=='declined')toast('Não foi possível baixar o cupom aqui.')}}
 const impAuto=()=>impCfg().auto;
 
