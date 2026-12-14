@@ -104,6 +104,14 @@ drop policy if exists usuarios_nome on usuarios;
 create policy usuarios_nome on usuarios for update to authenticated
   using (id = (select auth.uid())) with check (id = (select auth.uid()) and dono = (select eh_dono()));
 
+-- Permissões da API (projetos novos do Supabase não liberam tabelas novas sozinhos).
+-- Quem pode ver o quê continua decidido pelas regras acima.
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on table docs to authenticated;
+grant select, update on table usuarios to authenticated;
+grant execute on function public.eh_dono(), public.tem_acesso() to authenticated;
+revoke all on table docs, usuarios from anon;
+
 -- Atualização ao vivo entre os aparelhos.
 do $$ begin
   alter publication supabase_realtime add table docs;
