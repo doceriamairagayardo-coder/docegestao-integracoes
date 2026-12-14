@@ -1696,7 +1696,6 @@ function cupomPedido(p,cfg,precos){const C=Cupom(cfg);const o=origemDe(p);const 
   C.cab(orig,precos?'EXPEDICAO':'PRODUCAO',o==='mesa'?String(p.titulo||'Mesa').toUpperCase():numPed(p)||'',[ent?'Entrega propria':ret?'Retirada na loja':'',p.codigo?'Codigo na plataforma: '+p.codigo:'']);
   C.br().l('Data: '+fdate(p.criadoEm?ymd(new Date(p.criadoEm)):today())+' - '+ftime(p.criadoEm||Date.now()));
   if(p.entrega)C.inv((ent?'Entrega prevista: ':ret?'Retirada: ':'Para: ')+fdate(p.entrega)+(p.hora?' '+p.hora:''));
-  if(o!=='mesa'&&p.titulo)C.l(p.titulo);
   const cl=byId('clientes',p.clienteId);
   if(p.clienteId||p.clienteNome){C.br().l(clienteNome(p),{b:true});if(cl?.telefone)C.l('Tel: '+cl.telefone)}
   if(ent){const end=p.enderecoEntrega||cl?.endereco||'';if(end)C.br().l('Endereco: '+end.replace(/\n/g,', '));if(p.bairro)C.l('Bairro: '+p.bairro);if(entregadorNome(p))C.l('Entregador: '+entregadorNome(p))}
