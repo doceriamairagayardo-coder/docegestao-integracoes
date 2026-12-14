@@ -241,7 +241,7 @@ a.wai{display:inline-flex;align-items:center;justify-content:center;width:40px;h
 #prt{position:fixed;inset:0;background:rgb(20 8 10/.55);backdrop-filter:blur(3px);display:flex;align-items:flex-start;justify-content:center;padding:4vh 12px;overflow:auto;z-index:25}
 #prt .pbox{display:flex;flex-direction:column;align-items:center;gap:12px;max-width:100%}
 #prt .pbar{background:var(--panel);color:var(--ink);border-radius:16px;padding:10px 12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center;border:1px solid var(--line);box-shadow:0 10px 30px rgb(0 0 0/.25)}
-.papel{background:#fff;color:#111;font:12.5px/1.4 "Courier New",Courier,monospace;padding:14px 12px 18px;white-space:pre;box-shadow:0 12px 40px rgb(0 0 0/.35);max-width:100%;overflow-x:auto;color-scheme:light}
+.papel{background:#fff;color:#111;padding:6px 0 10px;box-shadow:0 12px 40px rgb(0 0 0/.35);max-width:100%;overflow-x:auto;color-scheme:light}
 .papel .b{font-weight:700}.papel .big{font-size:2em;line-height:1.15;font-weight:700}.papel .corte{color:#999;text-align:center;margin:10px -12px;border-top:2px dashed #bbb;padding-top:4px;font-size:11px}
 .nvw{position:relative}.nvm{position:absolute;right:0;top:calc(100% + 8px);background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:0 18px 50px rgb(0 0 0/.18);padding:6px;min-width:270px;z-index:16}
 .nvm button{display:flex;gap:12px;align-items:center;width:100%;border:0;background:none;color:var(--ink);font:inherit;text-align:left;padding:10px 12px;border-radius:11px;cursor:pointer}.nvm button:hover,.nvm button:focus-visible{background:var(--soft)}.nvm span{display:flex;flex-direction:column}.nvm small{color:var(--mute);font-size:12.5px}.nvm .i{color:var(--acc)}
@@ -1670,6 +1670,9 @@ function Cupom(cfg){const W=impCols(cfg);const L=[];
     lr:(a,b,o={})=>{a=String(a??'');b=String(b??'');if(a.length+b.length+1>W){wrap(a,W).forEach(x=>L.push({t:x,b:o.b}));a=''}L.push({t:a+' '.repeat(Math.max(1,W-a.length-b.length))+b,b:o.b});return C},
     hr:(ch='-')=>{const u=L[L.length-1];if(u&&/^[-=]+$/.test(u.t)){if(ch==='=')u.t=ch.repeat(W);return C}L.push({t:ch.repeat(W)});return C},
     br:()=>{L.push({t:''});return C},
+    inv:t=>{wrap(t,W).forEach(x=>{const pad=Math.max(0,Math.floor((W-x.length)/2));L.push({t:(' '.repeat(pad)+x).padEnd(W),inv:true})});return C},
+    numero:t=>{L.push({t:String(t??'').slice(0,Math.floor(W/3.6)),num:true});return C},
+    cab:(origem,tipo,numero,sub)=>{if(origem)C.c(origem);C.c(EMP.nome||'Minha doceria');if(tipo)C.c(tipo);C.hr();if(numero!=null&&numero!=='')C.numero(numero);C.hr();(sub||[]).filter(Boolean).forEach(x=>C.c(x));if((sub||[]).some(Boolean))C.hr();return C},
     item:(q,nome,val,obs)=>{const pre=fmtQ(q)+'x ';const v=val==null?'':brl(val);const lines=wrap(nome,W-pre.length-(v?v.length+1:0));
       lines.forEach((x,k)=>{const left=(k?' '.repeat(pre.length):pre)+x;L.push({t:k||!v?left:left+' '.repeat(Math.max(1,W-left.length-v.length))+v})});
       if(obs)wrap('> '+obs,W-pre.length).forEach(x=>L.push({t:' '.repeat(pre.length)+x,b:true}));return C},
@@ -1678,25 +1681,33 @@ function Cupom(cfg){const W=impCols(cfg);const L=[];
     pe:(semValor=true)=>{C.hr();if(semValor)C.c('Documento sem valor fiscal');if(EMP.rodape)C.c(EMP.rodape);C.c(fdate(today())+' '+ftime(Date.now()));return C}
   };return C}
 const agoraTxt=()=>fdate(today())+' '+ftime(Date.now());
-function cupomVenda(v,cfg){const C=Cupom(cfg);C.topo(v.mesaNumero?'MESA '+v.mesaNumero:'VENDA',[fdate(v.dia)+' '+ftime(v.criadoEm||Date.now()),'Cupom de venda']);
-  if(v.clienteId)C.l('Cliente: '+clienteNome(v));C.hr();
-  (v.itens||[]).forEach(i=>C.item(i.qtd,i.nome,num(i.qtd)*num(i.preco)));C.hr();
-  C.lr('Subtotal',brl(v.subtotal??totalItens(v.itens)));if(num(v.servico))C.lr('Servico',brl(v.servico));
-  if(num(v.desconto))C.lr(v.descontoPct?'Desconto ('+String(v.descontoPct).replace('.',',')+'%)':'Desconto','-'+brl(v.desconto));
-  C.lr('TOTAL',brl(v.total),{b:true});C.lr('Pagamento',pagNome(v.pagamento));if(num(v.troco))C.lr('Troco',brl(v.troco));
-  if(v.pagamento==='permuta')C.br().c('Pago com credito de permuta',{b:true});
-  if(v.pagamento==='marcado')C.br().c('Compra marcada - pagar depois',{b:true}).br().c('______________________________').c('Assinatura');
+function cupomVenda(v,cfg){const C=Cupom(cfg);
+  C.cab(v.mesaNumero?'Mesa '+v.mesaNumero:'Venda no balcao','CUPOM DE VENDA',v.mesaNumero?'MESA '+v.mesaNumero:'VENDA',[]);
+  C.br().l('Data: '+fdate(v.dia)+' - '+ftime(v.criadoEm||Date.now()));if(v.clienteId)C.br().l(clienteNome(v));C.hr();
+  const its=v.itens||[];C.l('ITENS ('+its.reduce((s,i)=>s+num(i.qtd),0)+')');its.forEach((i,k)=>{if(k)C.br();C.item(i.qtd,i.nome,num(i.qtd)*num(i.preco))});C.hr();
+  C.c(v.pagamento==='marcado'?'* Compra marcada - pagar depois *':v.pagamento==='permuta'?'* Pago com permuta *':'* Pagamento realizado *').c(pagNome(v.pagamento));C.hr();
+  C.lr('Subtotal:',brl(v.subtotal??totalItens(v.itens)));if(num(v.servico))C.lr('Taxa de servico:',brl(v.servico));
+  if(num(v.desconto))C.lr(v.descontoPct?'Desconto ('+String(v.descontoPct).replace('.',',')+'%):':'Descontos:','-'+brl(v.desconto));
+  C.lr('Total:',brl(v.total),{b:true});if(num(v.troco))C.lr('Troco:',brl(v.troco));
+  if(v.pagamento==='marcado')C.br().br().c('______________________________').c('Assinatura');
   return C.pe()}
-function cupomPedido(p,cfg,precos){const C=Cupom(cfg);const o=origemDe(p);
-  C.topo(o==='mesa'?String(p.titulo||'Mesa').toUpperCase():'PEDIDO',[ORIGENS.find(x=>x[0]===o)?.[1]||'',p.codigo?'#'+p.codigo:'',precos?'':'Via da producao']);
-  if(o!=='mesa'&&p.titulo)C.l(p.titulo,{b:true});
-  if(p.clienteId||p.clienteNome)C.l('Cliente: '+clienteNome(p));
-  const cl=byId('clientes',p.clienteId);if(cl?.telefone)C.l('Tel: '+cl.telefone);
-  if(p.entrega)C.l((p.tipoEntrega==='entrega'?'Entrega: ':p.tipoEntrega==='retirada'?'Retirada: ':'Data: ')+fdate(p.entrega)+(p.hora?' '+p.hora:''),{b:true});
-  if(p.tipoEntrega)C.l(entregaTxt(p));if(entregadorNome(p))C.l('Entregador: '+entregadorNome(p));
-  C.hr();(p.itens||[]).forEach(i=>C.item(i.qtd,i.nome,precos?num(i.qtd)*num(i.preco):null,i.obs));C.hr();
-  if(p.obs)C.l('Obs: '+p.obs,{b:true}).hr();
-  if(precos&&num(p.valor)){C.lr('TOTAL',brl(p.valor),{b:true});C.lr('Pago',brl(p.pago));if(num(p.valor)-num(p.pago)>0.004)C.lr('Falta pagar',brl(num(p.valor)-num(p.pago)),{b:true})}
+function cupomPedido(p,cfg,precos){const C=Cupom(cfg);const o=origemDe(p);const orig=ORIGENS.find(x=>x[0]===o)?.[1]||'';
+  const ent=p.tipoEntrega==='entrega',ret=p.tipoEntrega==='retirada';
+  C.cab(orig,precos?'EXPEDICAO':'PRODUCAO',o==='mesa'?String(p.titulo||'Mesa').toUpperCase():numPed(p)||'',[ent?'Entrega propria':ret?'Retirada na loja':'',p.codigo?'Codigo na plataforma: '+p.codigo:'']);
+  C.br().l('Data: '+fdate(p.criadoEm?ymd(new Date(p.criadoEm)):today())+' - '+ftime(p.criadoEm||Date.now()));
+  if(p.entrega)C.inv((ent?'Entrega prevista: ':ret?'Retirada: ':'Para: ')+fdate(p.entrega)+(p.hora?' '+p.hora:''));
+  if(o!=='mesa'&&p.titulo)C.l(p.titulo);
+  const cl=byId('clientes',p.clienteId);
+  if(p.clienteId||p.clienteNome){C.br().l(clienteNome(p),{b:true});if(cl?.telefone)C.l('Tel: '+cl.telefone)}
+  if(ent){const end=p.enderecoEntrega||cl?.endereco||'';if(end)C.br().l('Endereco: '+end.replace(/\n/g,', '));if(p.bairro)C.l('Bairro: '+p.bairro);if(entregadorNome(p))C.l('Entregador: '+entregadorNome(p))}
+  C.hr();const its=p.itens||[];C.l('ITENS DO PEDIDO ('+its.reduce((s,i)=>s+num(i.qtd),0)+')');
+  its.forEach((i,k)=>{if(k)C.br();C.item(i.qtd,i.nome,precos?num(i.qtd)*num(i.preco):null,i.obs)});
+  if(p.obs)C.br().l('Obs: '+p.obs,{b:true});
+  if(precos&&num(p.valor)){const tot=num(p.valor),pg=num(p.pago),falta=Math.max(0,tot-pg),itens=totalItens(its);
+    C.hr().c(falta<=0.004?'* Pagamento realizado *':pg>0.004?'* Pago em parte *':'* Pagamento na entrega *');if(['ifood','keeta'].includes(o))C.c('Online - '+orig);C.hr();
+    if(itens)C.lr('Valor dos itens:',brl(itens));if(num(p.frete))C.lr('Taxa de entrega:',brl(p.frete));
+    const desc=itens+num(p.frete)-tot;if(itens&&desc>0.004)C.lr('Descontos:','-'+brl(desc));
+    C.lr('Valor total do pedido:',brl(tot));if(pg>0.004)C.lr('Ja pago:','-'+brl(pg));C.hr().lr('Cobrar do cliente:',brl(falta),{b:true})}
   return C.pe(precos)}
 function cupomConta(c,cfg){const C=Cupom(cfg);const sub=totalItens(c.itens);const pes=num(c.pessoas)||1;
   C.topo('MESA '+c.mesaNumero,['Conferencia de conta',agoraTxt()]);
@@ -1718,10 +1729,18 @@ async function imprimir(cupons,nome,cfg=impCfg()){
   if(cfg.modo==='pdf'){await cupomPdf(fol,nome,cfg);return}
   if(cfg.modo==='direto'){imprimirDireto(fol,nome,cfg);return}
   simularImpressao(fol,nome,cfg)}
+// Estilo de bobina (modelo pedido pelo Filipe: letra alta, número grande em bloco preto, faixa preta de destaque)
+const ESTICA=1.35;
+const cupomCss=(fs,util,mx,e='')=>(e?'':`@page{margin:0}html,body{margin:0;padding:0;background:#fff;color:#000}*{-webkit-print-color-adjust:exact;print-color-adjust:exact;box-sizing:border-box}`)+`
+ ${e}.c{box-sizing:border-box;width:${util+2*mx}mm;padding:2mm ${mx}mm 8mm;font:600 ${fs}mm/1 Consolas,"Lucida Console","DejaVu Sans Mono","Courier New",monospace;color:#000;white-space:pre}
+ ${e}.c+.c{break-before:page}${e}.l{height:${(fs*1.18*ESTICA).toFixed(3)}mm;overflow:visible}${e}.l>span{display:inline-block;transform:scaleY(${ESTICA});transform-origin:0 0}
+ ${e}.b{font-weight:800}${e}.big{height:${(fs*2.2*ESTICA).toFixed(3)}mm;font-size:2em;font-weight:800}${e}.inv>span{background:#000;color:#fff;font-weight:800}
+ ${e}.num{background:#000;color:#fff;text-align:center;font-weight:800;font-size:${(fs*3.6).toFixed(3)}mm;line-height:1.15;margin:1.2mm 3mm;padding:.6mm 0}`;
+const cupomLinhasHtml=c=>c.L.map(l=>l.num?`<div class="num">${esc(l.t)}</div>`:`<div class="l${l.b?' b':''}${l.big?' big':''}${l.inv?' inv':''}"><span>${esc(l.t)||' '}</span></div>`).join('');
 // Direto: monta a bobina num quadro invisível e manda para a impressora padrão (com o Chrome em --kiosk-printing sai sem janela)
 function imprimirDireto(fol,nome,cfg){
   const W=impCols(cfg),larg=cfg.papel==='58'?58:80,util=cfg.papel==='58'?48:72,fs=+(util/W/0.6).toFixed(3),mx=(larg-util)/2;
-  const html=`<!doctype html><html><head><meta charset="utf-8"><title>${esc(nome)}</title><style>@page{margin:0}html,body{margin:0;padding:0;background:#fff;color:#000}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}.c{width:${util}mm;padding:2mm ${mx}mm 8mm;font:700 ${fs}mm/1.25 "Courier New",Courier,monospace;color:#000;white-space:pre;-webkit-text-stroke:.12mm #000}.big{font-size:${fs*2}mm;font-weight:900;line-height:1.15}.c+.c{break-before:page}</style></head><body>${fol.map(c=>`<div class="c">${c.L.map(l=>`<div class="${l.b?'b':''}${l.big?' big':''}">${esc(l.t)||' '}</div>`).join('')}</div>`).join('')}</body></html>`;
+  const html=`<!doctype html><html><head><meta charset="utf-8"><title>${esc(nome)}</title><style>${cupomCss(fs,util,mx)}</style></head><body>${fol.map(c=>`<div class="c">${cupomLinhasHtml(c)}</div>`).join('')}</body></html>`;
   document.getElementById('dgprt')?.remove();
   const f=document.createElement('iframe');f.id='dgprt';f.title='Impressão';f.setAttribute('aria-hidden','true');f.tabIndex=-1;
   f.style.cssText='position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0;pointer-events:none';
@@ -1732,17 +1751,24 @@ function simularImpressao(fol,nome,cfg){
   document.getElementById('prt')?.remove();const W=impCols(cfg);
   const d=document.createElement('div');d.id='prt';d.setAttribute('role','dialog');d.setAttribute('aria-label','Simulação de impressão');
   d.innerHTML=`<div class="pbox"><div class="pbar"><b>Simulação · ${esc(cfg.modelo)} · ${esc(cfg.papel)} mm</b><span class="small muted">${fol.length} via(s)</span><button class="btn g s" id="prpdf"><svg class="i"><use href="#i-pdf"/></svg>Baixar PDF da bobina</button><button class="btn s" id="prx">Fechar</button></div>
-   <div class="papel" style="width:calc(${W}ch + 24px)">${fol.map((c,k)=>(k?'<div class="corte">✂ corte do papel</div>':'')+c.L.map(l=>`<div class="${l.b?'b':''} ${l.big?'big':''}">${esc(l.t)||' '}</div>`).join('')).join('')}</div></div>`;
+   <div class="papel">${fol.map((c,k)=>(k?'<div class="corte">✂ corte do papel</div>':'')+`<div class="c">${cupomLinhasHtml(c)}</div>`).join('')}</div></div>`;
+  {const larg=cfg.papel==='58'?58:80,util=cfg.papel==='58'?48:72;const st=document.createElement('style');st.textContent=cupomCss(+(util/W/0.6).toFixed(3),util,(larg-util)/2,'#prt ');d.prepend(st)}
   document.body.append(d);const fechar=()=>d.remove();
   d.querySelector('#prx').onclick=fechar;d.onclick=e=>{if(e.target===d)fechar()};
   d.querySelector('#prpdf').onclick=()=>cupomPdf(fol,nome,cfg);d.querySelector('#prx').focus();
 }
 async function cupomPdf(fol,nome,cfg){
   if(!pdfOk())return;const {jsPDF}=window.jspdf;const larg=cfg.papel==='58'?58:80,util=cfg.papel==='58'?48:72,W=impCols(cfg);
-  const fs=util/W/0.2117,lh=fs*0.42,mx=(larg-util)/2;let doc;
-  fol.forEach(c=>{const h=Math.max(larg+20,8+c.L.reduce((s,l)=>s+(l.big?lh*1.9:lh),0)+10);
+  const fs=util/W/0.2117,lh=fs*0.3528*1.18*ESTICA,mx=(larg-util)/2;let doc;
+  const alt=l=>l.num?fs*0.3528*3.6*1.4:l.big?lh*2:lh;
+  fol.forEach(c=>{const h=Math.max(larg+20,8+c.L.reduce((s,l)=>s+alt(l),0)+12);
     if(!doc)doc=new jsPDF({unit:'mm',format:[larg,h],orientation:'portrait'});else doc.addPage([larg,h],'portrait');
-    let y=6;c.L.forEach(l=>{doc.setFont('courier','bold');doc.setFontSize(l.big?fs*2:fs);y+=l.big?lh*1.9:lh;doc.text(pdfTxt(l.t),mx,y)})});
+    let y=4;doc.setFont('courier','bold');
+    c.L.forEach(l=>{const a=alt(l);
+      if(l.num){doc.setFillColor(0,0,0);doc.rect(mx+3,y+0.4,util-6,a-0.8,'F');doc.setTextColor(255,255,255);doc.setFontSize(fs*3.6);doc.text(pdfTxt(l.t),larg/2,y+a*0.74,{align:'center'});doc.setTextColor(0,0,0)}
+      else{if(l.inv){doc.setFillColor(0,0,0);doc.rect(mx,y+0.2,util,a-0.1,'F');doc.setTextColor(255,255,255)}
+        doc.setFontSize((l.big?fs*2:fs)*ESTICA);doc.text(pdfTxt(l.t),mx,y+a*0.8,{horizontalScale:1/ESTICA});doc.setTextColor(0,0,0)}
+      y+=a})});
   try{await dl.save({filename:nome,data:doc.output('blob')});toast('Cupom pronto. Abra e imprima na '+cfg.modelo.replace(/ \(.*\)/,''))}catch(err){if(err?.code!=='declined')toast('Não foi possível baixar o cupom aqui.')}}
 const impAuto=()=>impCfg().auto;
 
