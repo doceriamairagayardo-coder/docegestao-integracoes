@@ -14,6 +14,7 @@ export const GRAPH_VERSION = () => env('META_GRAPH_VERSION') ?? 'v23.0';
 export function integracoes() {
   return {
     banco: !!(env('SUPABASE_URL') && env('SUPABASE_SECRET_KEY')),
+    login: !!(env('SUPABASE_URL') && env('SUPABASE_PUBLISHABLE_KEY')),
     conector: !!env('MCP_API_KEY'),
     whatsapp: !!(env('WHATSAPP_TOKEN') && env('WHATSAPP_PHONE_ID') && env('META_APP_SECRET')),
     instagram: !!(env('INSTAGRAM_TOKEN') && env('INSTAGRAM_ACCOUNT_ID') && env('META_APP_SECRET')),

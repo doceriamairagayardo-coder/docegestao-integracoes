@@ -8,6 +8,9 @@ export async function GET(): Promise<Response> {
     const r = await db().from('eventos').select('id', { head: true, count: 'exact' }).limit(1);
     banco = r.error ? 'erro: rode supabase/tabelas.sql' : 'ok';
   }
-  const ok = banco === 'ok' && ativas.conector;
-  return Response.json({ status: ok ? 'ok' : 'falta configurar', banco, integracoes: ativas }, { status: 200, headers: { 'Cache-Control': 'no-store' } });
+  const variaveis = Object.fromEntries(
+    ['SUPABASE_URL', 'SUPABASE_SECRET_KEY', 'SUPABASE_PUBLISHABLE_KEY', 'MCP_API_KEY'].map((n) => [n, process.env[n]?.trim() ? 'cadastrada' : 'FALTA']),
+  );
+  const ok = banco === 'ok' && ativas.login;
+  return Response.json({ status: ok ? 'ok' : 'falta configurar', banco, variaveis, integracoes: ativas }, { status: 200, headers: { 'Cache-Control': 'no-store' } });
 }

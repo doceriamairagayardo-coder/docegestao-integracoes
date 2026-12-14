@@ -6,7 +6,8 @@ export function GET(): Response {
   const url = env('SUPABASE_URL');
   const chave = env('SUPABASE_PUBLISHABLE_KEY');
   if (!url || !chave) {
-    return Response.json({ erro: 'Falta SUPABASE_URL ou SUPABASE_PUBLISHABLE_KEY na Vercel.' }, { status: 503 });
+    const faltam = [!url && 'SUPABASE_URL', !chave && 'SUPABASE_PUBLISHABLE_KEY'].filter(Boolean).join(' e ');
+    return Response.json({ erro: `Falta ${faltam} na Vercel. Cadastre em Settings > Environment Variables e faça o Redeploy.` }, { status: 503 });
   }
   return Response.json({ supabaseUrl: url, supabaseKey: chave }, { headers: { 'Cache-Control': 'public, max-age=300' } });
 }
