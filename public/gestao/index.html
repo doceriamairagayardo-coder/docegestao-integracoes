@@ -486,6 +486,10 @@ $('#dt').textContent=new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'
 
 /* ---------- modal ---------- */
 function openModal(html,bind){$('#md').classList.remove('wide');$('#md').innerHTML=html;$('#ov').classList.add('open');bind?.($('#md'));setTimeout(()=>$('#md').querySelector('input,select,textarea')?.focus(),30)}
+// trava contra clique duplo nos botões principais das janelas (evita pedido/encomenda duplicados)
+document.addEventListener('click',e=>{const b=e.target.closest?.('#md .acts .btn:not(.g):not(.l), #md2 .acts .btn:not(.g):not(.l)');if(!b)return;
+  if(b.dataset.ocupado){e.preventDefault();e.stopImmediatePropagation();return}
+  b.dataset.ocupado='1';b.style.opacity='.6';setTimeout(()=>{delete b.dataset.ocupado;b.style.opacity=''},4000)},true);
 function closeModal(){$('#ov').classList.remove('open');$('#md').innerHTML=''}
 $('#ov').addEventListener('mousedown',e=>{if(e.target.id==='ov')closeModal()});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#ov2')?.classList.contains('open')&&$('#ov').classList.contains('open'))closeModal()});
