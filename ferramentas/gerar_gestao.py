@@ -21,11 +21,7 @@ TROCAS = [
     ("Entre na sua conta do Claude para pedir acesso.", "Entre na sua conta para pedir acesso."),
     ("Não foi possível pedir acesso. Peça ao administrador para compartilhar o DoceGestão com você como Editor.",
      "Não foi possível pedir acesso. Confira a internet e tente de novo."),
-    # Cardápio de delivery (public/delivery): catálogo pode ser ligado no site e o pedido ganha marcador próprio.
-    ("const USOS_CAT=[['caixa','Caixa'],['mesa','Mesa'],['encomendas','Encomendas / Orçamentos']];",
-     "const USOS_CAT=[['caixa','Caixa'],['mesa','Mesa'],['encomendas','Encomendas / Orçamentos'],['delivery','Delivery (cardápio do site)']];"),
-    ("['keeta','Keeta','#ffd100','#1f1416']];",
-     "['keeta','Keeta','#ffd100','#1f1416'],['delivery','Delivery','#545447','#fff']];"),
+    # (uso Delivery nos catálogos e origem delivery agora estão direto no artefato)
 ]
 
 
