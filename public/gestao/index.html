@@ -906,7 +906,7 @@ function fluxo(){
   S.vendas.filter(v=>v.pagamento!=='marcado'&&v.pagamento!=='permuta').forEach(v=>L.push({id:'v'+v.id,dia:v.dia,desc:(v.mesaNumero?'Mesa '+v.mesaNumero+' · ':'Venda no caixa · ')+(v.itens||[]).map(i=>i.qtd+'x '+i.nome).join(', '),tipo:'entrada',forma:v.pagamento,valor:num(v.total),auto:'caixa'}));
   pedFin().forEach(p=>{const o=origemDe(p);recebs(p,diaPed(p)).forEach((r,k)=>r.forma!=='permuta'&&L.push({id:'p'+p.id+k,dia:r.dia||diaPed(p),desc:(ORIGENS.find(x=>x[0]===o)?.[1]||'')+' · '+(p.titulo||'')+(p.codigo?' #'+p.codigo:'')+(taxaDe(o)?' (sem taxa de '+fmtPct(taxaDe(o))+')':''),tipo:'entrada',forma:r.forma||(o==='encomenda'?'':o),valor:liq(r.valor,o),auto:'pedido',ref:p.id}))});
   S.receber.forEach(c=>recebs(c,c.vencimento).forEach((r,k)=>r.forma!=='permuta'&&L.push({id:'r'+c.id+k,dia:r.dia||c.vencimento,desc:c.descricao+(c.clienteNome?' · '+c.clienteNome:''),tipo:'entrada',forma:r.forma,valor:num(r.valor),auto:'receber',ref:c.id})));
-  S.contas.filter(c=>c.pago).forEach(c=>L.push({id:'c'+c.id,dia:c.pagoEm||c.vencimento,desc:c.descricao+(c.fornecedor?' · '+c.fornecedor:''),tipo:'saida',forma:c.forma||'',valor:num(c.valorPago||c.valor),auto:'conta',ref:c.id}));
+  S.contas.filter(c=>c.pago&&c.forma!=='permuta').forEach(c=>L.push({id:'c'+c.id,dia:c.pagoEm||c.vencimento,desc:c.descricao+(c.fornecedor?' · '+c.fornecedor:''),tipo:'saida',forma:c.forma||'',valor:num(c.valorPago||c.valor),auto:'conta',ref:c.id}));
   S.lancamentos.forEach(l=>L.push({id:'l'+l.id,dia:l.dia,desc:l.descricao,tipo:l.tipo==='saida'?'saida':'entrada',forma:l.forma,valor:num(l.valor),cat:l.categoria,manual:l.id}));
   return L;
 }
@@ -1216,16 +1216,31 @@ const prm={q:'',tipo:'',st:'abertas'};
 const parteNome=x=>x.parteTipo==='fornecedor'?byId('fornecedores',x.parteId)?.nome||x.parteNome||'Fornecedor':byId('clientes',x.parteId)?.nome||x.parteNome||'Cliente';
 const difPerm=x=>num(x.valorRecebido)-num(x.valorEntregue);
 // saldo do cliente nas permutas em aberto: + = crédito para levar produtos; − = ele deve à doceria
-const permAbertas=cid=>cid?S.permutas.filter(x=>x.parteTipo==='cliente'&&x.parteId===cid&&x.situacao!=='concluida').sort((a,b)=>String(a.data||'').localeCompare(String(b.data||''))):[];
-const saldoPerm=cid=>Math.round(permAbertas(cid).reduce((s,x)=>s+difPerm(x),0)*100)/100;
+const permAbertasT=(tp,id)=>id?S.permutas.filter(x=>(x.parteTipo||'cliente')===tp&&x.parteId===id&&x.situacao!=='concluida').sort((a,b)=>String(a.data||'').localeCompare(String(b.data||''))):[];
+const permAbertas=cid=>permAbertasT('cliente',cid);
+const saldoPermT=(tp,id)=>Math.round(permAbertasT(tp,id).reduce((s,x)=>s+difPerm(x),0)*100)/100;
+const saldoPerm=cid=>saldoPermT('cliente',cid);
 const credPerm=cid=>Math.max(0,saldoPerm(cid));
-const permTxt=cid=>{const d=saldoPerm(cid);return d>0.004?'Permuta: <b>crédito do cliente '+brl(d)+'</b> para usar em compras':d<-0.004?'Permuta: <b>crédito da loja '+brl(-d)+'</b> (o cliente ainda deve entregar)':''};
+const permTxt=(cid,tp='cliente')=>{const d=saldoPermT(tp,cid);const q=tp==='fornecedor'?'fornecedor':'cliente';return d>0.004?'Permuta: <b>crédito do '+q+' '+brl(d)+'</b>'+(tp==='cliente'?' para usar em compras':''):d<-0.004?'Permuta: <b>crédito da loja '+brl(-d)+'</b> (o '+q+' ainda deve entregar)':''};
 const credTxt=(d,tp)=>Math.abs(d)<=0.004?'Empatada':d>0?'Crédito '+(tp==='fornecedor'?'do fornecedor':'do cliente')+' '+brl(d):'Crédito da loja '+brl(-d);
-async function usaPerm(cid,valor,ref){let r=Math.round(num(valor)*100)/100;
-  for(const x of permAbertas(cid)){const d=difPerm(x);if(d<=0.004)continue;const u=Math.min(d,r);const ve=num(x.valorEntregue)+u;
-    await save('permutas',{...x,valorEntregue:Math.round(ve*100)/100,usos:[...(x.usos||[]),{dia:today(),valor:u,...ref}],situacao:num(x.valorRecebido)-ve<=0.004?'concluida':x.situacao||'aberta'});r-=u;if(r<=0.004)break}}
-async function devolvePerm(chave,id){for(const x of S.permutas.filter(x=>(x.usos||[]).some(u=>u[chave]===id))){const vol=x.usos.filter(u=>u[chave]===id).reduce((s,u)=>s+num(u.valor),0);
-  await save('permutas',{...x,valorEntregue:Math.max(0,Math.round((num(x.valorEntregue)-vol)*100)/100),usos:x.usos.filter(u=>u[chave]!==id),situacao:'aberta'})}}
+// movimenta a permuta: lado 'entregue' = a loja entrega (venda paga com permuta); 'recebido' = a loja recebe (conta paga com permuta).
+// Primeiro abate o crédito que existir; o que sobrar vira crédito do outro lado (na permuta aberta mais recente ou numa nova).
+async function movePerm(tp,id,valor,lado,ref){let r=Math.round(num(valor)*100)/100;const campo=lado==='recebido'?'valorRecebido':'valorEntregue';const sinal=lado==='recebido'?-1:1;
+  const mem={};let ultimo=null;
+  const grava=async(x,u)=>{x=mem[x.id]||x;const nv=Math.round((num(x[campo])+u)*100)/100;const y={...x,[campo]:nv,usos:[...(x.usos||[]),{dia:today(),valor:u,lado,...ref}]};y.situacao=Math.abs(difPerm(y))<=0.004?'concluida':'aberta';await save('permutas',y);mem[y.id]=y;ultimo=y};
+  for(const x of permAbertasT(tp,id)){const d=difPerm(x)*sinal;if(d<=0.004)continue;const u=Math.min(d,r);await grava(x,u);r=Math.round((r-u)*100)/100;if(r<=0.004)return}
+  if(r<=0.004)return;const ab=permAbertasT(tp,id);const ult=ultimo||ab[ab.length-1];
+  if(ult){await grava(ult,r);return}
+  const nome=(tp==='fornecedor'?byId('fornecedores',id):byId('clientes',id))?.nome||'';
+  await save('permutas',{parteTipo:tp,parteId:id,parteNome:nome,data:today(),situacao:'aberta',descricao:ref?.desc||'Pago com permuta',itens:[],valorEntregue:lado==='entregue'?r:0,valorRecebido:lado==='recebido'?r:0,recebe:'',obs:'',auto:true,usos:[{dia:today(),valor:r,lado,...ref}]})}
+const permPrev=(tp,id,v)=>{const d=saldoPermT(tp,id);const quem=tp==='fornecedor'?'do fornecedor':'do cliente';
+  if(tp==='cliente'){const usa=Math.min(Math.max(0,d),v),rest=v-usa;return (usa>0.004?'Usa '+brl(usa)+' do crédito '+quem+'. ':'')+(rest>0.004?brl(rest)+' fica como crédito da loja (o cliente deve entregar).':'Sobra '+brl(Math.max(0,d)-usa)+' de crédito.')}
+  const usa=Math.min(Math.max(0,-d),v),rest=v-usa;return (usa>0.004?'Abate '+brl(usa)+' do crédito da loja. ':'')+(rest>0.004?brl(rest)+' fica como crédito '+quem+' (a loja deve entregar).':'')};
+const usaPerm=(cid,valor,ref)=>movePerm('cliente',cid,valor,'entregue',ref);
+async function devolvePerm(chave,id){for(const x of S.permutas.filter(x=>(x.usos||[]).some(u=>u[chave]===id))){
+  const us=x.usos.filter(u=>u[chave]===id);const y={...x,usos:x.usos.filter(u=>u[chave]!==id),situacao:'aberta'};
+  us.forEach(u=>{const c=u.lado==='recebido'?'valorRecebido':'valorEntregue';y[c]=Math.max(0,Math.round((num(y[c])-num(u.valor))*100)/100)});
+  if(x.auto&&!y.usos.length&&!num(y.valorEntregue)&&!num(y.valorRecebido))await del('permutas',x.id);else await save('permutas',y)}}
 function permResumo(tp,id,btn){const l=S.permutas.filter(x=>x.parteTipo===tp&&x.parteId===id);const ab=l.filter(x=>x.situacao!=='concluida');const d=ab.reduce((s,x)=>s+difPerm(x),0);
   return `<div class="card" style="margin-top:14px;padding:14px 16px;box-shadow:none"><div class="bar" style="margin:0"><b class="grow">Permutas</b><button type="button" class="btn g s" id="${btn}"><svg class="i"><use href="#i-troca"/></svg>Nova permuta</button></div>
    ${l.length?`<p class="small" style="margin:8px 0 0">${l.length} permuta(s), ${ab.length} em aberto${ab.length&&Math.abs(d)>0.004?' · <b>'+credTxt(d,tp)+'</b>':''}. <a href="#permutas">Ver todas</a></p>`:'<p class="small muted" style="margin:8px 0 0">Nenhuma permuta ainda.</p>'}</div>`}
@@ -1340,15 +1355,16 @@ VIEWS.receber={
   }
 };
 function receberModal(x){
-  const cid=(x.ped||x.rec)?.clienteId||'';const crP=credPerm(cid);
+  const cid=(x.ped||x.rec)?.clienteId||'';const crP=!!cid;
   const o=x.ped?origemDe(x.ped):'';const plat=['ifood','keeta'].includes(o);const fat=plat?1-taxaDe(o)/100:1;
   openModal(`<h2>Registrar recebimento</h2><p class="muted" style="margin-top:0">${esc(x.cli)} · ${esc(x.desc)}<br>Falta receber: <b>${brl(x.falta)}</b>${plat&&taxaDe(o)?' (já sem a taxa de '+esc(fmtPct(taxaDe(o)))+')':''}</p>
    <div class="fg">${field('rbv','Valor recebido (R$)',x.falta.toFixed(2).replace('.',','),'text','inputmode="decimal"')}${field('rbd','Data',today(),'date')}
-   <div><label for="rbf">Forma de pagamento</label><select id="rbf">${[...FORMAS,...(crP?[['permuta','Permuta (crédito do cliente)']]:[])].map(([k,n])=>`<option value="${k}" ${(x.forma||'pix')===k?'selected':''}>${n}</option>`).join('')}</select></div></div>
-   ${cid&&permTxt(cid)?`<p class="small" style="margin:8px 0 0">${permTxt(cid)}</p>`:''}
+   <div><label for="rbf">Forma de pagamento</label><select id="rbf">${[...FORMAS,...(crP?[['permuta','Permuta (troca)']]:[])].map(([k,n])=>`<option value="${k}" ${(x.forma||'pix')===k?'selected':''}>${n}</option>`).join('')}</select></div></div>
+   ${cid&&permTxt(cid)?`<p class="small" style="margin:8px 0 0">${permTxt(cid)}</p>`:''}<p class="small muted" id="rbpp" style="margin:6px 0 0" hidden></p>
    <div class="acts"><button class="btn g" id="rbc">Cancelar</button><button class="btn" id="rbs">Confirmar recebimento</button></div>`,()=>{
     $('#rbc').onclick=closeModal;
-    $('#rbs').onclick=async()=>{const v=num(val('rbv'));if(!v){toast('Informe o valor.');return}const perm=$('#rbf').value==='permuta';if(perm&&v>credPerm(cid)+0.004){toast('O crédito de permuta ('+brl(credPerm(cid))+') é menor que esse valor.');return}const b=$('#rbs');b.disabled=true;
+    const pp=()=>{const on=$('#rbf').value==='permuta';$('#rbpp').hidden=!on;if(on)$('#rbpp').textContent=permPrev('cliente',cid,num(val('rbv')))};$('#rbf').addEventListener('change',pp);$('#rbv').addEventListener('input',pp);
+    $('#rbs').onclick=async()=>{const v=num(val('rbv'));if(!v){toast('Informe o valor.');return}const perm=$('#rbf').value==='permuta';const b=$('#rbs');b.disabled=true;
       const alvo=x.ped||x.rec;const col=x.ped?'pedidos':'receber';const bruto=fat>0?v/fat:v;
       const ant=recebs(alvo,x.ped?diaPed(alvo):alvo.vencimento);
       try{await save(col,{...alvo,pago:num(alvo.pago)+bruto,recebimentos:[...ant,{valor:bruto,forma:$('#rbf').value,dia:val('rbd')||today()}]});if(perm)await usaPerm(cid,v,x.ped?{pedidoId:alvo.id,desc:'Pedido Nº '+numPed(alvo)}:{receberId:alvo.id,desc:alvo.descricao||''});closeModal();toast('Recebimento registrado: '+brl(v))}catch{b.disabled=false}};
@@ -1397,10 +1413,15 @@ VIEWS.contas={
 function pagarModal(c){
   openModal(`<h2>Pagar conta</h2><p class="muted" style="margin-top:0">${esc(c.descricao)}${c.fornecedor?' · '+esc(c.fornecedor):''}</p>
    <div class="fg">${field('pgv','Valor pago (R$)',String(num(c.valor).toFixed(2)).replace('.',','),'text','inputmode="decimal"')}${field('pgd','Data do pagamento',today(),'date')}
-   <div><label for="pgf">Forma de pagamento</label><select id="pgf">${FORMAS.filter(f=>!['ifood','keeta'].includes(f[0])).map(([k,n])=>`<option value="${k}" ${(c.forma||'pix')===k?'selected':''}>${n}</option>`).join('')}</select></div></div>
+   <div><label for="pgf">Forma de pagamento</label><select id="pgf">${[...FORMAS.filter(f=>!['ifood','keeta'].includes(f[0])),['permuta','Permuta (troca)']].map(([k,n])=>`<option value="${k}" ${(c.forma||'pix')===k?'selected':''}>${n}</option>`).join('')}</select></div></div>
+   <div id="pgpm" hidden style="margin-top:10px"><label for="pgfo">Fornecedor da permuta</label><select id="pgfo" data-busca><option value="">Escolha…</option>${[...S.fornecedores].sort((a,b)=>a.nome.localeCompare(b.nome)).map(f=>`<option value="${esc(f.id)}" ${c.fornecedorId===f.id||(!c.fornecedorId&&semAc(f.nome)===semAc(c.fornecedor))?'selected':''}>${esc(f.nome)}</option>`).join('')}</select><p class="small" id="pgpt" style="margin:6px 0 0"></p></div>
    <div class="acts"><button class="btn g" id="pgc">Cancelar</button><button class="btn" id="pgs">Confirmar pagamento</button></div>`,()=>{
     $('#pgc').onclick=closeModal;
-    $('#pgs').onclick=async()=>{const b=$('#pgs');b.disabled=true;try{await save('contas',{...c,pago:true,pagoEm:val('pgd')||today(),valorPago:num(val('pgv'))||num(c.valor),forma:$('#pgf').value});closeModal();toast('Conta paga')}catch{b.disabled=false}};
+    const pp=()=>{const on=$('#pgf').value==='permuta';$('#pgpm').hidden=!on;const f=$('#pgfo').value;$('#pgpt').innerHTML=on&&f?[permTxt(f,'fornecedor'),permPrev('fornecedor',f,num(val('pgv')))].filter(Boolean).join('<br>'):''};
+    $('#pgf').addEventListener('change',pp);$('#pgfo').addEventListener('change',pp);$('#pgv').addEventListener('input',pp);pp();
+    $('#pgs').onclick=async()=>{const perm=$('#pgf').value==='permuta',fid=$('#pgfo').value;if(perm&&!fid){toast('Escolha o fornecedor da permuta.');return}
+      const b=$('#pgs');b.disabled=true;const vp=num(val('pgv'))||num(c.valor);
+      try{await save('contas',{...c,pago:true,pagoEm:val('pgd')||today(),valorPago:vp,forma:$('#pgf').value,...(perm?{fornecedorId:fid}:{})});if(perm)await movePerm('fornecedor',fid,vp,'recebido',{contaId:c.id,desc:c.descricao||'Conta paga com permuta'});closeModal();toast(perm?'Conta paga com permuta':'Conta paga')}catch{b.disabled=false}};
   });
 }
 function editConta(c){
@@ -1418,7 +1439,7 @@ function editConta(c){
    <div class="acts">${c.id?'<button class="btn l del" id="cdl">Apagar</button>':''}<button class="btn g" id="cdn">Cancelar</button><button class="btn" id="cds">Salvar</button></div>`,()=>{
     $('#cdn').onclick=closeModal;
     $('#cdp').onchange=e=>{if(e.target.value==='1'&&!$('#cdpe').value)$('#cdpe').value=today()};
-    if(c.id)$('#cdl').onclick=()=>confirmar('Apagar a conta '+c.descricao+'?',()=>del('contas',c.id));
+    if(c.id)$('#cdl').onclick=()=>confirmar('Apagar a conta '+c.descricao+'?',async()=>{await del('contas',c.id);await devolvePerm('contaId',c.id)});
     $('#cds').onclick=async()=>{
       if(!val('cdd')){toast('Informe a descrição.');return}if(!num(val('cdv'))){toast('Informe o valor.');return}
       const pago=$('#cdp').value==='1';const base={...c,descricao:val('cdd'),categoria:$('#cdc').value,valor:num(val('cdv')),vencimento:val('cdvc'),fornecedor:val('cdf'),pago,pagoEm:pago?(val('cdpe')||today()):'',forma:$('#cdfm').value,obs:val('cdo')};
@@ -1480,13 +1501,13 @@ VIEWS.caixa={
     $('#ci').innerHTML=cx.cart.length?cx.cart.map((i,k)=>`<div class="cl"><span><b>${esc(i.nome)}</b><br><span class="small muted">${brl(i.preco)}</span></span><span class="qty"><button data-k="${k}" data-d="-1" aria-label="Menos">−</button><b style="min-width:24px;text-align:center">${i.qtd}</b><button data-k="${k}" data-d="1" aria-label="Mais">+</button></span><b class="num">${brl(i.qtd*i.preco)}</b></div>`).join(''):'<p class="muted">Nenhum item ainda.</p>';
     $('#ci').querySelectorAll('.qty button').forEach(b=>b.onclick=()=>{const i=cx.cart[b.dataset.k];i.qtd+=Number(b.dataset.d);if(i.qtd<=0)cx.cart.splice(b.dataset.k,1);this.fillCart()});
     const podeM=!!byId('clientes',cx.cli)?.permiteMarcar;if(!podeM&&cx.pag==='marcado')cx.pag='pix';
-    const crP=credPerm(cx.cli);if(!crP&&cx.pag==='permuta')cx.pag='pix';
-    $('#cpg').innerHTML=[...PAGTOS,...(podeM?[['marcado','Marcar']]:[]),...(crP?[['permuta','Permuta']]:[])].map(([k,n])=>`<button class="${cx.pag===k?'on':''}" data-p="${k}" ${k==='marcado'?'title="Pagar depois"':k==='permuta'?'title="Usar o crédito de permuta do cliente"':''}>${n}</button>`).join('');
+    const crP=!!cx.cli;if(!crP&&cx.pag==='permuta')cx.pag='pix';
+    $('#cpg').innerHTML=[...PAGTOS,...(podeM?[['marcado','Marcar']]:[]),...(crP?[['permuta','Permuta']]:[])].map(([k,n])=>`<button class="${cx.pag===k?'on':''}" data-p="${k}" ${k==='marcado'?'title="Pagar depois"':k==='permuta'?'title="Pagar com permuta (troca)"':''}>${n}</button>`).join('');
     $('#cpg').querySelectorAll('button').forEach(b=>b.onclick=()=>{cx.pag=b.dataset.p;this.fillCart()});
     const dv=descVal(totalItens(cx.cart),cx.desc,cx.dtp);const tot=Math.max(0,totalItens(cx.cart)-dv);$('#ct').textContent=brl(tot);
     $('#crw').style.display=cx.pag==='dinheiro'?'':'none';
     const rec=num(cx.rec);const cl=byId('clientes',cx.cli);
-    $('#ctr').textContent=cx.pag==='permuta'?(tot>crP+0.004?'O crédito de permuta ('+brl(crP)+') não cobre o total.':'Usa '+brl(tot)+' do crédito de permuta · sobra '+brl(crP-tot)):cx.pag==='marcado'?'Fica marcado para '+(cl?.nome||'')+(emAberto(cx.cli)?' · já deve '+brl(emAberto(cx.cli)):'')+(num(cl?.limiteMarcar)?' · limite '+brl(cl.limiteMarcar):''):(dv&&cx.dtp==='p'?'Desconto de '+brl(dv)+'. ':'')+(cx.pag==='dinheiro'&&rec?(rec>=tot?'Troco: '+brl(rec-tot):'Faltam '+brl(tot-rec)):'');
+    $('#ctr').textContent=cx.pag==='permuta'?permPrev('cliente',cx.cli,tot):cx.pag==='marcado'?'Fica marcado para '+(cl?.nome||'')+(emAberto(cx.cli)?' · já deve '+brl(emAberto(cx.cli)):'')+(num(cl?.limiteMarcar)?' · limite '+brl(cl.limiteMarcar):''):(dv&&cx.dtp==='p'?'Desconto de '+brl(dv)+'. ':'')+(cx.pag==='dinheiro'&&rec?(rec>=tot?'Troco: '+brl(rec-tot):'Faltam '+brl(tot-rec)):'');
     $('#cfin').disabled=!cx.cart.length;
     document.querySelectorAll('#cp .pli').forEach(b=>{const q=cx.cart.filter(i=>i.produtoId===b.dataset.id).reduce((s,i)=>s+i.qtd,0);let e=b.querySelector('.qn');if(q){if(!e){e=document.createElement('span');e.className='qn';b.querySelector('.pr').before(e)}e.textContent=q}else e?.remove()});
   },
@@ -1504,7 +1525,7 @@ VIEWS.caixa={
     if(marc&&!cl?.permiteMarcar){toast('Escolha um cliente que pode deixar marcado.');return}
     if(marc&&num(cl.limiteMarcar)&&emAberto(cl.id)+tot>num(cl.limiteMarcar)+0.004&&!this._passou){confirmar(`${cl.nome} passaria do limite de ${brl(cl.limiteMarcar)} (já deve ${brl(emAberto(cl.id))}). Marcar mesmo assim?`,()=>{this._passou=true;this.finalizar()},'Marcar mesmo assim');return}
     this._passou=false;
-    const perm=cx.pag==='permuta';if(perm&&(!cl||tot>credPerm(cl.id)+0.004)){toast('O crédito de permuta do cliente não cobre o total.');return}
+    const perm=cx.pag==='permuta';if(perm&&!cl){toast('Escolha o cliente da permuta.');return}
     const b=$('#cfin');b.disabled=true;
     const v={dia:today(),itens:cx.cart.map(i=>({...i})),subtotal:sub,desconto:dv,...(cx.dtp==='p'&&num(cx.desc)?{descontoPct:num(cx.desc)}:{}),total:tot,pagamento:cx.pag,recebido:marc?0:(num(cx.rec)||tot),troco:marc?0:Math.max(0,num(cx.rec)-tot),clienteId:cx.cli||''};
     const prodChk=$('#cprd').checked;
@@ -1906,13 +1927,13 @@ function fecharConta(c){
       $('#frw').style.display=pag==='dinheiro'?'':'none';
       $('#fsum').innerHTML=`<span>Consumo</span><span class="num">${brl(sub)}</span><span>Serviço</span><span class="num">${brl(sv)}</span><span>Desconto</span><span class="num">−${brl(ds)}</span><span class="big">Total</span><span class="num big">${brl(tot)}</span>${dv>1?`<span>Por pessoa (${dv})</span><span class="num"><b>${brl(tot/dv)}</b></span>`:''}${pag==='dinheiro'&&rec?`<span>${rec>=tot?'Troco':'Faltam'}</span><span class="num"><b>${brl(Math.abs(rec-tot))}</b></span>`:''}`;
       return {sv,tot,rec,ds}};
-    const crP=credPerm(c.clienteId);const ptx=c.clienteId?permTxt(c.clienteId):'';
+    const crP=!!c.clienteId;const ptx=c.clienteId?permTxt(c.clienteId):'';
     if(ptx)$('#fpg').insertAdjacentHTML('beforebegin',`<p class="small" style="margin:0 0 6px">${ptx}</p>`);
     const pays=()=>{$('#fpg').innerHTML=[...PAGTOS,...(crP?[['permuta','Permuta']]:[])].map(([k,n])=>`<button class="${pag===k?'on':''}" data-p="${k}">${n}</button>`).join('');$('#fpg').querySelectorAll('button').forEach(b=>b.onclick=()=>{pag=b.dataset.p;pays();calc()})};
     pays();calc();['fsv','fdv','frc'].forEach(i=>$('#'+i).oninput=calc);bindDesc('fds',calc);$('#fsv').onchange=calc;
     $('#fvl').onclick=()=>{closeModal();abrirComanda(c)};
     $('#fok').onclick=async()=>{const {sv,tot,rec,ds}=calc();if(pag==='dinheiro'&&rec&&rec<tot){toast('Valor recebido menor que o total.');return}
-      if(pag==='permuta'&&tot>credPerm(c.clienteId)+0.004){toast('O crédito de permuta ('+brl(credPerm(c.clienteId))+') não cobre o total.');return}
+
       $('#fok').disabled=true;
       try{const vd={dia:today(),origem:'mesa',mesaId:c.mesaId,mesaNumero:c.mesaNumero,comandaId:c.id,itens:c.itens.map(i=>({produtoId:i.produtoId,nome:i.nome,preco:i.preco,qtd:i.qtd})),subtotal:sub,servico:sv,desconto:ds,...(descTipo('fds')==='p'&&num(val('fds'))?{descontoPct:num(val('fds'))}:{}),total:tot,pagamento:pag,recebido:rec||tot,troco:Math.max(0,rec-tot),clienteId:c.clienteId||''};const vid=await save('vendas',vd);if(pag==='permuta')await usaPerm(c.clienteId,tot,{vendaId:vid,desc:'Mesa '+c.mesaNumero});
         await ajustaEstoque(c.itens,-1);if(impAuto())imprimir([cupomVenda({...vd,criadoEm:Date.now()},impCfg())],'cupom-mesa-'+c.mesaNumero+'.pdf');
