@@ -46,7 +46,7 @@ Nunca coloque chaves reais neste repositório.
 
 ## Cardápio de delivery
 
-1. No DoceGestão, em Catálogos, abra o catálogo que vai para o site e ligue **Delivery (cardápio do site)**. Só os produtos desse catálogo aparecem, com o preço dele. Produto com estoque zerado aparece como Esgotado.
+1. No DoceGestão, em Catálogos, abra o catálogo que vai para o site e ligue **Delivery**. Só os produtos desse catálogo aparecem, com o preço dele. Produto com estoque zerado aparece como Esgotado.
 2. A taxa de entrega vem da tabela de bairros (Minha empresa). O WhatsApp, o horário, o endereço e a chave Pix também vêm de Minha empresa.
 3. Opcional, no documento `config/empresa`, campo `delivery`: `aberto` (false fecha os pedidos), `aviso`, `minimo`, `tempo` ("40 a 60 min"), `entrega`/`retirada` (false desliga), `cor`.
 4. Na Vercel, em Settings > Domains, adicione `delivery.mairagayardodoceria.com.br`. Qualquer endereço que comece com `delivery.` abre o cardápio; os outros continuam abrindo a Gestão.

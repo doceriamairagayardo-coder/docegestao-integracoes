@@ -603,7 +603,7 @@ const clienteNome=o=>o.clienteId&&byId('clientes',o.clienteId)?.nome||o.clienteN
 const clienteOpts=sel=>`<option value="">Sem cliente / avulso</option>`+[...S.clientes].sort((a,b)=>a.nome.localeCompare(b.nome)).map(c=>`<option value="${esc(c.id)}" ${c.id===sel?'selected':''}>${esc(c.nome)}</option>`).join('');
 const prodsAtivos=()=>S.produtos.filter(p=>p.ativo!==false).sort((a,b)=>a.nome.localeCompare(b.nome));
 // catálogos ligados para cada lugar: caixa, mesa, encomendas. Sem nenhum ligado = todos os produtos ativos
-const USOS_CAT=[['caixa','Caixa'],['mesa','Mesa'],['encomendas','Encomendas / Orçamentos'],['delivery','Delivery (cardápio do site)']];
+const USOS_CAT=[['caixa','Caixa'],['mesa','Mesa'],['encomendas','Encomendas / Orçamentos'],['delivery','Delivery']];
 const catsDe=pid=>S.catalogos.filter(c=>c.ativo!==false&&(c.itens||[]).some(i=>i.produtoId===pid)).sort((a,b)=>(b.usos?.caixa?1:0)-(a.usos?.caixa?1:0)||a.nome.localeCompare(b.nome));
 const catsUso=u=>S.catalogos.filter(c=>c.ativo!==false&&c.usos?.[u]);
 function prodsPara(u){const cs=catsUso(u);if(!cs.length)return prodsAtivos();const m=new Map();
