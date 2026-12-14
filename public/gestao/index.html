@@ -558,16 +558,18 @@ const ehDinheiro=el=>{if(!el||el.tagName!=='INPUT'||el.getAttribute('inputmode')
   const lab=(el.id&&document.querySelector('label[for="'+el.id+'"]')?.textContent)||el.getAttribute('aria-label')||'';
   if(/%|quantidade|qtd|estoque|m[ií]nimo|rendimento/i.test(lab))return false;return /R\$|valor|pre[cç]o|custo|taxa|sinal|limite/i.test(lab)};
 const milhar=i=>i.replace(/\B(?=(\d{3})+(?!\d))/g,'.');
-const rsFmt=(t,colado)=>{t=String(t??'');if(colado&&!t.includes(',')&&/^\s*(R\$\s*)?\d+\.\d{1,2}\s*$/.test(t))t=t.replace('.',',');
-  t=t.replace(/[^\d,]/g,'');const k=t.indexOf(',');let i=k<0?t:t.slice(0,k);const d=k<0?null:t.slice(k+1).replace(/,/g,'').slice(0,2);
-  i=i.replace(/^0+(?=\d)/,'');if(k>=0&&!i)i='0';return milhar(i)+(d!=null?','+d:'')};
+// dec: outros números com vírgula (quantidade, %, estoque): até 3 casas, sem ponto de milhar
+const ehDecimal=el=>!!el&&el.tagName==='INPUT'&&el.getAttribute('inputmode')==='decimal';
+const rsFmt=(t,colado,dec)=>{t=String(t??'');if((colado||dec)&&!t.includes(',')&&(dec?/^\s*-?\d*\.\d+\s*$/:/^\s*(R\$\s*)?\d+\.\d{1,2}\s*$/).test(t))t=t.replace('.',',');
+  t=t.replace(/[^\d,]/g,'');const k=t.indexOf(',');let i=k<0?t:t.slice(0,k);const d=k<0?null:t.slice(k+1).replace(/,/g,'').slice(0,dec?3:2);
+  i=i.replace(/^0+(?=\d)/,'');if(k>=0&&!i)i='0';return (dec?i:milhar(i))+(d!=null?','+d:'')};
 const rsFim=t=>String(t??'').trim()?milhar(num(t).toFixed(2).replace('.',',').split(',')[0])+','+num(t).toFixed(2).split('.')[1]:'';
-document.addEventListener('input',e=>{const el=e.target;if(!ehDinheiro(el))return;let v=el.value,c=el.selectionStart??v.length;
+document.addEventListener('input',e=>{const el=e.target;if(!ehDecimal(el))return;const dec=!ehDinheiro(el);let v=el.value,c=el.selectionStart??v.length;
   if(e.data==='.'&&v[c-1]==='.'&&!v.slice(0,c-1).includes(','))v=v.slice(0,c-1)+','+v.slice(c);
-  const antes=v.slice(0,c).replace(/[^\d,]/g,'').length;const f=rsFmt(v,e.inputType==='insertFromPaste');if(f===el.value)return;el.value=f;
+  const antes=v.slice(0,c).replace(/[^\d,]/g,'').length;const f=rsFmt(v,e.inputType==='insertFromPaste',dec);if(f===el.value)return;el.value=f;
   let n=0,p=0;while(p<f.length&&n<antes){if(/[\d,]/.test(f[p]))n++;p++}try{el.setSelectionRange(p,p)}catch{}},true);
-document.addEventListener('focusout',e=>{const el=e.target;if(ehDinheiro(el)&&el.value.trim()){const f=rsFim(el.value);if(f!==el.value)el.value=f}},true);
-const rsTodos=()=>document.querySelectorAll('input[inputmode="decimal"]:not([data-rsok])').forEach(el=>{el.dataset.rsok='1';if(ehDinheiro(el)&&el.value.trim()&&document.activeElement!==el)el.value=rsFim(el.value)});
+document.addEventListener('focusout',e=>{const el=e.target;if(!ehDecimal(el)||!el.value.trim())return;const f=ehDinheiro(el)?rsFim(el.value):el.value.replace(/,$/,'');if(f!==el.value)el.value=f},true);
+const rsTodos=()=>document.querySelectorAll('input[inputmode="decimal"]:not([data-rsok])').forEach(el=>{el.dataset.rsok='1';if(!el.value.trim()||document.activeElement===el)return;el.value=ehDinheiro(el)?rsFim(el.value):rsFmt(el.value,false,true)});
 const cbxTodos=()=>document.querySelectorAll('select[data-cli]:not([data-cbx]),select[data-busca]:not([data-cbx])').forEach(cbxMonta);
 new MutationObserver(()=>{cliAtalhos();cbxTodos();rsTodos()}).observe(document.body,{childList:true,subtree:true});
 function confirmar(msg,fn,ok){openModal(`<h2>${esc(msg)}</h2>${ok?'':'<p class="muted">Esta ação não pode ser desfeita.</p>'}<div class="acts"><button class="btn g" id="cn">Cancelar</button><button class="btn" id="cy">${esc(ok||'Apagar')}</button></div>`,m=>{m.querySelector('#cn').onclick=closeModal;m.querySelector('#cy').onclick=async()=>{closeModal();await fn()}})}
