@@ -510,7 +510,7 @@ function cliRapido(sel,nomeIni=''){
 }
 function cliAtalhos(){document.querySelectorAll('select[data-cli]:not([data-clok])').forEach(sel=>{sel.dataset.clok='1';
   const w=document.createElement('div');w.className='clirow';sel.parentNode.insertBefore(w,sel);w.appendChild(sel);
-  const b=document.createElement('button');b.type='button';b.className='btn l s';b.textContent='+ Novo cliente';b.title='Cadastrar um cliente novo sem sair desta tela';w.appendChild(b);
+  const b=document.createElement('button');b.type='button';b.className='btn l s';b.textContent='+';b.title='Cadastrar cliente novo';b.setAttribute('aria-label','Cadastrar cliente novo');b.style.cssText='padding:0 12px;min-width:40px;font-size:18px;font-weight:700';w.appendChild(b);
   b.onclick=()=>cliRapido(sel,sel.id==='gvc'?($('#gvn')?.value||''):'');
   if(sel.id==='pmp'){const t=$('#pmt');const v=()=>{b.hidden=t&&t.value!=='cliente'};v();t?.addEventListener('change',v)}})}
 new MutationObserver(()=>cliAtalhos()).observe(document.body,{childList:true,subtree:true});
