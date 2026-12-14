@@ -558,18 +558,20 @@ const ehDinheiro=el=>{if(!el||el.tagName!=='INPUT'||el.getAttribute('inputmode')
   const lab=(el.id&&document.querySelector('label[for="'+el.id+'"]')?.textContent)||el.getAttribute('aria-label')||'';
   if(/%|quantidade|qtd|estoque|m[ií]nimo|rendimento/i.test(lab))return false;return /R\$|valor|pre[cç]o|custo|taxa|sinal|limite/i.test(lab)};
 const milhar=i=>i.replace(/\B(?=(\d{3})+(?!\d))/g,'.');
-// dec: outros números com vírgula (quantidade, %, estoque): até 3 casas, sem ponto de milhar
+// Máscara "de maquininha": os números entram pela direita e a vírgula fica fixa. R$ e % com 2 casas; medidas com 3. data-livre = digitação livre (quantidade de itens)
 const ehDecimal=el=>!!el&&el.tagName==='INPUT'&&el.getAttribute('inputmode')==='decimal';
-const rsFmt=(t,colado,dec)=>{t=String(t??'');if((colado||dec)&&!t.includes(',')&&(dec?/^\s*-?\d*\.\d+\s*$/:/^\s*(R\$\s*)?\d+\.\d{1,2}\s*$/).test(t))t=t.replace('.',',');
-  t=t.replace(/[^\d,]/g,'');const k=t.indexOf(',');let i=k<0?t:t.slice(0,k);const d=k<0?null:t.slice(k+1).replace(/,/g,'').slice(0,dec?3:2);
-  i=i.replace(/^0+(?=\d)/,'');if(k>=0&&!i)i='0';return (dec?i:milhar(i))+(d!=null?','+d:'')};
-const rsFim=t=>String(t??'').trim()?milhar(num(t).toFixed(2).replace('.',',').split(',')[0])+','+num(t).toFixed(2).split('.')[1]:'';
-document.addEventListener('input',e=>{const el=e.target;if(!ehDecimal(el))return;const dec=!ehDinheiro(el);let v=el.value,c=el.selectionStart??v.length;
-  if(e.data==='.'&&v[c-1]==='.'&&!v.slice(0,c-1).includes(','))v=v.slice(0,c-1)+','+v.slice(c);
-  const antes=v.slice(0,c).replace(/[^\d,]/g,'').length;const f=rsFmt(v,e.inputType==='insertFromPaste',dec);if(f===el.value)return;el.value=f;
-  let n=0,p=0;while(p<f.length&&n<antes){if(/[\d,]/.test(f[p]))n++;p++}try{el.setSelectionRange(p,p)}catch{}},true);
-document.addEventListener('focusout',e=>{const el=e.target;if(!ehDecimal(el)||!el.value.trim())return;const f=ehDinheiro(el)?rsFim(el.value):el.value.replace(/,$/,'');if(f!==el.value)el.value=f},true);
-const rsTodos=()=>document.querySelectorAll('input[inputmode="decimal"]:not([data-rsok])').forEach(el=>{el.dataset.rsok='1';if(!el.value.trim()||document.activeElement===el)return;el.value=ehDinheiro(el)?rsFim(el.value):rsFmt(el.value,false,true)});
+const casas=el=>{if(el.dataset.livre)return 0;if(ehDinheiro(el))return 2;const dsc=el.closest('.dsc');if(dsc)return 2;
+  const lab=(el.id&&document.querySelector('label[for="'+el.id+'"]')?.textContent)||el.getAttribute('aria-label')||'';return /%/.test(lab)?2:3};
+const fixa=(n,c)=>{const [a,b]=Math.abs(n).toFixed(c).split('.');return milhar(a)+','+b};
+const livreFmt=t=>{t=String(t??'').replace('.',',').replace(/[^\d,]/g,'');const k=t.indexOf(',');return k<0?t:t.slice(0,k+1)+t.slice(k+1).replace(/,/g,'').slice(0,3)};
+document.addEventListener('input',e=>{const el=e.target;if(!ehDecimal(el))return;const c=casas(el);
+  if(!c){const f=livreFmt(el.value);if(f!==el.value)el.value=f;return}
+  let f;if(e.inputType==='insertFromPaste'){const t=el.value.trim();const n=/^\s*(R\$\s*)?\d+\.\d{1,3}\s*$/.test(t)&&!t.includes(',')?Number(t.replace(/[^\d.]/g,'')):num(t);f=n?fixa(n,c):''}
+  else{const dg=el.value.replace(/\D/g,'').replace(/^0+/,'');f=dg?fixa(Number(dg)/10**c,c):''}
+  if(f!==el.value)el.value=f;try{el.setSelectionRange(f.length,f.length)}catch{}},true);
+document.addEventListener('focusin',e=>{const el=e.target;if(!ehDecimal(el)||!el.value.trim())return;const c=casas(el);if(c){const f=fixa(num(el.value),c);if(f!==el.value)el.value=f}},true);
+document.addEventListener('focusout',e=>{const el=e.target;if(ehDecimal(el)&&!casas(el)&&el.value.endsWith(','))el.value=el.value.slice(0,-1)},true);
+const rsTodos=()=>document.querySelectorAll('input[inputmode="decimal"]:not([data-rsok])').forEach(el=>{el.dataset.rsok='1';if(!el.value.trim()||document.activeElement===el)return;const c=casas(el);el.value=c?fixa(num(el.value),c):livreFmt(el.value)});
 const cbxTodos=()=>document.querySelectorAll('select[data-cli]:not([data-cbx]),select[data-busca]:not([data-cbx])').forEach(cbxMonta);
 new MutationObserver(()=>{cliAtalhos();cbxTodos();rsTodos()}).observe(document.body,{childList:true,subtree:true});
 function confirmar(msg,fn,ok){openModal(`<h2>${esc(msg)}</h2>${ok?'':'<p class="muted">Esta ação não pode ser desfeita.</p>'}<div class="acts"><button class="btn g" id="cn">Cancelar</button><button class="btn" id="cy">${esc(ok||'Apagar')}</button></div>`,m=>{m.querySelector('#cn').onclick=closeModal;m.querySelector('#cy').onclick=async()=>{closeModal();await fn()}})}
@@ -2171,7 +2173,7 @@ function itensEditor(itens,op={}){
   const lista=()=>comCat&&cat?prodsDoCat(cat):prodsAtivos();
   const row=(i,k)=>{const p=i.produtoId?byId('produtos',i.produtoId):null;
     return `<div class="it" data-k="${k}">${i.produtoId?`<span class="itn" title="${esc(i.nome||p?.nome||'')}">${esc(i.nome||p?.nome||'Produto')}${p?.categoria?`<small>${esc(p.categoria)}</small>`:''}</span>`:`<input data-f="nome" placeholder="Descrição do item avulso" value="${esc(i.nome||'')}" aria-label="Descrição do item avulso">`}
-    <input data-f="qtd" inputmode="decimal" value="${esc(i.qtd??1)}" aria-label="Quantidade"><input data-f="preco" inputmode="decimal" value="${esc(String(i.preco??'').replace('.',','))}" aria-label="Preço unitário"><b class="num sub2">${brl(num(i.qtd)*num(i.preco))}</b><button class="x" type="button" data-rm aria-label="Remover">×</button></div>`};
+    <input data-f="qtd" data-livre="1" inputmode="decimal" value="${esc(i.qtd??1)}" aria-label="Quantidade"><input data-f="preco" inputmode="decimal" value="${esc(String(i.preco??'').replace('.',','))}" aria-label="Preço unitário"><b class="num sub2">${brl(num(i.qtd)*num(i.preco))}</b><button class="x" type="button" data-rm aria-label="Remover">×</button></div>`};
   return {html:()=>`${comCat?`<div style="margin-bottom:12px"><label for="itcat">Catálogo</label><select id="itcat" data-busca><option value="">Todos os produtos</option>${cats.map(c=>`<option value="${esc(c.id)}" ${c.id===cat?'selected':''}>${esc(c.nome||'Catálogo')}</option>`).join('')}</select><p class="small muted" id="itcn" style="margin:4px 0 0"></p></div>`:''}
     <label for="itq">Itens</label>
     <div class="srch itsr"><svg class="i"><use href="#i-busca"/></svg><input id="itq" type="search" placeholder="Buscar produto…" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="itsg"><div class="sug" id="itsg" role="listbox" hidden></div></div>
