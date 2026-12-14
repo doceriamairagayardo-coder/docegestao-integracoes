@@ -111,6 +111,10 @@ grant select, insert, update, delete on table docs to authenticated;
 grant select, update on table usuarios to authenticated;
 grant execute on function public.eh_dono(), public.tem_acesso() to authenticated;
 revoke all on table docs, usuarios from anon;
+-- O servidor da Vercel (chave secreta) lê o cardápio e grava os pedidos do delivery.
+-- O site do delivery nunca fala direto com o banco: anon continua sem acesso.
+grant usage on schema public to service_role;
+grant select, insert, update on table docs to service_role;
 
 -- Atualização ao vivo entre os aparelhos.
 do $$ begin

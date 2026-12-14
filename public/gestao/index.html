@@ -408,7 +408,7 @@ const abertoOrc=o=>['rascunho','enviado','negociacao'].includes(o.status||'rascu
 const arqOrc=o=>abertoOrc(o)&&!!o.validade&&o.validade<today();
 const PAGTOS=[['dinheiro','Dinheiro'],['pix','Pix'],['debito','Débito'],['credito','Crédito']];
 const UNIDS=['un','cento','kg','fatia','caixa','pote'];
-const ORIGENS=[['loja','Loja','#0284c7','#fff'],['mesa','Mesa','#0f766e','#fff'],['encomenda','Encomenda','#7c3aed','#fff'],['ifood','iFood','#ea1d2c','#fff'],['keeta','Keeta','#ffd100','#1f1416']];
+const ORIGENS=[['loja','Loja','#0284c7','#fff'],['mesa','Mesa','#0f766e','#fff'],['encomenda','Encomenda','#7c3aed','#fff'],['ifood','iFood','#ea1d2c','#fff'],['keeta','Keeta','#ffd100','#1f1416'],['delivery','Delivery','#545447','#fff']];
 const origemDe=p=>p.origem||(p.orcamentoId?'encomenda':'loja');
 // número do pedido: novos recebem numero; antigos seguem a ordem de criação
 function numsLegado(){const l=S.pedidos.filter(p=>!p.numero).sort((a,b)=>(a.criadoEm||0)-(b.criadoEm||0));const m=new Map();l.forEach((p,i)=>m.set(p.id,i+1));return m}
@@ -603,7 +603,7 @@ const clienteNome=o=>o.clienteId&&byId('clientes',o.clienteId)?.nome||o.clienteN
 const clienteOpts=sel=>`<option value="">Sem cliente / avulso</option>`+[...S.clientes].sort((a,b)=>a.nome.localeCompare(b.nome)).map(c=>`<option value="${esc(c.id)}" ${c.id===sel?'selected':''}>${esc(c.nome)}</option>`).join('');
 const prodsAtivos=()=>S.produtos.filter(p=>p.ativo!==false).sort((a,b)=>a.nome.localeCompare(b.nome));
 // catálogos ligados para cada lugar: caixa, mesa, encomendas. Sem nenhum ligado = todos os produtos ativos
-const USOS_CAT=[['caixa','Caixa'],['mesa','Mesa'],['encomendas','Encomendas / Orçamentos']];
+const USOS_CAT=[['caixa','Caixa'],['mesa','Mesa'],['encomendas','Encomendas / Orçamentos'],['delivery','Delivery (cardápio do site)']];
 const catsDe=pid=>S.catalogos.filter(c=>c.ativo!==false&&(c.itens||[]).some(i=>i.produtoId===pid)).sort((a,b)=>(b.usos?.caixa?1:0)-(a.usos?.caixa?1:0)||a.nome.localeCompare(b.nome));
 const catsUso=u=>S.catalogos.filter(c=>c.ativo!==false&&c.usos?.[u]);
 function prodsPara(u){const cs=catsUso(u);if(!cs.length)return prodsAtivos();const m=new Map();

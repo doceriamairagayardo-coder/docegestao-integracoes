@@ -5,6 +5,12 @@
   "redirects": [
     {
       "source": "/",
+      "missing": [
+        {
+          "type": "host",
+          "value": "delivery\\..*"
+        }
+      ],
       "destination": "/gestao",
       "permanent": false
     }
@@ -26,12 +32,43 @@
           "value": "nosniff"
         }
       ]
+    },
+    {
+      "source": "/delivery/(.*)",
+      "headers": [
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "SAMEORIGIN"
+        }
+      ]
     }
   ],
   "rewrites": [
     {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "delivery\\..*"
+        }
+      ],
+      "destination": "/delivery/index.html"
+    },
+    {
       "source": "/gestao",
       "destination": "/gestao/index.html"
+    },
+    {
+      "source": "/delivery",
+      "destination": "/delivery/index.html"
     }
   ]
 }
