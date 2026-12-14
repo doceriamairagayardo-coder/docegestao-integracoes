@@ -220,6 +220,8 @@ a.wai{display:inline-flex;align-items:center;justify-content:center;width:40px;h
 /* modal */
 #ov{position:fixed;inset:0;background:rgb(20 8 10/.5);backdrop-filter:blur(3px);display:none;align-items:flex-start;justify-content:center;padding:5vh 12px;overflow:auto;z-index:20}
 #ov.open{display:flex}
+#ov2{position:fixed;inset:0;background:rgb(20 8 10/.45);display:none;align-items:flex-start;justify-content:center;padding:8vh 12px;overflow:auto;z-index:40}#ov2.open{display:flex}#md2{background:var(--panel);border-radius:22px;padding:24px;width:min(520px,100%);box-shadow:0 30px 80px rgb(0 0 0/.35);border:1px solid var(--line)}
+.clirow{display:flex;gap:8px;align-items:stretch}.clirow select{flex:1;min-width:0}.clirow .btn{white-space:nowrap;flex:none}
 #md{background:var(--panel);border-radius:22px;padding:24px;width:min(780px,100%);box-shadow:0 30px 80px rgb(0 0 0/.3);border:1px solid var(--line)}
 #md h2{font-size:21px;font-weight:800}
 #md .fg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:14px;margin-bottom:14px}
@@ -484,7 +486,34 @@ $('#dt').textContent=new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'
 function openModal(html,bind){$('#md').classList.remove('wide');$('#md').innerHTML=html;$('#ov').classList.add('open');bind?.($('#md'));setTimeout(()=>$('#md').querySelector('input,select,textarea')?.focus(),30)}
 function closeModal(){$('#ov').classList.remove('open');$('#md').innerHTML=''}
 $('#ov').addEventListener('mousedown',e=>{if(e.target.id==='ov')closeModal()});
-addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#ov').classList.contains('open'))closeModal()});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#ov2')?.classList.contains('open')&&$('#ov').classList.contains('open'))closeModal()});
+/* Atalho: cadastrar cliente direto de qualquer formulário com campo Cliente (select[data-cli]) */
+function cliRapido(sel,nomeIni=''){
+  let o=$('#ov2');if(!o){o=document.createElement('div');o.id='ov2';o.innerHTML='<div id="md2" role="dialog" aria-modal="true"></div>';document.body.appendChild(o);o.addEventListener('mousedown',e=>{if(e.target.id==='ov2')fecha()})}
+  const m=$('#md2');const fecha=()=>{o.classList.remove('open');m.innerHTML='';removeEventListener('keydown',esc2,true);sel.focus()};
+  const esc2=e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();fecha()}};addEventListener('keydown',esc2,true);
+  m.innerHTML=`<h2>Novo cliente</h2><div class="fg">${field('nclrn','Nome',nomeIni)}${field('nclrt','Telefone / WhatsApp','','tel')}${field('nclre','E-mail (opcional)','','email')}${field('nclra','Aniversário (opcional)','','date')}</div>
+   <div style="margin-top:12px"><label for="nclrd">Endereço de entrega (opcional)</label><textarea id="nclrd" style="min-height:60px"></textarea></div>
+   <p class="small muted" style="margin:10px 0 0">Os outros dados (CPF, CNPJ, compra marcada) você completa depois em Clientes.</p>
+   <div class="acts"><button class="btn g" id="nclrx">Cancelar</button><button class="btn" id="nclrs">Cadastrar e usar</button></div>`;
+  o.classList.add('open');setTimeout(()=>$('#nclrn').focus(),30);
+  const usa=(id,nome)=>{if(![...sel.options].some(x=>x.value===id)){const op=document.createElement('option');op.value=id;op.textContent=nome;sel.insertBefore(op,sel.options[1]||null)}sel.value=id;sel.dispatchEvent(new Event('change',{bubbles:true}))};
+  $('#nclrx').onclick=fecha;
+  $('#nclrs').onclick=async()=>{const nome=val('nclrn').trim();if(!nome){toast('Informe o nome do cliente.');$('#nclrn').focus();return}
+    const tel=val('nclrt').trim(),dig=tel.replace(/\D/g,'');
+    const ja=dig.length>=8&&S.clientes.find(c=>String(c.telefone||'').replace(/\D/g,'').slice(-8)===dig.slice(-8));
+    if(ja){usa(ja.id,ja.nome);fecha();toast('Esse telefone já é de '+ja.nome+'. Selecionei o cadastro existente.');return}
+    const b=$('#nclrs');b.disabled=true;
+    try{const id=await save('clientes',{tipo:'pf',nome,telefone:tel,email:val('nclre').trim(),aniversario:val('nclra'),endereco:val('nclrd').trim(),obs:''});usa(id,nome);fecha();toast('Cliente cadastrado')}
+    catch(e){b.disabled=false}};
+  $('#md2').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'){e.preventDefault();$('#nclrs').click()}});
+}
+function cliAtalhos(){document.querySelectorAll('select[data-cli]:not([data-clok])').forEach(sel=>{sel.dataset.clok='1';
+  const w=document.createElement('div');w.className='clirow';sel.parentNode.insertBefore(w,sel);w.appendChild(sel);
+  const b=document.createElement('button');b.type='button';b.className='btn l s';b.textContent='+ Novo cliente';b.title='Cadastrar um cliente novo sem sair desta tela';w.appendChild(b);
+  b.onclick=()=>cliRapido(sel,sel.id==='gvc'?($('#gvn')?.value||''):'');
+  if(sel.id==='pmp'){const t=$('#pmt');const v=()=>{b.hidden=t&&t.value!=='cliente'};v();t?.addEventListener('change',v)}})}
+new MutationObserver(()=>cliAtalhos()).observe(document.body,{childList:true,subtree:true});
 function confirmar(msg,fn,ok){openModal(`<h2>${esc(msg)}</h2>${ok?'':'<p class="muted">Esta ação não pode ser desfeita.</p>'}<div class="acts"><button class="btn g" id="cn">Cancelar</button><button class="btn" id="cy">${esc(ok||'Apagar')}</button></div>`,m=>{m.querySelector('#cn').onclick=closeModal;m.querySelector('#cy').onclick=async()=>{closeModal();await fn()}})}
 const field=(id,lab,val,type='text',extra='')=>`<div><label for="${id}">${lab}</label><input id="${id}" type="${type}" value="${esc(val)}" ${extra}></div>`;
 // desconto em R$ ou %
@@ -686,7 +715,7 @@ function gvMsgs(){
 VIEWS.guia={
   shell:()=>`<div class="bar"><div class="grow"><h1>Guia de vendas</h1><p class="sub" style="margin:0">Escolha o cliente e o catálogo: as mensagens ficam prontas para copiar ou mandar no WhatsApp.</p></div></div>
    <div class="card" style="margin-bottom:14px"><div class="fg">
-    <div><label for="gvc">Cliente</label><select id="gvc">${clienteOpts(gv.cli).replace('Sem cliente / avulso','Cliente não cadastrado')}</select></div>
+    <div><label for="gvc">Cliente</label><select id="gvc" data-cli>${clienteOpts(gv.cli).replace('Sem cliente / avulso','Cliente não cadastrado')}</select></div>
     <div id="gvnw" ${gv.cli?'hidden':''}>${field('gvn','Nome (se não for cadastrado)',gv.nome,'text','placeholder="Ex.: Ana" autocomplete="off"')}</div>
     <div><label for="gvk">Catálogo</label><select id="gvk"><option value="">Escolha o catálogo</option>${S.catalogos.filter(c=>c.ativo!==false).sort((a,b)=>a.nome.localeCompare(b.nome)).map(c=>`<option value="${esc(c.id)}" ${gv.cat===c.id?'selected':''}>${esc(c.nome)}</option>`).join('')}</select></div>
     ${field('gvp','Encomendas até (do catálogo)',byId('catalogos',gv.cat)?.prazo||'','date')}
@@ -1133,7 +1162,7 @@ function editPermuta(x){const novo=!x.id;x={parteTipo:'cliente',data:today(),sit
   const it=itensEditor((x.itens||[]).map(i=>({...i})),{catalogo:false});const opts=tp=>(tp==='fornecedor'?S.fornecedores:S.clientes).slice().sort((a,b)=>a.nome.localeCompare(b.nome)).map(p=>`<option value="${esc(p.id)}" ${x.parteId===p.id?'selected':''}>${esc(p.nome)}</option>`).join('');
   openModal(`<h2>${novo?'Nova permuta':'Permuta'}</h2><p class="small muted" style="margin-top:-6px">Troca sem dinheiro: o que a doceria entrega e o que recebe em troca.</p>
    <div class="fg"><div><label for="pmt">Com quem</label><select id="pmt"><option value="cliente">Cliente</option><option value="fornecedor" ${x.parteTipo==='fornecedor'?'selected':''}>Fornecedor</option></select></div>
-    <div><label for="pmp">Nome</label><select id="pmp"><option value="">Escolha…</option>${opts(x.parteTipo)}</select></div>${field('pmd','Data',x.data||today(),'date')}
+    <div><label for="pmp">Nome</label><select id="pmp" data-cli><option value="">Escolha…</option>${opts(x.parteTipo)}</select></div>${field('pmd','Data',x.data||today(),'date')}
     <div><label for="pms">Situação</label><select id="pms"><option value="aberta">Em aberto</option><option value="concluida" ${x.situacao==='concluida'?'selected':''}>Concluída</option></select></div></div>
    <div style="margin-bottom:12px">${field('pmds','Descrição',x.descricao||'','text','placeholder="Ex.: Bolo de aniversário em troca de fotos para o Instagram"')}</div>
    <h3 style="margin:6px 0">O que a doceria entrega</h3>${it.html()}
@@ -1254,7 +1283,7 @@ function receberModal(x){
 function editReceber(c){
   const br=v=>v===''||v==null?'':String(v).replace('.',',');
   openModal(`<h2>${c.id?esc(c.descricao):'Nova conta a receber'}</h2>
-   <div class="fg">${field('rcd','Descrição',c.descricao||'','text','placeholder="Ex.: Mesa de doces casamento"')}<div><label for="rcc">Cliente</label><select id="rcc">${clienteOpts(c.clienteId)}</select></div>
+   <div class="fg">${field('rcd','Descrição',c.descricao||'','text','placeholder="Ex.: Mesa de doces casamento"')}<div><label for="rcc">Cliente</label><select id="rcc" data-cli>${clienteOpts(c.clienteId)}</select></div>
    ${field('rcv','Valor (R$)',br(c.valor),'text','inputmode="decimal"')}${field('rcvc','Vencimento',c.vencimento||today(),'date')}
    <div><label for="rcf">Forma de pagamento</label><select id="rcf"><option value="">A combinar</option>${FORMAS.map(([k,n])=>`<option value="${k}" ${c.forma===k?'selected':''}>${n}</option>`).join('')}</select></div>
    ${c.id?`<div><label>Já recebido</label><input value="${esc(brl(c.pago))}" disabled></div>`:''}</div>
@@ -1341,7 +1370,7 @@ VIEWS.caixa={
    <aside class="card cart">
     <h2>Venda atual</h2>
     <div id="ci"></div>
-    <div style="margin-top:12px"><label for="ccl">Cliente</label><select id="ccl"></select></div>
+    <div style="margin-top:12px"><label for="ccl">Cliente</label><select id="ccl" data-cli></select></div>
     <div class="row" style="margin-top:10px">${descUI('cds',cx.desc,cx.dtp)}<div id="crw">${field('crc','Valor recebido',cx.rec,'text','inputmode="decimal"')}</div></div>
     <div class="pays" id="cpg"></div>
     <label style="display:flex;gap:10px;align-items:center;color:var(--ink);font-size:15px;margin:4px 0 0"><input type="checkbox" id="cprd" style="width:20px;height:20px;min-height:0;accent-color:var(--acc)">Enviar para a produção (pedido para preparar)</label>
@@ -1730,7 +1759,7 @@ function configMesas(){
   });
 }
 function abrirMesa(m){
-  openModal(`<h2>Abrir mesa ${esc(m.numero)}</h2><div class="fg">${field('mps','Pessoas',String(m.lugares||2),'number','min="1"')}<div><label for="mcl">Cliente (opcional)</label><select id="mcl">${clienteOpts('')}</select></div></div>
+  openModal(`<h2>Abrir mesa ${esc(m.numero)}</h2><div class="fg">${field('mps','Pessoas',String(m.lugares||2),'number','min="1"')}<div><label for="mcl">Cliente (opcional)</label><select id="mcl" data-cli>${clienteOpts('')}</select></div></div>
    <div class="acts"><button class="btn g" id="mxc">Cancelar</button><button class="btn" id="mab">Abrir comanda</button></div>`,()=>{
     $('#mxc').onclick=closeModal;
     $('#mab').onclick=async()=>{if(comandaDe(m.id)){closeModal();return}const c={mesaId:m.id,mesaNumero:String(m.numero),pessoas:num(val('mps'))||1,clienteId:$('#mcl').value,abertaEm:Date.now(),aberta:true,itens:[]};
@@ -2087,7 +2116,7 @@ function itensEditor(itens,op={}){
 function editPedido(p){
   const it=itensEditor((p.itens||[]).map(i=>({...i})),{catalogo:p.catalogoId});
   openModal(`<h2>${p.id?'Pedido Nº '+esc(numPed(p))+' · '+esc(tituloPed(p)):'Novo pedido'}</h2>
-   <div class="fg"><div><label for="qor">Origem</label><select id="qor">${ORIGENS.map(([k,n])=>`<option value="${k}" ${origemDe(p)===k?'selected':''}>${n}</option>`).join('')}</select></div>${field('qcod','Nº do pedido na plataforma',p.codigo||'','text','placeholder="Ex.: código do iFood ou Keeta"')}${field('qt','Título',p.titulo||'','text','placeholder="Ex.: Bolo de aniversário 2 kg"')}<div><label for="qc">Cliente${!p.clienteId&&p.clienteNome?' (no app: '+esc(p.clienteNome)+')':''}</label><select id="qc">${clienteOpts(p.clienteId)}</select></div>
+   <div class="fg"><div><label for="qor">Origem</label><select id="qor">${ORIGENS.map(([k,n])=>`<option value="${k}" ${origemDe(p)===k?'selected':''}>${n}</option>`).join('')}</select></div>${field('qcod','Nº do pedido na plataforma',p.codigo||'','text','placeholder="Ex.: código do iFood ou Keeta"')}${field('qt','Título',p.titulo||'','text','placeholder="Ex.: Bolo de aniversário 2 kg"')}<div><label for="qc">Cliente${!p.clienteId&&p.clienteNome?' (no app: '+esc(p.clienteNome)+')':''}</label><select id="qc" data-cli>${clienteOpts(p.clienteId)}</select></div>
    ${field('qe','Data de entrega',p.entrega||'','date')}${field('qh','Horário',p.hora||'','time')}
    <div><label for="qet">Etapa</label><select id="qet">${ETAPAS.map(([k,n])=>`<option value="${k}" ${etapaDe(p)===k?'selected':''}>${n}</option>`).join('')}</select></div>
    ${field('qv','Valor total (R$)',p.valor?String(p.valor).replace('.',','):'','text','inputmode="decimal"')}${field('qg','Já pago / sinal (R$)',p.pago?String(p.pago).replace('.',','):'','text','inputmode="decimal"')}</div>
@@ -2246,7 +2275,7 @@ function editOrc(o,enc){
   const ler=()=>({...o,clienteId:$('#oc').value,canal:$('#ocn').value,proximoContato:val('opc'),evento:val('oe'),validade:val('ova'),status:$('#ost').value,hora:val('ohr'),...lerEntrega('ox'),catalogoId:it.catalogo(),itens:it.value(),...(()=>{const tp=descTipo('od'),its=it.value();return {desconto:descVal(totalItens(its),val('od'),tp),descontoTipo:tp,descontoPct:tp==='p'?num(val('od')):''}})(),frete:num(val('of')),sinal:num(val('osn')),obs:val('oo')});
   const stSel=novo&&enc?'aprovado':o.status;
   openModal(`<h2>${novo&&enc?'Nova encomenda':'Orçamento'} #${esc(o.numero)}</h2>${novo&&enc?'<p class="small muted" style="margin-top:-6px">Já aprovada: ao salvar, vai direto para a Produção e para Pedidos.</p>':''}
-   <div class="fg"><div><label for="oc">Cliente</label><select id="oc">${clienteOpts(o.clienteId)}</select></div>${field('oe','Data do evento / entrega',o.evento||'','date')}${field('ohr','Horário',o.hora||'','time')}${field('ova','Válido até',o.validade||'','date')}
+   <div class="fg"><div><label for="oc">Cliente</label><select id="oc" data-cli>${clienteOpts(o.clienteId)}</select></div>${field('oe','Data do evento / entrega',o.evento||'','date')}${field('ohr','Horário',o.hora||'','time')}${field('ova','Válido até',o.validade||'','date')}
    <div><label for="ocn">Canal de contato</label><select id="ocn"><option value="">Não informado</option>${CANAIS.map(c=>`<option ${o.canal===c?'selected':''}>${c}</option>`).join('')}</select></div>${field('opc','Próximo contato (retorno)',o.proximoContato||'','date')}
    <div><label for="ost">Etapa</label><select id="ost">${Object.entries(STATUS_ORC).map(([k,[n]])=>`<option value="${k}" ${stSel===k?'selected':''}>${n}</option>`).join('')}</select></div></div>
    ${it.html()}
