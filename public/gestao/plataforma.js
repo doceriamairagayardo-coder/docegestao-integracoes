@@ -150,7 +150,7 @@
         const mapa = new Map();
         const PAG = 1000;
         for (let de = 0; ; de += PAG) {
-          const { data, error } = await sb.from('docs').select('id,dados').eq('colecao', col).order('id').range(de, de + PAG - 1);
+          const { data, error } = await comSessao(() => sb.from('docs').select('id,dados').eq('colecao', col).order('id').range(de, de + PAG - 1));
           if (error) { carregadas.delete(col); throw erroBanco(error); }
           data.forEach((r) => mapa.set(r.id, r.dados || {}));
           if (data.length < PAG) break;
@@ -191,14 +191,30 @@
     return Array.from(a, (b) => 'abcdefghijklmnopqrstuvwxyz0123456789'[b % 36]).join('').slice(0, 20);
   }
 
+  // A sessão vence de hora em hora. Com a aba parada, o navegador pode atrasar a renovação automática,
+  // e a primeira gravação depois disso era recusada. Aqui a sessão é conferida antes e, se mesmo assim
+  // o banco disser que ela venceu, renova e tenta mais uma vez.
+  const sessaoVencida = (e) => e && (e.code === 'PGRST301' || e.code === 'PGRST303' || /jwt|token|expired|unauthori/i.test(String(e.message || '')));
+  async function comSessao(fazer) {
+    try { await sb.auth.getSession(); } catch (_) { /* segue e tenta */ }
+    let r = await fazer();
+    if (r.error && sessaoVencida(r.error)) {
+      console.warn('DoceGestão: sessão vencida, renovando', r.error);
+      try { await sb.auth.refreshSession(); } catch (_) { /* tenta mesmo assim */ }
+      r = await fazer();
+    }
+    if (r.error) console.error('DoceGestão: erro do banco', r.error);
+    return r;
+  }
+
   async function grava(col, id, dados) {
-    const { error } = await sb.from('docs').upsert({ colecao: col, id, dados }, { onConflict: 'colecao,id' });
+    const { error } = await comSessao(() => sb.from('docs').upsert({ colecao: col, id, dados }, { onConflict: 'colecao,id' }));
     if (error) throw erroBanco(error);
     if (cache.has(col)) { cache.get(col).set(id, dados); avisa(col); }
   }
 
   async function apaga(col, id) {
-    const { error } = await sb.from('docs').delete().eq('colecao', col).eq('id', id);
+    const { error } = await comSessao(() => sb.from('docs').delete().eq('colecao', col).eq('id', id));
     if (error) throw erroBanco(error);
     if (cache.has(col)) { cache.get(col).delete(id); avisa(col); }
   }
@@ -309,7 +325,7 @@
     let lote = []; let tam = 0;
     const envia = async () => {
       if (!lote.length) return;
-      const { error } = await sb.from('docs').upsert(lote, { onConflict: 'colecao,id' });
+      const { error } = await comSessao(() => sb.from('docs').upsert(lote, { onConflict: 'colecao,id' }));
       if (error) throw erroBanco(error);
       feito += lote.length; lote = []; tam = 0;
       progresso?.(feito);
@@ -323,6 +339,9 @@
     await recarregaTudo();
     return feito;
   }
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && sb && sessao) sb.auth.getSession().catch(() => {});
+  });
   window.DG_PLATAFORMA = Object.freeze({ sair: () => sb?.auth.signOut().then(() => location.reload()), importar });
 
   // Faixa fixa no topo quando não é o sistema real, para ninguém confundir.
