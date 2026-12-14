@@ -2274,7 +2274,7 @@ function editPedido(p){
     $('#pcn').onclick=closeModal;if(p.id)$('#pim').onclick=()=>{const cfg=impCfg();imprimir([cupomPedido(p,cfg,true),cfg.producao?cupomPedido(p,cfg,false):null],'pedido-'+nomeArq(p.titulo||'pedido')+'.pdf',cfg)};
     if(p.id)$('#pdl').onclick=()=>confirmar('Apagar esta encomenda?',()=>del('pedidos',p.id));
     $('#psv').onclick=async()=>{const itens=it.value();const t=val('qt')||(itens[0]?itens[0].nome:'');if(!t){toast('Dê um título à encomenda.');return}
-      await save('pedidos',{...p,origem:$('#qor').value,codigo:val('qcod'),titulo:t,clienteId:$('#qc').value,entrega:val('qe'),hora:val('qh'),etapa:$('#qet').value,valor:num(val('qv')),pago:num(val('qg')),...lerEntrega('qx'),catalogoId:it.catalogo(),itens,obs:val('qo')});closeModal();toast('Pedido salvo')};
+      const np={...p,origem:$('#qor').value,codigo:val('qcod'),titulo:t,clienteId:$('#qc').value,entrega:val('qe'),hora:val('qh'),etapa:$('#qet').value,valor:num(val('qv')),pago:num(val('qg')),...lerEntrega('qx'),catalogoId:it.catalogo(),itens,obs:val('qo')};await save('pedidos',np);if(p.orcamentoId)await pedParaOrc(np);closeModal();toast('Pedido salvo')};
   });
 }
 
@@ -2388,6 +2388,21 @@ async function moverOrc(o,st){
   if(st==='recusado'){perderOrc(o);return}
   await save('orcamentos',{...o,status:st,fechadoEm:''});
 }
+// Encomenda aprovada = orçamento + pedido ligados: data, cliente, entrega e itens ficam iguais nos dois
+const tituloItens=its=>!its.length?'':its.length===1?its[0].nome:its[0].nome+' e mais '+(its.length-1);
+async function orcParaPed(x){const p=x.pedidoId&&byId('pedidos',x.pedidoId);if(!p)return;
+  await save('pedidos',{...p,titulo:tituloItens(x.itens||[])||p.titulo,clienteId:x.clienteId||'',entrega:x.evento||'',hora:x.hora||'',tipoEntrega:x.tipoEntrega||p.tipoEntrega||'retirada',entregadorId:x.entregadorId||'',enderecoEntrega:x.enderecoEntrega||'',bairro:x.bairro||'',frete:num(x.frete),valor:totalOrc(x),itens:x.itens||[],catalogoId:x.catalogoId||'',obs:x.obs||''})}
+async function pedParaOrc(p){const o=p.orcamentoId&&byId('orcamentos',p.orcamentoId);if(!o)return;
+  await save('orcamentos',{...o,clienteId:p.clienteId||'',evento:p.entrega||'',hora:p.hora||'',tipoEntrega:p.tipoEntrega||o.tipoEntrega||'',entregadorId:p.entregadorId||'',enderecoEntrega:p.enderecoEntrega||'',bairro:p.bairro||'',itens:p.itens||[],catalogoId:p.catalogoId||'',obs:p.obs||''})}
+// acerta encomendas antigas em que a data ficou diferente nos dois lados (vale a alteração mais recente)
+let _sincEnc=false;
+async function sincEncomendas(){if(_sincEnc)return;_sincEnc=true;
+  for(const o of S.orcamentos.filter(o=>o.pedidoId&&o.status==='aprovado')){const p=byId('pedidos',o.pedidoId);if(!p)continue;
+    if((o.evento||'')===(p.entrega||'')&&(o.hora||'')===(p.hora||''))continue;
+    try{if((o.atualizadoEm||0)>(p.atualizadoEm||0)&&o.evento)await save('pedidos',{...p,entrega:o.evento,hora:o.hora||p.hora||''});
+      else if(p.entrega)await save('orcamentos',{...o,evento:p.entrega,hora:p.hora||o.hora||''});
+      else if(o.evento)await save('pedidos',{...p,entrega:o.evento,hora:o.hora||''})}catch{}}}
+(function espera(n){setTimeout(()=>{if(S.orcamentos.length&&S.pedidos.length)sincEncomendas();else if(n<10)espera(n+1)},6000)})(0);
 async function aprovarOrc(x){
   x={...x,status:'aprovado',fechadoEm:today()};
   const oid=await save('orcamentos',x);
@@ -2436,7 +2451,7 @@ function editOrc(o,enc){
     $('#osv').onclick=async()=>{const x=ler();if(x.status==='aprovado'&&o.status!=='aprovado'){if(!x.itens.length){toast('Adicione pelo menos um item.');return}await aprovarOrc(x);closeModal();toast('Aprovado! Encomenda criada na produção.');if(impAuto()&&impCfg().producao)imprimir([cupomPedido({origem:'encomenda',titulo:'Orçamento #'+x.numero,clienteId:x.clienteId,entrega:x.evento,itens:x.itens,obs:x.obs},impCfg(),false)],'encomenda-'+x.numero+'.pdf');return}
       if(x.status==='recusado'&&o.status!=='recusado'){closeModal();perderOrc(x);return}
       if(x.status!==o.status&&!['aprovado','recusado'].includes(x.status))x.fechadoEm='';
-      await save('orcamentos',x);closeModal();toast('Orçamento salvo')};
+      await save('orcamentos',x);if(x.pedidoId&&x.status==='aprovado')await orcParaPed(x);closeModal();toast(x.pedidoId?'Encomenda salva (Pedidos e Produção atualizados)':'Orçamento salvo')};
     if(!o.pedidoId)$('#opd').onclick=async()=>{const x=ler();if(!x.itens.length){toast('Adicione pelo menos um item.');return}await aprovarOrc(x);closeModal();toast('Aprovado! Encomenda criada na produção.')};
   });
 }
