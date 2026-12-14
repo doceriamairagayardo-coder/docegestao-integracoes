@@ -1485,9 +1485,9 @@ VIEWS.empresa={
       const r='1234567890'.repeat(5).slice(0,impCols(cfg));C.l(r);EMP=sv;imprimir([C],'teste-impressora.pdf',cfg)};
     $('#esv').onclick=async()=>{const e=ler();try{await salvaEmpresa(e);toast('Dados da empresa salvos')}catch{}};
     if(mem||ME.dono){const c=document.createElement('div');c.className='card';c.style.marginTop='16px';
-      c.innerHTML=`<h2>Cópia de todos os dados</h2><p class="muted small" style="margin-top:0">Baixa um arquivo com todos os registros do sistema. Serve como cópia de segurança e para levar os dados ao DoceGestão no endereço próprio.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="eexp" type="button">Exportar dados</button>${window.DG_PLATAFORMA?'<button class="btn g" id="eimp" type="button">Importar dados</button><input type="file" id="eimpf" accept="application/json,.json" hidden>':''}</div><p class="small muted" id="eimps" role="status" style="margin-bottom:0"></p>`;
-      $('#view').appendChild(c);$('#eexp').onclick=exportarTudo;
-      if(window.DG_PLATAFORMA){$('#eimp').onclick=()=>$('#eimpf').click();$('#eimpf').onchange=ev=>{const f=ev.target.files?.[0];if(f)importarTudo(f);ev.target.value=''}}}
+      c.innerHTML=`<h2>Cópia de todos os dados</h2><p class="muted small" style="margin-top:0">Baixa um arquivo com todos os registros do sistema. Serve como cópia de segurança e para levar os dados ao DoceGestão no endereço próprio.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="dgexp" type="button">Exportar dados</button>${window.DG_PLATAFORMA?'<button class="btn g" id="dgimp" type="button">Importar dados</button><input type="file" id="dgimpf" accept="application/json,.json" hidden>':''}</div><p class="small muted" id="dgimps" role="status" style="margin-bottom:0"></p>`;
+      $('#view').appendChild(c);$('#dgexp').onclick=exportarTudo;
+      if(window.DG_PLATAFORMA){$('#dgimp').onclick=()=>$('#dgimpf').click();$('#dgimpf').onchange=ev=>{const f=ev.target.files?.[0];if(f)importarTudo(f);ev.target.value=''}}}
   },
   fill(){}
 };
@@ -1500,7 +1500,7 @@ async function exportarTudo(){
   try{await dl.save({filename:'docegestao-dados-'+today()+'.json',data:new Blob([JSON.stringify(json)],{type:'application/json'})});toast(tot+' registros exportados')}catch(err){if(err?.code!=='declined')toast('Não foi possível exportar.')}
 }
 async function importarTudo(f){
-  const st=$('#eimps');const diz=t=>{if(st)st.textContent=t};
+  const st=$('#dgimps');const diz=t=>{if(st)st.textContent=t};
   let json;try{json=JSON.parse(await f.text())}catch{toast('Arquivo inválido.');return}
   if(json?.app!=='DoceGestão'||!json.colecoes){toast('Este arquivo não é uma exportação do DoceGestão.');return}
   const cols=Object.entries(json.colecoes).filter(([c,a])=>COLS.includes(c)&&!COLS_FORA.includes(c)&&Array.isArray(a));

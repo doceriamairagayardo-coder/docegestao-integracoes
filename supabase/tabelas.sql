@@ -69,3 +69,8 @@ alter table conversas        enable row level security;
 alter table mensagens        enable row level security;
 alter table pedidos_externos enable row level security;
 alter table envios           enable row level security;
+
+-- O servidor usa a Secret key (papel service_role). Projetos novos do Supabase não liberam tabelas novas sozinhos.
+grant usage on schema public to service_role;
+grant select, insert, update, delete on table eventos, conversas, mensagens, pedidos_externos, envios to service_role;
+grant usage, select on all sequences in schema public to service_role;
