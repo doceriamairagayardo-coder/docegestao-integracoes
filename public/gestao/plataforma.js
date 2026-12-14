@@ -325,6 +325,21 @@
   }
   window.DG_PLATAFORMA = Object.freeze({ sair: () => sb?.auth.signOut().then(() => location.reload()), importar });
 
+  // Faixa fixa no topo quando não é o sistema real, para ninguém confundir.
+  function faixaTeste(url) {
+    const poe = () => {
+      if ($('#dg-teste')) return;
+      const f = el('<div id="dg-teste" role="note"></div>');
+      f.textContent = 'AMBIENTE DE TESTE (homologação): o que for feito aqui não vale para o sistema real.';
+      f.title = 'Banco: ' + String(url || '').replace(/^https:\/\//, '');
+      Object.assign(f.style, { position: 'fixed', left: '0', right: '0', bottom: '0', zIndex: '10000', background: '#facc15', color: '#1f1a17',
+        font: '600 12px/1.2 system-ui,sans-serif', textAlign: 'center', padding: '6px 10px', letterSpacing: '.02em', pointerEvents: 'none' });
+      document.body.appendChild(f);
+      document.title = '[TESTE] ' + document.title;
+    };
+    if (document.body) poe(); else document.addEventListener('DOMContentLoaded', poe);
+  }
+
   /* ---------------- início ---------------- */
   async function inicia() {
     try {
@@ -332,6 +347,7 @@
       const cfg = await r.json();
       if (!r.ok) throw new Error(cfg.erro || 'Configuração indisponível.');
       if (!window.supabase?.createClient) throw new Error('Não foi possível carregar o Supabase. Confira a internet.');
+      if (cfg.ambiente && cfg.ambiente !== 'producao') faixaTeste(cfg.supabaseUrl);
       sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey, {
         auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
       });

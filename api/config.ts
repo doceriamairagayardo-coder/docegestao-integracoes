@@ -9,5 +9,6 @@ export function GET(): Response {
     const faltam = [!url && 'SUPABASE_URL', !chave && 'SUPABASE_PUBLISHABLE_KEY'].filter(Boolean).join(' e ');
     return Response.json({ erro: `Falta ${faltam} na Vercel. Cadastre em Settings > Environment Variables e faça o Redeploy.` }, { status: 503 });
   }
-  return Response.json({ supabaseUrl: url, supabaseKey: chave }, { headers: { 'Cache-Control': 'public, max-age=300' } });
+  const ambiente = process.env.VERCEL_ENV === 'production' ? 'producao' : process.env.VERCEL_ENV === 'preview' ? 'homologacao' : 'local';
+  return Response.json({ supabaseUrl: url, supabaseKey: chave, ambiente }, { headers: { 'Cache-Control': 'no-store' } });
 }
