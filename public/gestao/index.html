@@ -281,6 +281,36 @@ input.ck{width:20px;height:20px;min-height:0;padding:0;accent-color:var(--ok);cu
 .chk input[type=checkbox]{width:20px;height:20px;min-height:0;accent-color:var(--acc)}
 @media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mute);font-size:12.5px;font-weight:700}.stack td:empty{display:none}}
 @media(prefers-reduced-motion:reduce){.prod{transition:none}.prod:hover{transform:none}}
+.dv{--dvc:#545447}
+.dvtopo{display:flex;gap:14px;align-items:center;padding:16px;border-radius:var(--r);margin-bottom:12px;background:linear-gradient(135deg,var(--dvc),color-mix(in srgb,var(--dvc) 70%,black));color:#fff}
+.dvlogo{flex:none;width:64px;height:64px;border-radius:50%;background:rgba(255,255,255,.15);border:3px solid rgba(255,255,255,.6);display:grid;place-items:center;font:600 24px/1 Georgia,serif;overflow:hidden}
+.dvlogo img{width:100%;height:100%;object-fit:cover}
+.dvnome{font-size:20px;display:block}
+.dvinfo{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin-top:6px;font-size:13.5px;opacity:.95}
+.dvbar{position:sticky;top:0;z-index:3;background:var(--bg);padding:8px 0}
+.dvbar .chips{margin-top:8px}
+.dvgrid{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
+@media(min-width:1100px){.dvgrid{grid-template-columns:minmax(0,1fr) 320px}.dvlado{position:sticky;top:110px;align-self:start}}
+.dvsec h2{font-size:18px;margin:16px 0 10px}
+.dvps{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:10px}
+.dvp{display:flex;gap:12px;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:12px;color:var(--ink);cursor:pointer;min-height:118px}
+.dvp:hover{box-shadow:var(--sh)}
+.dvp .tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.dvp .ds{color:var(--mute);font-size:13.5px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.dvp .pr{margin-top:auto;font-weight:800}.dvp .pr small{font-weight:500;color:var(--mute)}.dvp .es{color:#b42318!important;font-weight:700!important}
+.dvp.esg{opacity:.55;cursor:default}
+.dvp .ft{flex:none;width:94px;height:94px;border-radius:12px;overflow:hidden;position:relative;background:color-mix(in srgb,var(--dvc) 12%,var(--panel));display:grid;place-items:center}
+.dvp .ft img{width:100%;height:100%;object-fit:cover}
+.dvp .le{font:600 28px/1 Georgia,serif;color:var(--dvc);opacity:.5}
+.dvp .mais{position:absolute;right:5px;bottom:5px;width:28px;height:28px;border-radius:50%;background:var(--panel);color:var(--dvc);display:grid;place-items:center;font-weight:800;box-shadow:0 2px 8px rgb(0 0 0/.18)}
+.dvp .qn{position:absolute;left:5px;top:5px;min-width:22px;height:22px;padding:0 6px;border-radius:99px;background:var(--dvc);color:#fff;font-size:12px;font-weight:800;display:grid;place-items:center}
+.dvit{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.dvpasso{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:10px;margin-top:6px}
+.dvpasso button{width:36px;height:36px;border:0;background:transparent;color:var(--ink);font-size:18px;font-weight:800;cursor:pointer}
+.dvpasso span{min-width:24px;text-align:center;font-weight:700}
+.dvtot{display:flex;justify-content:space-between;padding:4px 0}
+.dvfoto{margin:-24px -24px 14px;aspect-ratio:16/9;overflow:hidden;border-radius:22px 22px 0 0;background:color-mix(in srgb,#545447 12%,var(--panel));display:grid;place-items:center;font:600 56px/1 Georgia,serif;color:#545447}
+.dvfoto img{width:100%;height:100%;object-fit:cover}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -338,6 +368,7 @@ input.ck{width:20px;height:20px;min-height:0;padding:0;accent-color:var(--ok);cu
    <a href="#orcamentos"><svg class="i"><use href="#i-orcamentos"/></svg>Encomendas</a>
    <a href="#entregas"><svg class="i"><use href="#i-forn"/></svg>Entregas</a>
    <a href="#guia"><svg class="i"><use href="#i-wa"/></svg>Guia de vendas</a>
+    <a href="#delivery"><svg class="i"><use href="#i-caixa"/></svg>Delivery</a>
    <div class="navl">Cadastros</div>
    <a href="#clientes"><svg class="i"><use href="#i-clientes"/></svg>Clientes</a>
    <a href="#receitas"><svg class="i"><use href="#i-receita"/></svg>Receitas</a>
@@ -463,6 +494,7 @@ const AJUDA={
  empresa:['Minha empresa',['Dados, logo e cores aparecem nos PDFs e cupons.','Configure margem de lucro, taxas do iFood e da Keeta, cidade (para preços de mercado) e a impressora.']],
  acessos:['Usuários e acessos',['Mande o endereço do DoceGestão para a pessoa. Ela toca em Criar conta, usa o e-mail dela e depois toca em Pedir acesso.','Aqui você escolhe o perfil: Administrador, Produção, Atendente ou Entregador, e toca em Liberar.','Em Permissões dos perfis você marca quais telas cada perfil pode usar.','Para o entregador, ligue o acesso ao cadastro dele (Fornecedores, categoria Entregador). Ele vê só as entregas dele.','Bloquear tira o acesso sem apagar; o dono é sempre Administrador.']],
  guia:['Guia de vendas',['Escolha o cliente (ou digite o nome de quem não é cadastrado) e o catálogo.','Toque nos produtos que a pessoa gostou: eles entram nas sugestões e no resumo do pedido.','Escolha a etapa da conversa no alto das mensagens. Ajuste o texto se quiser e toque em Copiar ou Enviar no WhatsApp.','Preencha "Encomendas até" para as mensagens falarem do prazo do catálogo.','Criar orçamento com esses itens abre o orçamento já com o cliente e os produtos.']],
+ delivery:['Delivery',['É o mesmo cardápio do site (Abrir o site). Só aparecem os produtos dos catálogos com Delivery ligado, com o preço do catálogo.','Toque nos produtos para montar a sacola e em Continuar para lançar um pedido que chegou por telefone ou WhatsApp. Ele entra na fila da Produção com o marcador Delivery.','Em Configurar você abre ou fecha os pedidos no site, liga entrega e retirada, define o tempo, o pedido mínimo e um aviso.','A taxa de entrega vem dos bairros de Minha empresa. Produto com estoque zerado aparece como Esgotado.']],
  entregas:['Entregas',['Para pegar: encomendas com entrega que ainda não têm entregador. O entregador toca em Pegar esta entrega e ela fica com ele.','Comigo: as entregas dele, com endereço, bairro, itens, se precisa cobrar, mapa e WhatsApp do cliente. Soltar devolve a entrega; Entregue finaliza.','O valor de cada entrega vem da tabela de taxas por bairro (botão Taxas por bairro, só para o Administrador).','O relatório por entregador fica em Relatórios → Entregas.']],
  relatorios:['Relatórios',['Escolha a aba (Financeiro, Pedidos, Catálogos, Mesas, Receitas, Insumos, Clientes, Fornecedores) e o período no alto.','Catálogos mostra quanto cada catálogo vendeu e os mais vendidos de cada um. Um produto que está em dois catálogos conta nos dois.','Mesas mostra os dias e horários de mais movimento. Use "Mesas e balcão" para somar as vendas do caixa.','Lucro e custo são estimativas com o custo de hoje das receitas e produtos.','Exportar PDF gera o relatório da aba aberta, com o período escolhido.']],
  notas:['Notas fiscais',['Aqui aparecem vendas do caixa, mesas, encomendas, iFood e Keeta para controlar a nota de cada uma.','Emita a nota no seu emissor (o DoceGestão não envia para a SEFAZ). Use "Copiar dados" para colar cliente, itens, NCM e valores.','Depois toque em "Registrar nota" e informe número e chave. Se não precisar de nota, escolha "Não precisa" e o motivo.','Cliente PJ sugere NF-e; os demais, NFC-e. Preencha NCM e CFOP em Produtos → Dados fiscais.','O relatório em PDF resume o período para o contador.']],
@@ -660,8 +692,8 @@ const quando=d=>{const t=today();if(!d)return ['Sem data',''];if(d<t)return ['Ve
 /* ================= ACESSOS ================= */
 const PERFIS=[['admin','Administrador','Tudo, inclusive usuários, acessos e configurações.'],['producao','Produção','Cozinha: produção, pedidos, receitas e estoque.'],['atendente','Atendente','Loja: caixa, mesas, encomendas, pedidos e clientes.'],['entregador','Entregador','Só as entregas que são dele.']];
 const perfilNome=k=>PERFIS.find(p=>p[0]===k)?.[1]||'Sem acesso';
-const TELAS=[['painel','Painel'],['caixa','Caixa'],['mesas','Mesas'],['producao','Produção'],['pedidos','Pedidos'],['orcamentos','Encomendas'],['entregas','Entregas'],['guia','Guia de vendas'],['clientes','Clientes'],['receitas','Receitas'],['fornecedores','Fornecedores'],['produtos','Produtos'],['catalogos','Catálogos'],['estoque','Estoque'],['fluxo','Financeiro'],['notas','Notas fiscais'],['relatorios','Relatórios'],['empresa','Minha empresa']];
-const PERM_PAD={producao:['producao','pedidos','receitas','produtos','estoque'],atendente:['caixa','mesas','producao','pedidos','orcamentos','entregas','guia','clientes'],entregador:['entregas']};
+const TELAS=[['painel','Painel'],['caixa','Caixa'],['mesas','Mesas'],['producao','Produção'],['pedidos','Pedidos'],['orcamentos','Encomendas'],['entregas','Entregas'],['guia','Guia de vendas'],['delivery','Delivery'],['clientes','Clientes'],['receitas','Receitas'],['fornecedores','Fornecedores'],['produtos','Produtos'],['catalogos','Catálogos'],['estoque','Estoque'],['fluxo','Financeiro'],['notas','Notas fiscais'],['relatorios','Relatórios'],['empresa','Minha empresa']];
+const PERM_PAD={producao:['producao','pedidos','receitas','produtos','estoque'],atendente:['caixa','mesas','producao','pedidos','orcamentos','entregas','guia','delivery','clientes'],entregador:['entregas']};
 const TELA_DE={receber:'fluxo',contas:'fluxo',permutas:'fluxo',compras:'estoque',ingredientes:'receitas',embalagens:'receitas'};
 const ME={user:null,id:null,dono:false,pronto:false};
 const permsDe=p=>p==='admin'?TELAS.map(t=>t[0]):(EMP.perfis?.[p]||PERM_PAD[p]||[]);
@@ -818,6 +850,119 @@ function bairrosModal(){let L=bairrosCfg().map(b=>({...b}));
     $('#md').querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{lerL();L.splice(+b.dataset.x,1);$('#md').innerHTML=draw();bd()});
     $('#bzok').onclick=async()=>{lerL();const ok=L.filter(b=>b.nome).map(b=>({nome:b.nome,taxa:num(b.taxa)}));try{await salvaEmpresa({...EMP,bairros:ok});closeModal();toast(ok.length+' bairros salvos')}catch{}}});
 }
+/* ================= DELIVERY (mesmo cardápio do site, dentro da Gestão) ================= */
+const DV_SITE='https://mairagayardodoceria.vercel.app/delivery';
+const DV_PAG=[['pix','Pix'],['credito','Crédito'],['debito','Débito'],['dinheiro','Dinheiro']];
+let dv={sac:[],q:'',cli:{}};try{dv.sac=JSON.parse(localStorage.getItem('dg-dv-sacola')||'[]')||[]}catch{}
+const dvCfg=()=>({aberto:true,entrega:true,retirada:true,minimo:0,tempo:'40 a 60 min',aviso:'',...(EMP.delivery||{})});
+function dvProds(){const m=new Map();
+  catsUso('delivery').forEach(c=>(c.itens||[]).forEach(i=>{const p=byId('produtos',i.produtoId);if(!p||p.ativo===false||m.has(p.id))return;
+    const preco=i.preco!==''&&i.preco!=null?num(i.preco):num(p.preco);if(preco<=0)return;
+    m.set(p.id,{...p,preco,cat:p.categoria||'Outros',esg:p.estoque!==''&&p.estoque!=null&&num(p.estoque)<=0})}));
+  return [...m.values()]}
+const dvSalva=()=>{try{localStorage.setItem('dg-dv-sacola',JSON.stringify(dv.sac))}catch{}};
+const dvSub=ps=>dv.sac.reduce((s,i)=>s+i.qtd*(ps.find(p=>p.id===i.id)?.preco||0),0);
+const dvNorm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+VIEWS.delivery={
+  shell:()=>`<div class="bar"><div class="grow"><h1>Delivery</h1><p class="sub" style="margin:0">O mesmo cardápio do site. Use para conferir como o cliente vê e para lançar pedidos que chegam por telefone ou WhatsApp.</p></div>
+    <a class="btn g" href="${DV_SITE}" target="_blank" rel="noopener noreferrer">Abrir o site</a><button class="btn g" id="dvcfg">Configurar</button></div>
+    <div class="dv"><div class="dvtopo" id="dvtopo"></div>
+    <div class="dvbar"><div class="srch"><svg class="i"><use href="#i-busca"/></svg><input id="dvq" type="search" placeholder="Buscar no cardápio" autocomplete="off" value="${esc(dv.q)}"></div><div class="chips" id="dvch"></div></div>
+    <div class="dvgrid"><div id="dvmenu"></div><aside class="dvlado card" id="dvlado" aria-label="Sacola"></aside></div></div>`,
+  bind(){
+    $('#dvq').oninput=e=>{dv.q=e.target.value;this.menu()};
+    $('#dvcfg').onclick=dvConfigurar;
+    if(!dv.ligado){dv.ligado=1;$('#view').addEventListener('click',e=>{if(cur!=='delivery')return;
+      const p=e.target.closest('[data-dvp]');if(p)return dvProduto(p.dataset.dvp);
+      const c=e.target.closest('[data-dvc]');if(c)return document.getElementById('dvs-'+c.dataset.dvc)?.scrollIntoView({behavior:'smooth',block:'start'});
+      const m=e.target.closest('[data-dvk]');if(m){const i=dv.sac.find(x=>x.k===m.dataset.dvk);if(i){i.qtd+=+m.dataset.d;if(i.qtd<=0)dv.sac=dv.sac.filter(x=>x!==i);dvSalva();VIEWS.delivery.fill()}return}
+      if(e.target.closest('#dvfim'))return dvFinalizar();
+      if(e.target.closest('#dvlimpa')){dv.sac=[];dvSalva();VIEWS.delivery.fill()}})}
+  },
+  fill(){this.topo();this.menu();this.lado()},
+  topo(){const C=dvCfg(),bz=bairrosCfg().map(b=>num(b.taxa));
+    const logo=EMP.logo?`<img src="${esc(EMP.logo)}" alt="">`:esc((EMP.nome||'Maira Gayardo').split(/\s+/).filter(w=>w.length>2).slice(0,2).map(w=>w[0].toUpperCase()).join('')||'MG');
+    $('#dvtopo').innerHTML=`<div class="dvlogo">${logo}</div><div style="flex:1;min-width:0"><b class="dvnome">${esc(EMP.nome||'Maira Gayardo Doceria')}</b>
+      <div class="dvinfo"><span class="tag ${C.aberto?'ok':'warn'}">${C.aberto?'Aberto para pedidos':'Fechado no site'}</span>${C.entrega?`<span>⏱ ${esc(C.tempo)}</span>`:''}${C.entrega&&bz.length?`<span>Entrega ${Math.min(...bz)===Math.max(...bz)?brl(bz[0]):'a partir de '+brl(Math.min(...bz))}</span>`:''}${C.retirada?'<span>Retirada na loja</span>':''}${num(C.minimo)?`<span>Mínimo ${brl(C.minimo)}</span>`:''}</div>
+      ${C.aviso?`<p class="small" style="margin:6px 0 0">${esc(C.aviso)}</p>`:''}</div>`},
+  menu(){const ps=dvProds();const q=dvNorm(dv.q);
+    if(!ps.length){$('#dvch').innerHTML='';$('#dvmenu').innerHTML=`<div class="empty card"><b>Nenhum catálogo ligado no Delivery</b>Em Catálogos, abra o catálogo que vai para o site e ligue <b style="display:inline">Delivery</b>.<div style="margin-top:12px"><a class="btn" href="#catalogos">Ir para Catálogos</a></div></div>`;return}
+    const cats=[];ps.forEach(p=>{if(q&&!dvNorm(p.nome+' '+(p.descricao||'')+' '+p.cat).includes(q))return;let c=cats.find(x=>x.n===p.cat);if(!c)cats.push(c={n:p.cat,ps:[]});c.ps.push(p)});
+    $('#dvch').innerHTML=cats.map((c,i)=>`<button type="button" class="chip" data-dvc="${i}">${esc(c.n)}</button>`).join('');
+    $('#dvmenu').innerHTML=cats.length?cats.map((c,i)=>`<section id="dvs-${i}" class="dvsec"><h2>${esc(c.n)}</h2><div class="dvps">${c.ps.map(p=>{const qn=dv.sac.filter(x=>x.id===p.id).reduce((s,x)=>s+x.qtd,0);
+      return `<button type="button" class="dvp${p.esg?' esg':''}" data-dvp="${esc(p.id)}"><span class="tx"><b>${esc(p.nome)}</b>${p.descricao?`<span class="ds">${esc(p.descricao)}</span>`:''}<span class="pr">${brl(p.preco)}${p.unidade&&p.unidade!=='un'?` <small>/ ${esc(p.unidade)}</small>`:''}${p.esg?' <small class="es">Esgotado</small>':''}</span></span>
+      <span class="ft">${p.foto?`<img src="${esc(p.foto)}" alt="" loading="lazy">`:`<span class="le">${esc((p.nome||'?').trim().charAt(0).toUpperCase())}</span>`}${qn?`<span class="qn">${qn}</span>`:''}${p.esg?'':'<span class="mais" aria-hidden="true">+</span>'}</span></button>`}).join('')}</div></section>`).join(''):'<div class="empty"><b>Nada encontrado</b>Tente outra palavra.</div>'},
+  lado(){const ps=dvProds();dv.sac=dv.sac.filter(i=>ps.some(p=>p.id===i.id));const st=dvSub(ps),C=dvCfg();const falta=num(C.minimo)&&st<num(C.minimo)?num(C.minimo)-st:0;
+    $('#dvlado').innerHTML=dv.sac.length?`<h2 style="margin:0 0 6px">Sacola</h2>${dv.sac.map(i=>{const p=ps.find(x=>x.id===i.id);return `<div class="dvit"><div style="flex:1;min-width:0"><b>${esc(p.nome)}</b>${i.obs?`<span class="small muted" style="display:block">${esc(i.obs)}</span>`:''}
+      <span class="dvpasso"><button type="button" data-dvk="${i.k}" data-d="-1" aria-label="Tirar um">−</button><span>${i.qtd}</span><button type="button" data-dvk="${i.k}" data-d="1" aria-label="Pôr mais um">+</button></span></div><b>${brl(i.qtd*p.preco)}</b></div>`}).join('')}
+      <div class="dvtot"><span>Subtotal</span><b>${brl(st)}</b></div>${falta?`<p class="small muted">Faltam ${brl(falta)} para o pedido mínimo.</p>`:''}
+      <button class="btn" id="dvfim" style="width:100%;margin-top:10px" ${falta?'disabled':''}>Continuar</button><button class="btn l" id="dvlimpa" style="width:100%;margin-top:8px">Esvaziar sacola</button>`
+      :`<h2 style="margin:0 0 6px">Sacola vazia</h2><p class="small muted" style="margin:0">Toque em um produto para adicionar.</p>`}
+};
+function dvProduto(id){const p=dvProds().find(x=>x.id===id);if(!p||p.esg)return;let q=1;
+  openModal(`<div class="dvfoto">${p.foto?`<img src="${esc(p.foto)}" alt="">`:`<span>${esc(p.nome.charAt(0).toUpperCase())}</span>`}</div>
+    <h2 style="margin:0">${esc(p.nome)}</h2>${p.descricao?`<p class="muted" style="margin:6px 0 0;white-space:pre-line">${esc(p.descricao)}</p>`:''}<p style="font-weight:800;font-size:18px;margin:10px 0 0">${brl(p.preco)}</p>
+    <label for="dvob">Alguma observação?</label><textarea id="dvob" maxlength="200" placeholder="Ex.: escrever “Parabéns, Ana” no topo"></textarea>
+    <div class="acts"><span class="dvpasso" style="margin-right:auto"><button type="button" id="dvm" aria-label="Menos um">−</button><span id="dvqn">1</span><button type="button" id="dvmm" aria-label="Mais um">+</button></span><button class="btn g" id="dvx">Cancelar</button><button class="btn" id="dvadd">Adicionar ${brl(p.preco)}</button></div>`,()=>{
+    const at=()=>{$('#dvqn').textContent=q;$('#dvadd').textContent='Adicionar '+brl(q*p.preco)};
+    $('#dvm').onclick=()=>{q=Math.max(1,q-1);at()};$('#dvmm').onclick=()=>{q=Math.min(99,q+1);at()};$('#dvx').onclick=closeModal;
+    $('#dvadd').onclick=()=>{const o=$('#dvob').value.trim();const ex=dv.sac.find(i=>i.id===id&&(i.obs||'')===o);if(ex)ex.qtd=Math.min(99,ex.qtd+q);else dv.sac.push({k:Math.random().toString(36).slice(2),id,qtd:q,obs:o});dvSalva();closeModal();VIEWS.delivery.fill();toast('Adicionado à sacola')}})}
+function dvFinalizar(){const ps=dvProds(),C=dvCfg(),bz=bairrosCfg();const c=dv.cli;
+  const tipos=[C.entrega!==false&&['entrega','Entrega'],C.retirada!==false&&['retirada','Retirar na loja']].filter(Boolean);if(!tipos.length)tipos.push(['retirada','Retirar na loja']);
+  const opc=(n,v,t,on)=>`<label class="sw2"><input type="radio" name="${n}" value="${v}" ${on?'checked':''}>${t}</label>`;
+  openModal(`<h2>Finalizar pedido</h2>
+    <div class="sws" style="margin:10px 0">${tipos.map(([v,t],i)=>opc('dvtp',v,t,(c.tipo||tipos[0][0])===v||(!tipos.some(x=>x[0]===c.tipo)&&i===0))).join('')}</div>
+    <div class="fg">${field('dvn','Nome do cliente',c.nome||'')}${field('dvt','WhatsApp',c.telefone||'','tel','placeholder="(47) 99999-9999"')}</div>
+    <div id="dvend"><div class="fg"><div><label for="dvb">Bairro</label><select id="dvb"><option value="">${bz.length?'Escolha o bairro':'Nenhum bairro cadastrado'}</option>${bz.map(b=>`<option value="${esc(b.nome)}" ${b.nome===c.bairro?'selected':''}>${esc(b.nome)} · ${num(b.taxa)?brl(b.taxa):'grátis'}</option>`).join('')}</select></div>${field('dve','Rua e número',c.endereco||'')}</div>
+      <div class="fg">${field('dvco','Complemento',c.complemento||'')}${field('dvr','Referência',c.referencia||'')}</div></div>
+    <div class="fg"><div><label for="dvqd">Para quando</label><select id="dvqd"><option value="agora">O quanto antes</option><option value="agendar">Agendar</option></select></div>${field('dvd','Dia',today(),'date')}${field('dvh','Horário','','time')}</div>
+    <label>Pagamento na entrega</label><div class="sws" style="margin-bottom:10px">${DV_PAG.map(([k,t])=>opc('dvpg',k,t,(c.pagamento||'pix')===k)).join('')}</div>
+    <div class="fg" id="dvtrw">${field('dvtr','Troco para quanto (opcional)','','text','inputmode="decimal"')}</div>
+    <label for="dvo">Observações do pedido</label><textarea id="dvo" maxlength="500"></textarea>
+    <div id="dvres" style="margin-top:14px"></div><p class="small" id="dverr" role="alert" style="color:var(--warn);margin:8px 0 0"></p>
+    <div class="acts"><button class="btn g" id="dvx">Voltar</button><button class="btn" id="dvok">Lançar pedido</button></div>`,()=>{
+    const tp=()=>document.querySelector('#md input[name=dvtp]:checked')?.value,pg=()=>document.querySelector('#md input[name=dvpg]:checked')?.value;
+    const fr=()=>{if(tp()!=='entrega')return 0;const b=bz.find(x=>x.nome===$('#dvb').value);return b?num(b.taxa):0};
+    const at=()=>{const ent=tp()==='entrega',ag=$('#dvqd').value==='agendar',st=dvSub(ps);$('#dvend').hidden=!ent;$('#dvd').parentElement.hidden=!ag;$('#dvh').parentElement.hidden=!ag;$('#dvtrw').hidden=pg()!=='dinheiro';
+      $('#dvres').innerHTML=`<div class="dvtot"><span>Subtotal</span><span>${brl(st)}</span></div>${ent?`<div class="dvtot"><span>Entrega</span><span>${bz.length&&!$('#dvb').value?'escolha o bairro':brl(fr())}</span></div>`:''}<div class="dvtot"><span>Total</span><b>${brl(st+fr())}</b></div>`};
+    $('#md').addEventListener('change',at);at();$('#dvx').onclick=closeModal;
+    $('#dvok').onclick=async()=>{const er=m=>{$('#dverr').textContent=m};const ent=tp()==='entrega',ag=$('#dvqd').value==='agendar';
+      const nome=val('dvn'),tel=val('dvt').replace(/\D/g,'');
+      if(nome.length<2)return er('Informe o nome do cliente.');if(tel.length<10)return er('Informe o WhatsApp com DDD.');
+      if(ent&&bz.length&&!$('#dvb').value)return er('Escolha o bairro.');if(ent&&val('dve').length<5)return er('Informe a rua e o número.');
+      if(ag&&(!val('dvd')||val('dvd')<today()||!val('dvh')))return er('Escolha o dia (a partir de hoje) e o horário.');
+      const its=dv.sac.map(i=>{const p=ps.find(x=>x.id===i.id);return p&&!p.esg?{produtoId:p.id,nome:p.nome,qtd:i.qtd,preco:p.preco,obs:i.obs||''}:null});
+      if(!its.length||its.some(x=>!x))return er('Algum produto saiu do cardápio ou esgotou. Confira a sacola.');
+      const st=its.reduce((s,i)=>s+i.qtd*i.preco,0),frete=fr(),total=Math.round((st+frete)*100)/100,bairro=ent?$('#dvb').value:'';
+      const troco=pg()==='dinheiro'&&num(val('dvtr'))>total?num(val('dvtr')):0;const pgn=DV_PAG.find(x=>x[0]===pg())[1];
+      dv.cli={tipo:tp(),nome,telefone:tel,bairro,endereco:val('dve'),complemento:val('dvco'),referencia:val('dvr'),pagamento:pg()};
+      const end=ent?[val('dve'),val('dvco'),bairro,val('dvr')&&'Ref.: '+val('dvr')].filter(Boolean).join(' · '):'';
+      $('#dvok').disabled=true;
+      try{
+        const chave=t=>{const d=String(t||'').replace(/\D/g,'').replace(/^55(?=\d{10,11}$)/,'');return d.length>=10?d.slice(0,2)+d.slice(-8):''};
+        let cid=S.clientes.find(k=>chave(k.telefone)&&chave(k.telefone)===chave(tel))?.id;
+        if(!cid)cid=await save('clientes',{tipo:'pf',nome,telefone:tel,endereco:ent?[val('dve'),val('dvco'),bairro].filter(Boolean).join(', '):'',obs:'Cadastrado pela tela Delivery.'});
+        const numero=proxNumPed();const d=new Date(),hora=pad(d.getHours())+':'+pad(d.getMinutes());
+        const obs=[...its.filter(i=>i.obs).map(i=>i.nome+': '+i.obs),val('dvo'),'Pagamento na entrega: '+pgn+(troco?' (troco para '+brl(troco)+')':'')].filter(Boolean).join('\n');
+        await save('pedidos',{origem:'delivery',numero,titulo:nome,clienteId:cid||'',clienteNome:nome,telefone:tel,entrega:ag?val('dvd'):today(),hora:ag?val('dvh'):hora,etapa:'fila',valor:total,pago:0,
+          itens:its.map(({produtoId,nome,qtd,preco})=>({produtoId,nome,qtd,preco})),obs,tipoEntrega:tp(),enderecoEntrega:end,bairro,frete,pagamentoPrevisto:pg(),trocoPara:troco||'',delivery:{canal:'gestao',agendado:ag,subtotal:st}});
+        const ped={numero};
+        const txt=[`*Pedido${ped?.numero?' nº '+ped.numero:''}* · ${EMP.nome||'Maira Gayardo Doceria'}`,'',...its.map(i=>`${i.qtd}x ${i.nome} · ${brl(i.qtd*i.preco)}`),'',`Subtotal: ${brl(st)}`,...(ent?[`Entrega (${bairro||'a combinar'}): ${brl(frete)}`]:[]),`*Total: ${brl(total)}*`,'',ent?'Entrega em: '+end:'Retirada na loja',ag?`Para: ${fdate(val('dvd'))} às ${val('dvh')}`:'Para: o quanto antes',`Pagamento na entrega: ${pgn}`].join('\n');
+        dv.sac=[];dvSalva();VIEWS.delivery.fill();
+        openModal(`<h2>Pedido lançado${ped?.numero?' · nº '+esc(ped.numero):''}</h2><p class="muted">Já está na fila da Produção com o marcador Delivery. Total de <b>${brl(total)}</b>, pago na entrega.</p>
+          <div class="acts">${waBtn('dvwa','Mandar resumo ao cliente')}<button class="btn g" id="dvpr">Ver na Produção</button><button class="btn" id="dvok2">Fechar</button></div>`,()=>{
+          bindWa($('#dvwa'),()=>[tel,txt]);$('#dvok2').onclick=closeModal;$('#dvpr').onclick=()=>{closeModal();location.hash='producao'}});
+      }catch(e){$('#dvok').disabled=false;er('Não foi possível salvar. Tente de novo.')}};
+  })}
+function dvConfigurar(){const C=dvCfg();
+  openModal(`<h2>Delivery: configurações</h2><p class="small muted" style="margin:4px 0 12px">Valem para o site e para esta tela. O WhatsApp, o endereço, a chave Pix e os bairros com taxa vêm de Minha empresa.</p>
+    <div class="sws" style="margin-bottom:14px"><label class="sw2"><input type="checkbox" id="dca" ${C.aberto?'checked':''}>Aberto para pedidos no site</label><label class="sw2"><input type="checkbox" id="dce" ${C.entrega?'checked':''}>Faz entrega</label><label class="sw2"><input type="checkbox" id="dcr" ${C.retirada?'checked':''}>Retirada na loja</label></div>
+    <div class="fg">${field('dct','Tempo de entrega',C.tempo,'text','placeholder="40 a 60 min"')}${field('dcm','Pedido mínimo (R$)',num(C.minimo)?String(C.minimo).replace('.',','):'','text','inputmode="decimal"')}</div>
+    <label for="dcv">Aviso no topo do site (opcional)</label><textarea id="dcv" maxlength="300" placeholder="Ex.: Pedidos de Natal até dia 20">${esc(C.aviso||'')}</textarea>
+    <div class="acts"><button class="btn g" id="dcx">Cancelar</button><button class="btn" id="dcok">Salvar</button></div>`,()=>{
+    $('#dcx').onclick=closeModal;
+    $('#dcok').onclick=async()=>{try{await salvaEmpresa({...EMP,delivery:{...(EMP.delivery||{}),aberto:$('#dca').checked,entrega:$('#dce').checked,retirada:$('#dcr').checked,tempo:val('dct'),minimo:num(val('dcm')),aviso:val('dcv')}});closeModal();toast('Configurações do delivery salvas');VIEWS.delivery.fill?.()}catch{}}})}
+
 VIEWS.entregas={
   shell:()=>{const fixo=ehEntregador();const a=meuAcesso();const eu=fixo?byId('fornecedores',a.entregadorId)?.nome:'';return `<div class="bar"><div class="grow"><h1>${fixo?'Minhas entregas':'Entregas'}</h1><p class="sub" style="margin:0">${fixo?(eu?'Olá, '+esc(eu.split(' ')[0])+'! Pegue as entregas que vai levar.':''):'Encomendas com entrega e quem está levando cada uma.'}</p></div>${fixo?'':`<select id="etsel" style="width:auto" aria-label="Entregador"><option value="">Todos os entregadores</option>${entregadores().map(f=>`<option value="${esc(f.id)}" ${etg.sel===f.id?'selected':''}>${esc(f.nome)}</option>`).join('')}</select>${meuPerfil()==='admin'?'<button class="btn g" id="etbz">Taxas por bairro</button>':''}`}</div>
    <div class="chips" id="etch" style="margin-bottom:14px">${[['livres','Para pegar'],['minhas',fixo?'Comigo':'Com entregador'],['hoje','Entregues hoje']].map(([k,n])=>`<button class="chip ${etg.aba===k?'on':''}" data-k="${k}">${n} <b data-c="${k}"></b></button>`).join('')}</div><div id="etl"></div>`},
