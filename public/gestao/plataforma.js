@@ -414,6 +414,16 @@
       if (!r.ok) throw new Error(j.erro || ('Erro ' + r.status));
       return j;
     },
+    // Ações num pedido do iFood/Keeta: motivos, cancelar {codigo,motivo}, pronto, aceitar, recusar {motivo}.
+    async acaoPedido(pedido, acao, extra = {}) {
+      const { data } = await sb.auth.getSession();
+      const tk = data?.session?.access_token;
+      if (!tk) throw new Error('Entre de novo no sistema.');
+      const r = await fetch('/api/integracoes/acao', { method: 'POST', headers: { Authorization: 'Bearer ' + tk, 'Content-Type': 'application/json' }, body: JSON.stringify({ pedido, acao, ...extra }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.erro || ('Erro ' + r.status));
+      return j;
+    },
   });
   window.DG_PLATAFORMA = Object.freeze({ sair: () => sb?.auth.signOut().then(() => location.reload()), importar, integracoes });
 

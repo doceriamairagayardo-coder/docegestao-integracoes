@@ -25,6 +25,11 @@ export interface Rotas {
   pedido: string;     // {id} vira o id do pedido na plataforma
   confirmar: string;
   despachar: string;
+  pronto: string;        // pronto para retirar (pedido de retirada no balcão)
+  motivos: string;       // motivos de cancelamento aceitos pela plataforma
+  cancelar: string;      // a loja pede o cancelamento
+  disputaAceitar: string;  // {id} = id da disputa (cliente pediu cancelamento)
+  disputaRecusar: string;
   grantType: string;
 }
 
@@ -39,6 +44,11 @@ export const PADRAO: Record<'ifood' | 'keeta', { url: string; rotas: Rotas }> = 
       pedido: '/order/v1.0/orders/{id}',
       confirmar: '/order/v1.0/orders/{id}/confirm',
       despachar: '/order/v1.0/orders/{id}/dispatch',
+      pronto: '/order/v1.0/orders/{id}/readyToPickup',
+      motivos: '/order/v1.0/orders/{id}/cancellationReasons',
+      cancelar: '/order/v1.0/orders/{id}/requestCancellation',
+      disputaAceitar: '/order/v1.0/disputes/{id}/accept',
+      disputaRecusar: '/order/v1.0/disputes/{id}/reject',
       grantType: 'client_credentials',
     },
   },
@@ -51,6 +61,11 @@ export const PADRAO: Record<'ifood' | 'keeta', { url: string; rotas: Rotas }> = 
       pedido: '/v1/orders/{id}',
       confirmar: '/v1/orders/{id}/confirm',
       despachar: '/v1/orders/{id}/dispatch',
+      pronto: '/v1/orders/{id}/readyForPickup',
+      motivos: '',
+      cancelar: '/v1/orders/{id}/requestCancellation',
+      disputaAceitar: '/v1/orders/{id}/acceptCancellation',
+      disputaRecusar: '/v1/orders/{id}/denyCancellation',
       grantType: 'app_level_token',
     },
   },
@@ -80,12 +95,15 @@ export interface Situacao { etapa?: Etapa; cancelado?: boolean; saiu?: boolean; 
 const IFOOD: Record<string, Situacao> = {
   PLC: { etapa: 'fila', rotulo: 'Novo pedido' },
   CFM: { etapa: 'fila', rotulo: 'Confirmado' },
+  PRS: { etapa: 'preparo', rotulo: 'Em preparo' },
   SPS: { etapa: 'preparo', rotulo: 'Em preparo' },
   SPE: { etapa: 'pronto', rotulo: 'Preparo concluído' },
   RTP: { etapa: 'pronto', rotulo: 'Pronto para retirar' },
   DSP: { etapa: 'pronto', saiu: true, rotulo: 'Saiu para entrega' },
   CON: { etapa: 'entregue', rotulo: 'Concluído' },
   CAN: { cancelado: true, rotulo: 'Cancelado' },
+  CAR: { rotulo: 'Cancelamento pedido pela loja' },
+  CARF: { rotulo: 'iFood recusou o cancelamento' },
 };
 const KEETA: Record<string, Situacao> = {
   CREATED: { etapa: 'fila', rotulo: 'Novo pedido' },
@@ -101,6 +119,9 @@ const KEETA: Record<string, Situacao> = {
   DELIVERED: { etapa: 'entregue', rotulo: 'Entregue' },
   CONCLUDED: { etapa: 'entregue', rotulo: 'Concluído' },
   CANCELLED: { cancelado: true, rotulo: 'Cancelado' },
+  CANCELLATION_REQUESTED: { rotulo: 'Cancelamento pedido' },
+  CANCELLATION_REQUEST_DENIED: { rotulo: 'Cancelamento recusado' },
+  CANCELLATION_DENIED: { rotulo: 'Cancelamento recusado' },
 };
 
 export function situacao(plataforma: Plataforma, codigo: string): Situacao | null {
@@ -122,6 +143,42 @@ export function aplicarEvento(dados: Record<string, any>, plataforma: Plataforma
     if (s.etapa === 'entregue') novo.entregueEm = diaSP(quando);
   }
   return novo;
+}
+
+// ---------- Cliente pede cancelamento (iFood: plataforma de negociação, eventos HSD/HSS) ----------
+const DISPUTA_ABRE = new Set(['HSD', 'HANDSHAKE_DISPUTE', 'ORDER_CANCELLATION_REQUEST', 'CONSUMER_CANCELLATION_REQUESTED']);
+const DISPUTA_FECHA = new Set(['HSS', 'HANDSHAKE_SETTLEMENT', 'CONSUMER_CANCELLATION_ACCEPTED', 'CONSUMER_CANCELLATION_DENIED']);
+export const ehDisputa = (codigo: string) => DISPUTA_ABRE.has(codigo) || DISPUTA_FECHA.has(codigo);
+
+const TIPO_DISPUTA: Record<string, string> = {
+  CANCELLATION: 'O cliente pediu para cancelar o pedido',
+  TOTAL_CANCELLATION: 'O cliente pediu para cancelar o pedido',
+  PARTIAL_CANCELLATION: 'O cliente pediu para cancelar parte do pedido',
+  PROPOSED_AMOUNT_REFUND: 'O cliente pediu reembolso de parte do valor',
+};
+
+/** Abre ou fecha o pedido de cancelamento do cliente no pedido gravado. */
+export function aplicarDisputa(dados: Record<string, any>, plataforma: Plataforma, ev: { codigo: string; quando: number; bruto: any }): Record<string, any> {
+  const md = ev.bruto?.metadata ?? {};
+  const ext = { ...(dados.externo ?? {}) };
+  if (DISPUTA_ABRE.has(ev.codigo)) {
+    const acao = String(md.action ?? md.type ?? '').toUpperCase();
+    ext.disputa = {
+      id: txt(md.disputeId ?? md.id ?? ev.bruto?.disputeId) || (plataforma === 'keeta' ? txt(ev.bruto?.orderId) : ''),
+      tipo: acao, texto: TIPO_DISPUTA[acao] || 'O cliente pediu para cancelar o pedido',
+      mensagem: txt(md.message ?? md.reason ?? md.customerMessage),
+      expira: ms(md.expiresAt), seExpirar: String(md.timeoutAction ?? '').toUpperCase(),
+      itens: (Array.isArray(md.items) ? md.items : []).map((i: any) => `${n(i?.quantity) || 1}x ${txt(i?.name ?? i?.description)}`).filter((x: string) => !/x $/.test(x)),
+      em: ev.quando,
+    };
+    ext.statusTexto = 'Cliente pediu cancelamento';
+  } else {
+    if (ext.disputa) ext.disputaFim = { ...ext.disputa, fim: ev.quando, resultado: txt(md.status ?? md.result ?? md.action ?? ev.codigo) };
+    delete ext.disputa;
+    const s = situacao(plataforma, ext.status || '');
+    if (s) ext.statusTexto = s.rotulo;
+  }
+  return { ...dados, externo: ext, atualizadoEm: ev.quando };
 }
 
 // ---------- Datas (horário de Brasília) ----------
@@ -174,6 +231,15 @@ export function converterIfood(o: any, conta: Pick<Conta, 'id' | 'nome'>, agora:
   const metodos = (o?.payments?.methods ?? []).map((m: any) => [txt(m?.method), txt(m?.type)].filter(Boolean).join(' ')).filter(Boolean).join(', ');
   const tel = txt(o?.customer?.phone?.number);
   const local = txt(o?.customer?.phone?.localizer);
+  const troco = (o?.payments?.methods ?? []).map((m: any) => n(m?.cash?.changeFor)).find((v: number) => v > 0) || 0;
+  const cupons = (Array.isArray(o?.benefits) ? o.benefits : []).map((b: any) => {
+    const quem = (Array.isArray(b?.sponsorshipValues) ? b.sponsorshipValues : []).filter((x: any) => n(x?.value) > 0).map((x: any) => `${txt(x?.description || x?.name)} R$ ${n(x?.value).toFixed(2).replace('.', ',')}`).join(' + ');
+    return `${txt(b?.target) === 'DELIVERY_FEE' ? 'na entrega' : 'no pedido'} R$ ${n(b?.value).toFixed(2).replace('.', ',')}${quem ? ' (' + quem + ')' : ''}`;
+  }).join('; ');
+  const cpf = txt(o?.customer?.documentNumber);
+  const coleta = txt(entrega.pickupCode);
+  const agendado = String(o?.orderTiming || '').toUpperCase() === 'SCHEDULED';
+  const janela = agendado ? [ms(o?.schedule?.deliveryDateTimeStart), ms(o?.schedule?.deliveryDateTimeEnd)].filter(Boolean) : [];
   return {
     id: idPedido('ifood', txt(o?.id)),
     cliente: { nome: txt(o?.customer?.name), telefone: tel, endereco: enderecoCompleto },
@@ -192,11 +258,17 @@ export function converterIfood(o: any, conta: Pick<Conta, 'id' | 'nome'>, agora:
       valor,
       pago: Math.min(valor, pago),
       itens: itensDe(o?.items),
-      obs: [txt(o?.extraInfo), local && `Localizador: ${local}`, metodos && `Pagamento: ${metodos}`, tel && `Tel. iFood: ${tel}${local ? ' (' + local + ')' : ''}`].filter(Boolean).join('\n'),
+      obs: [
+        janela.length && `AGENDADO para ${diaSP(janela[0]).split('-').reverse().join('/')} das ${horaSP(janela[0])}${janela[1] ? ' às ' + horaSP(janela[1]) : ''}`,
+        txt(o?.extraInfo), local && `Localizador: ${local}`, coleta && `Código de coleta: ${coleta}`,
+        metodos && `Pagamento: ${metodos}`, troco && `Levar troco para R$ ${troco.toFixed(2).replace('.', ',')}`,
+        cupons && `Desconto: ${cupons}`, cpf && `CPF na nota: ${cpf}`,
+        tel && `Tel. iFood: ${tel}${local ? ' (' + local + ')' : ''}`,
+      ].filter(Boolean).join('\n'),
       externo: {
         plataforma: 'ifood', integrado: true, contaId: conta.id, contaNome: conta.nome, orderId: txt(o?.id),
-        entregaPor: porLoja ? 'MERCHANT' : tipo === 'DELIVERY' ? 'IFOOD' : '', agendado: String(o?.orderTiming || '').toUpperCase() === 'SCHEDULED',
-        status: 'PLC', statusTexto: 'Novo pedido', statusEm: agora,
+        entregaPor: porLoja ? 'MERCHANT' : tipo === 'DELIVERY' ? 'IFOOD' : '', agendado, ...(coleta ? { codigoColeta: coleta } : {}),
+        tipoPedido: tipo, status: 'PLC', statusTexto: 'Novo pedido', statusEm: agora,
       },
       criadoEm: ms(o?.createdAt) || agora,
       atualizadoEm: agora,

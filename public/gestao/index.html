@@ -421,7 +421,34 @@ const ORIGENS=[['loja','Loja','#0284c7','#fff'],['mesa','Mesa','#0f766e','#fff']
 const origemDe=p=>p.origem||(p.orcamentoId?'encomenda':'loja');
 // pedidos que chegam pela integração do iFood/Keeta: a etapa muda sozinha, só o entregador mexe
 const integ=p=>!!p?.externo?.integrado;const platNome=p=>(p?.externo?.plataforma||p?.origem)==='keeta'?'Keeta':'iFood';
-const integTag=p=>integ(p)?`<span class="tag no" title="Status vindo da plataforma">${esc(p.externo.statusTexto||'Automático')}</span>`:'';
+const integTag=p=>integ(p)?(integDisp(p)?'<span class="tag warn" title="Responda no pedido">Cliente pede cancelamento</span> ':'')+`<span class="tag no" title="Status vindo da plataforma">${esc(p.externo.statusTexto||'Automático')}</span>`:'';
+/* Ações da loja nos pedidos do iFood/Keeta (exigidas na homologação do iFood). Só no sistema da Vercel. */
+const integDisp=p=>{const d=p?.externo?.disputa;return d&&!d.resposta?d:null};
+const integFim=p=>!!p?.cancelado||['CON','CAN','CONCLUDED','CANCELLED','DELIVERED'].includes(String(p?.externo?.status||''));
+async function integAcao(p,acao,extra={}){const api=window.DG_PLATAFORMA?.integracoes;if(!api?.acaoPedido){toast('Use o DoceGestão no endereço da Vercel para falar com o '+platNome(p)+'.');return null}
+  try{const r=await api.acaoPedido(p.id,acao,extra);if(r.aviso)toast(r.aviso);return r}catch(e){toast(e.message||'Não deu certo. Tente de novo.');return null}}
+function integPainel(p){const e=p.externo,d=integDisp(p),pl=platNome(p),fim=integFim(p);const hr=t=>t?new Date(t).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):'';
+  let h=`<div class="alb" style="cursor:default"><svg class="i"><use href="#i-producao"/></svg><span>Pedido do <b>${pl}</b>${e.contaNome?' ('+esc(e.contaNome)+')':''}. Status: <b>${esc(e.statusTexto||'')}</b>. A etapa, o valor e o pagamento vêm da plataforma e mudam sozinhos.${p.tipoEntrega==='plataforma'?' A entrega é feita pelo '+pl+'.':''}${e.agendado?' <b>Pedido agendado.</b>':''}${e.codigoColeta?' Código de coleta: <b>'+esc(e.codigoColeta)+'</b>.':''}</span></div>`;
+  if(d)h+=`<div class="albar atr" style="display:block"><div>${esc(d.texto||'O cliente pediu para cancelar o pedido')}${d.mensagem?': “'+esc(d.mensagem)+'”':''}</div>${d.itens?.length?'<div class="small" style="font-weight:400">Itens: '+esc(d.itens.join(', '))+'</div>':''}${d.expira?`<div class="small" style="font-weight:400">Responda até ${hr(d.expira)}${d.seExpirar?'. Sem resposta, o '+pl+(/ACCEPT/.test(d.seExpirar)?' aceita':' recusa')+' sozinho':''}.</div>`:''}
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn s" id="igdA">Aceitar cancelamento</button><button class="btn g s" id="igdR">Recusar</button></div>
+    <div id="igdRx" hidden style="margin-top:8px"><label for="igdRm">Motivo da recusa (o cliente vê)</label><textarea id="igdRm" maxlength="250" placeholder="Ex.: o pedido já saiu para entrega"></textarea><button class="btn s" id="igdRok" style="margin-top:6px">Enviar recusa</button></div></div>`;
+  else if(e.disputa?.resposta)h+=`<p class="small muted">Pedido de cancelamento do cliente ${e.disputa.resposta==='aceitar'?'aceito':'recusado'} por ${esc(e.disputa.respondidaPor||'')} às ${hr(e.disputa.respondidaEm)}.</p>`;
+  if(e.cancelamentoPedido&&!p.cancelado)h+=`<p class="small muted">Cancelamento pedido por ${esc(e.cancelamentoPedido.por||'')} às ${hr(e.cancelamentoPedido.em)} (${esc(e.cancelamentoPedido.motivo||'')}). Aguardando o ${pl}.</p>`;
+  if(!fim){const pr=p.tipoEntrega==='retirada'&&!e.prontoAvisadoEm&&!['RTP','READY_FOR_PICKUP'].includes(String(e.status||''));
+    h+=`<div style="display:flex;gap:8px;flex-wrap:wrap;margin:-4px 0 14px">${pr?'<button class="btn s" id="igPr">Avisar pronto para retirar</button>':''}${e.cancelamentoPedido?'':`<button class="btn l del s" id="igCa">Cancelar no ${pl}</button>`}</div>
+    <div id="igCx" hidden class="albar atn" style="display:block"><label for="igCm">Motivo do cancelamento</label><select id="igCm"><option value="">Carregando…</option></select><div style="display:flex;gap:8px;margin-top:8px"><button class="btn l del s" id="igCok">Confirmar cancelamento</button><button class="btn g s" id="igCno">Voltar</button></div></div>`}
+  return h}
+function bindIntegPainel(p){const q=s=>document.getElementById(s);const fim=r=>{if(r)closeModal()};
+  if(q('igdA'))q('igdA').onclick=()=>confirmar('Aceitar o cancelamento pedido pelo cliente?',async()=>fim(await integAcao(p,'aceitar')),'Aceitar');
+  if(q('igdR'))q('igdR').onclick=()=>{q('igdRx').hidden=false;q('igdRm').focus()};
+  if(q('igdRok'))q('igdRok').onclick=async()=>{const m=q('igdRm').value.trim();if(!m){toast('Escreva o motivo da recusa.');return}q('igdRok').disabled=true;const r=await integAcao(p,'recusar',{motivo:m});q('igdRok').disabled=false;fim(r)};
+  if(q('igPr'))q('igPr').onclick=async()=>{q('igPr').disabled=true;const r=await integAcao(p,'pronto');q('igPr').disabled=false;fim(r)};
+  if(q('igCa'))q('igCa').onclick=async()=>{q('igCx').hidden=false;q('igCa').disabled=true;const r=await integAcao(p,'motivos');q('igCa').disabled=false;const l=r?.motivos||[];
+    q('igCm').innerHTML=l.length?'<option value="">Escolha o motivo</option>'+l.map(m=>`<option value="${esc(m.codigo)}">${esc(m.texto)}</option>`).join(''):'<option value="">O '+platNome(p)+' não liberou o cancelamento agora</option>'};
+  if(q('igCno'))q('igCno').onclick=()=>{q('igCx').hidden=true};
+  if(q('igCok'))q('igCok').onclick=()=>{const s=q('igCm');if(!s.value){toast('Escolha o motivo do cancelamento.');return}const motivo=s.options[s.selectedIndex].text;
+    confirmar('Cancelar este pedido no '+platNome(p)+'? Não dá para desfazer.',async()=>fim(await integAcao(p,'cancelar',{codigo:s.value,motivo})),'Cancelar pedido')};
+}
 // número do pedido: novos recebem numero; antigos seguem a ordem de criação
 function numsLegado(){const l=S.pedidos.filter(p=>!p.numero).sort((a,b)=>(a.criadoEm||0)-(b.criadoEm||0));const m=new Map();l.forEach((p,i)=>m.set(p.id,i+1));return m}
 const numPed=p=>p.numero||numsLegado().get(p.id)||'';
@@ -2656,7 +2683,7 @@ function itensEditor(itens,op={}){
 function editPedido(p){const ig=integ(p);
   const it=itensEditor((p.itens||[]).map(i=>({...i})),{catalogo:p.catalogoId});
   openModal(`<h2>${p.id?'Pedido Nº '+esc(numPed(p))+' · '+esc(tituloPed(p)):'Novo pedido'}</h2>
-   ${ig?`<div class="alb" style="cursor:default"><svg class="i"><use href="#i-producao"/></svg><span>Pedido do <b>${platNome(p)}</b>${p.externo.contaNome?' ('+esc(p.externo.contaNome)+')':''}. Status: <b>${esc(p.externo.statusTexto||'')}</b>. A etapa, o valor e o pagamento vêm da plataforma e mudam sozinhos.${p.tipoEntrega==='plataforma'?' A entrega é feita pelo '+platNome(p)+'.':''}</span></div>`:''}<div class="fg"><div><label for="qor">Origem</label><select id="qor" ${ig?'disabled':''}>${ORIGENS.map(([k,n])=>`<option value="${k}" ${origemDe(p)===k?'selected':''}>${n}</option>`).join('')}</select></div>${field('qcod','Nº do pedido na plataforma',p.codigo||'','text','placeholder="Ex.: código do iFood ou Keeta"'+(ig?' disabled':''))}${field('qt','Título',p.titulo||'','text','placeholder="Ex.: Bolo de aniversário 2 kg"')}<div><label for="qc">Cliente${!p.clienteId&&p.clienteNome?' (no app: '+esc(p.clienteNome)+')':''}</label><select id="qc" data-cli>${clienteOpts(p.clienteId)}</select></div>
+   ${ig?integPainel(p):''}<div class="fg"><div><label for="qor">Origem</label><select id="qor" ${ig?'disabled':''}>${ORIGENS.map(([k,n])=>`<option value="${k}" ${origemDe(p)===k?'selected':''}>${n}</option>`).join('')}</select></div>${field('qcod','Nº do pedido na plataforma',p.codigo||'','text','placeholder="Ex.: código do iFood ou Keeta"'+(ig?' disabled':''))}${field('qt','Título',p.titulo||'','text','placeholder="Ex.: Bolo de aniversário 2 kg"')}<div><label for="qc">Cliente${!p.clienteId&&p.clienteNome?' (no app: '+esc(p.clienteNome)+')':''}</label><select id="qc" data-cli>${clienteOpts(p.clienteId)}</select></div>
    ${field('qe','Data de entrega',p.entrega||'','date')}${field('qh','Horário',p.hora||'','time')}
    <div><label for="qet">Etapa</label><select id="qet" ${ig?'disabled':''}>${ETAPAS.map(([k,n])=>`<option value="${k}" ${etapaDe(p)===k?'selected':''}>${n}</option>`).join('')}</select></div>
    ${field('qv','Valor total (R$)',p.valor?String(p.valor).replace('.',','):'','text','inputmode="decimal"'+(ig?' disabled':''))}${field('qg','Já pago / sinal (R$)',p.pago?String(p.pago).replace('.',','):'','text','inputmode="decimal"'+(ig?' disabled':''))}</div>
@@ -2667,7 +2694,7 @@ function editPedido(p){const ig=integ(p);
    <div class="acts">${p.id&&!ig?'<button class="btn l del" id="pdl">Apagar</button>':''}${p.id?'<button class="btn g" id="pim">Imprimir</button>':''}<button class="btn g" id="pcn">Cancelar</button><button class="btn" id="psv">Salvar</button></div>`,()=>{
     const qs=()=>{const t=num(val('qv')),g=num(val('qg'));$('#qsum').innerHTML=`<span class="big">Total</span><span class="num big">${brl(t)}</span><span>Já pago / sinal</span><span class="num">−${brl(g)}</span><span class="big">Saldo a pagar</span><span class="num big">${brl(Math.max(0,t-g))}</span>`};
     it.bind(()=>{const v=$('#qv');if(!v.dataset.touched)v.value=totalItens(it.value())?String(totalItens(it.value()).toFixed(2)).replace('.',','):v.value;qs()});
-    bindEntrega('qx','#qc');$('#qv').oninput=e=>{e.target.dataset.touched=1;qs()};$('#qg').oninput=qs;qs();if(p.valor)$('#qv').dataset.touched=1;
+    if(ig)bindIntegPainel(p);bindEntrega('qx','#qc');$('#qv').oninput=e=>{e.target.dataset.touched=1;qs()};$('#qg').oninput=qs;qs();if(p.valor)$('#qv').dataset.touched=1;
     $('#pcn').onclick=closeModal;if(p.id)$('#pim').onclick=()=>{const cfg=impCfg();imprimir([cupomPedido(p,cfg,true),cfg.producao?cupomPedido(p,cfg,false):null],'pedido-'+nomeArq(p.titulo||'pedido')+'.pdf',cfg)};
     if(p.id&&!ig)$('#pdl').onclick=()=>confirmar('Apagar esta encomenda?',()=>del('pedidos',p.id));
     $('#psv').onclick=async()=>{const itens=it.value();const t=val('qt')||(itens[0]?itens[0].nome:'');if(!t){toast('Dê um título à encomenda.');return}

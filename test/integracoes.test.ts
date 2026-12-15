@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { aplicarEvento, assinaturaKeeta, converterIfood, converterKeeta, ehNovo, idPedido, lerEvento, precisaDespachar, rotasDe, situacao, type Conta } from '../lib/integracoes.js';
+import { aplicarDisputa, aplicarEvento, assinaturaKeeta, ehDisputa, converterIfood, converterKeeta, ehNovo, idPedido, lerEvento, precisaDespachar, rotasDe, situacao, type Conta } from '../lib/integracoes.js';
 import { buscarEventos, confirmarEventos, pedirToken } from '../lib/integ-api.js';
 
 const conta = (p: 'ifood' | 'keeta', extra: Partial<Conta> = {}): Conta => ({
@@ -132,4 +132,65 @@ test('WhatsApp/Instagram: cliente e orçamento automáticos', async () => {
   assert.equal(o.status, 'rascunho'); assert.equal(o.canal, 'WhatsApp'); assert.equal(o.validade, '2026-12-22'); assert.match(o.obs, /quero um bolo/);
   const av = lerAvisoMeta({ entry: [{ changes: [{ field: 'messages', value: { metadata: { phone_number_id: 'PN1' }, contacts: [{ wa_id: '5547', profile: { name: 'Ana' } }], messages: [{ id: 'm1', from: '5547', type: 'text', text: { body: 'oi' }, timestamp: '1' }] } }] }, { id: 'IG1', messaging: [{ sender: { id: '9' }, recipient: { id: 'IG1' }, timestamp: 1, message: { mid: 'x', text: 'olá' } }] }] });
   assert.equal(av.mensagens[0].destino, 'PN1'); assert.equal(av.mensagens[1].destino, 'IG1');
+});
+
+test('iFood: troco, desconto, CPF, código de coleta e agendado vão para as observações', () => {
+  const o = { ...ifood, orderTiming: 'SCHEDULED', schedule: { deliveryDateTimeStart: '2026-12-16T13:00:00Z', deliveryDateTimeEnd: '2026-12-16T13:30:00Z' },
+    customer: { ...ifood.customer, documentNumber: '12345678900' }, delivery: { ...ifood.delivery, pickupCode: '4321' },
+    payments: { prepaid: 0, methods: [{ method: 'CASH', type: 'OFFLINE', cash: { changeFor: 50 } }] },
+    benefits: [{ value: 5, target: 'CART', sponsorshipValues: [{ name: 'IFOOD', description: 'iFood', value: 5 }] }] };
+  const r = converterIfood(o, { id: 'c1', nome: 'Loja' }, 0);
+  assert.match(r.dados.obs, /AGENDADO para 16\/12\/2026 das 10:00 às 10:30/);
+  assert.match(r.dados.obs, /troco para R\$ 50,00/);
+  assert.match(r.dados.obs, /Desconto: no pedido R\$ 5,00 \(iFood R\$ 5,00\)/);
+  assert.match(r.dados.obs, /CPF na nota: 12345678900/);
+  assert.equal(r.dados.externo.codigoColeta, '4321');
+  assert.equal(r.dados.externo.agendado, true);
+});
+
+test('pedido de cancelamento do cliente abre e fecha', () => {
+  const base = converterIfood(ifood, { id: 'c1', nome: 'Loja' }, 0).dados;
+  const ev = lerEvento('ifood', { id: 'e9', code: 'HSD', orderId: 'abc-123', createdAt: '2026-12-15T15:05:00Z', metadata: { disputeId: 'd-1', action: 'CANCELLATION', message: 'Demorou', expiresAt: '2026-12-15T15:10:00Z', timeoutAction: 'ACCEPT_CANCELLATION' } })!;
+  assert.ok(ehDisputa(ev.codigo));
+  const a = aplicarDisputa(base, 'ifood', ev);
+  assert.equal(a.externo.disputa.id, 'd-1');
+  assert.equal(a.externo.disputa.mensagem, 'Demorou');
+  assert.equal(a.externo.statusTexto, 'Cliente pediu cancelamento');
+  assert.equal(a.etapa, base.etapa);
+  const f = aplicarDisputa(a, 'ifood', lerEvento('ifood', { id: 'e10', code: 'HSS', orderId: 'abc-123', metadata: { status: 'REJECTED' } })!);
+  assert.equal(f.externo.disputa, undefined);
+  assert.equal(f.externo.disputaFim.resultado, 'REJECTED');
+  assert.equal(f.externo.statusTexto, 'Novo pedido');
+});
+
+test('pedido de cancelamento pela loja não muda a etapa nem cancela', () => {
+  const base = converterIfood(ifood, { id: 'c1', nome: 'Loja' }, 0).dados;
+  const a = aplicarEvento(base, 'ifood', 'CAR', 5)!;
+  assert.equal(a.cancelado, undefined);
+  assert.equal(a.externo.statusTexto, 'Cancelamento pedido pela loja');
+  assert.equal(aplicarEvento(a, 'ifood', 'CAN', 6)!.cancelado, true);
+});
+
+test('rotas novas do iFood', () => {
+  const r = rotasDe(conta('ifood')).rotas;
+  assert.equal(r.pronto, '/order/v1.0/orders/{id}/readyToPickup');
+  assert.equal(r.cancelar, '/order/v1.0/orders/{id}/requestCancellation');
+  assert.equal(r.disputaRecusar, '/order/v1.0/disputes/{id}/reject');
+});
+
+test('cancelar e responder disputa mandam o corpo certo', async () => {
+  const { pedirCancelamento, responderDisputa, avisarPronto } = await import('../lib/integ-api.js');
+  const chamadas: any[] = [];
+  const orig = globalThis.fetch;
+  globalThis.fetch = (async (url: any, init: any) => { chamadas.push({ url: String(url), init }); return new Response('', { status: 202 }); }) as any;
+  try {
+    await pedirCancelamento(conta('ifood'), 'tk', 'o1', '501', 'Produto indisponível');
+    await responderDisputa(conta('ifood'), 'tk', 'd-1', false, 'Já saiu');
+    await avisarPronto(conta('ifood'), 'tk', 'o1');
+  } finally { globalThis.fetch = orig; }
+  assert.equal(chamadas[0].url, 'https://merchant-api.ifood.com.br/order/v1.0/orders/o1/requestCancellation');
+  assert.deepEqual(JSON.parse(chamadas[0].init.body), { reason: 'Produto indisponível', cancellationCode: '501' });
+  assert.equal(chamadas[1].url, 'https://merchant-api.ifood.com.br/order/v1.0/disputes/d-1/reject');
+  assert.deepEqual(JSON.parse(chamadas[1].init.body), { reason: 'Já saiu' });
+  assert.equal(chamadas[2].url, 'https://merchant-api.ifood.com.br/order/v1.0/orders/o1/readyToPickup');
 });

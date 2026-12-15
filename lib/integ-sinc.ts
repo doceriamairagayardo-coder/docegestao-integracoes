@@ -1,12 +1,12 @@
 // Busca os eventos do iFood e da Keeta e grava os pedidos na tabela docs (coleção pedidos).
 import { db } from './db.js';
 import { proximoNumero } from './delivery-db.js';
-import { aplicarEvento, converter, ehNovo, idPedido, lerEvento, precisaDespachar, type Conta, type Evento } from './integracoes.js';
+import { aplicarDisputa, aplicarEvento, converter, ehDisputa, ehNovo, idPedido, lerEvento, precisaDespachar, type Conta, type Evento } from './integracoes.js';
 import { buscarEventos, confirmarEventos, confirmarPedido, despacharPedido, detalhesPedido, ErroPlataforma, listarLojas, pedirToken } from './integ-api.js';
 
 export interface Resumo { conta: string; nome: string; plataforma: string; ok: boolean; eventos: number; novos: number; atualizados: number; despachados: number; erro?: string; avisos: string[]; lojas?: { id: string; nome: string }[] }
 
-async function contas(id?: string): Promise<Conta[]> {
+export async function contas(id?: string): Promise<Conta[]> {
   let q = db().from('integracoes_contas').select('*');
   q = id ? q.eq('id', id) : q.eq('ativo', true).in('plataforma', ['ifood', 'keeta']);
   const { data, error } = await q;
@@ -24,7 +24,7 @@ async function gravaEstado(id: string, campos: Record<string, any>) {
   if (error) throw new Error(error.message);
 }
 
-async function token(c: Conta, forcar = false): Promise<string> {
+export async function token(c: Conta, forcar = false): Promise<string> {
   const e = await estado(c.id);
   if (!forcar && e.token && Date.parse(e.token_expira) > Date.now() + 120_000) return e.token;
   const t = await pedirToken(c);
@@ -32,12 +32,12 @@ async function token(c: Conta, forcar = false): Promise<string> {
   return t.token;
 }
 
-async function lerPedido(id: string): Promise<Record<string, any> | null> {
+export async function lerPedido(id: string): Promise<Record<string, any> | null> {
   const { data, error } = await db().from('docs').select('dados').eq('colecao', 'pedidos').eq('id', id).maybeSingle();
   if (error) throw new Error(error.message);
   return (data?.dados as Record<string, any>) ?? null;
 }
-async function gravarPedido(id: string, dados: Record<string, any>, novo: boolean) {
+export async function gravarPedido(id: string, dados: Record<string, any>, novo: boolean) {
   const r = novo
     ? await db().from('docs').upsert({ colecao: 'pedidos', id, dados }, { onConflict: 'colecao,id', ignoreDuplicates: true })
     : await db().from('docs').update({ dados }).eq('colecao', 'pedidos').eq('id', id);
@@ -96,7 +96,7 @@ export async function sincronizarConta(c: Conta, testar = false): Promise<Resumo
           const conv = converter(c.plataforma, det, c, agora);
           dados = { ...conv.dados, numero: await proximoNumero() };
         }
-        for (const e of evs) dados = aplicarEvento(dados!, c.plataforma, e.codigo, e.quando) ?? dados;
+        for (const e of evs) dados = ehDisputa(e.codigo) ? aplicarDisputa(dados!, c.plataforma, e) : aplicarEvento(dados!, c.plataforma, e.codigo, e.quando) ?? dados;
         await gravarPedido(id, dados!, novo);
         if (novo) res.novos++; else res.atualizados++;
         if (c.confirmar_auto && !dados!.cancelado && evs.some((e) => ehNovo(c.plataforma, e.codigo))) {

@@ -97,3 +97,45 @@ export async function despacharPedido(conta: Conta, token: string, orderId: stri
   const { rotas } = rotasDe(conta);
   await chamar(conta, 'POST', caminho(rotas.despachar, orderId), { token, ...(conta.plataforma === 'keeta' ? { corpo: {} } : {}) });
 }
+
+const corpoKeeta = (conta: Conta) => (conta.plataforma === 'keeta' ? { corpo: {} } : {});
+
+/** Pedido de retirada pronto no balcão. */
+export async function avisarPronto(conta: Conta, token: string, orderId: string): Promise<void> {
+  const { rotas } = rotasDe(conta);
+  await chamar(conta, 'POST', caminho(rotas.pronto, orderId), { token, ...corpoKeeta(conta) });
+}
+
+/** Motivos de cancelamento que a plataforma aceita para este pedido. */
+export async function motivosCancelamento(conta: Conta, token: string, orderId: string): Promise<{ codigo: string; texto: string }[]> {
+  const { rotas } = rotasDe(conta);
+  if (!rotas.motivos) return MOTIVOS_PADRAO;
+  const r = await chamar(conta, 'GET', caminho(rotas.motivos, orderId), { token });
+  const l = Array.isArray(r.json) ? r.json : Array.isArray(r.json?.reasons) ? r.json.reasons : [];
+  return l.map((m: any) => ({ codigo: String(m?.cancelCodeId ?? m?.code ?? m?.id ?? ''), texto: String(m?.description ?? m?.reason ?? '') })).filter((m: any) => m.codigo);
+}
+
+/** Open Delivery (Keeta): códigos padrão de cancelamento pela loja. */
+export const MOTIVOS_PADRAO = [
+  { codigo: 'PRODUCT_UNAVAILABLE', texto: 'Produto indisponível' },
+  { codigo: 'OUT_OF_DELIVERY_AREA', texto: 'Endereço fora da área de entrega' },
+  { codigo: 'STORE_CLOSED', texto: 'Loja fechada' },
+  { codigo: 'HIGH_DEMAND', texto: 'Muitos pedidos no momento' },
+  { codigo: 'CUSTOMER_REQUEST', texto: 'O cliente pediu' },
+  { codigo: 'OTHER', texto: 'Outro motivo' },
+];
+
+/** A loja pede o cancelamento. A confirmação chega depois pelo polling (CAN, ou CARF se for recusado). */
+export async function pedirCancelamento(conta: Conta, token: string, orderId: string, codigo: string, motivo: string): Promise<void> {
+  const { rotas } = rotasDe(conta);
+  const corpo = conta.plataforma === 'ifood' ? { reason: motivo, cancellationCode: codigo } : { reason: motivo, code: codigo, mode: 'MANUAL' };
+  await chamar(conta, 'POST', caminho(rotas.cancelar, orderId), { token, corpo });
+}
+
+/** Resposta ao pedido de cancelamento do cliente. id = id da disputa (iFood) ou do pedido (Keeta). */
+export async function responderDisputa(conta: Conta, token: string, id: string, aceitar: boolean, motivo = ''): Promise<void> {
+  const { rotas } = rotasDe(conta);
+  const rota = caminho(aceitar ? rotas.disputaAceitar : rotas.disputaRecusar, id);
+  const corpo = aceitar ? (motivo ? { reason: motivo } : {}) : conta.plataforma === 'ifood' ? { reason: motivo } : { reason: motivo, code: 'OTHER' };
+  await chamar(conta, 'POST', rota, { token, corpo });
+}
