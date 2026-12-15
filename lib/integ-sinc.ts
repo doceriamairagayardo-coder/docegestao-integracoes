@@ -73,6 +73,9 @@ export async function sincronizarConta(c: Conta, testar = false): Promise<Resumo
     let tk = await token(c, testar);
     if (testar) {
       try { res.lojas = await listarLojas(c, tk); } catch (e: any) { res.avisos.push(`Não deu para listar as lojas: ${e.message}`); }
+      if (!res.lojas?.length && c.plataforma === 'ifood' && c.merchant_id) {
+        res.lojas = String(c.merchant_id).split(/[\s,;]+/).filter(Boolean).map((id) => ({ id, nome: c.nome || 'Loja' }));
+      }
       for (const l of res.lojas ?? []) {
         try { const st = await statusLoja(c, tk, l.id); l.status = st.texto; l.aberta = st.aberta; } catch (e: any) { l.status = `Status indisponível: ${e.message}`; }
       }
