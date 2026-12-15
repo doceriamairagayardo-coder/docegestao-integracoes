@@ -22,6 +22,7 @@ export interface Bairro { nome: string; taxa: number }
 
 export interface Loja {
   nome: string;
+  razao: string;       // razão social (título da aba)
   whatsapp: string;      // só dígitos, com 55
   horario: string;
   endereco: string;
@@ -88,6 +89,7 @@ export function montarLoja(empresa: Dados): Loja {
   const logo = typeof empresa.logo === 'string' && empresa.logo.startsWith('data:image/') ? empresa.logo : '';
   return {
     nome: txt(empresa.nome, 80) || 'Maira Gayardo Doceria',
+    razao: txt(empresa.razao, 120),
     whatsapp: foneWhats(d.whatsapp || empresa.whatsapp || empresa.telefone),
     horario: txt(d.horario || empresa.horario, 200),
     endereco: txt(empresa.endereco, 200),

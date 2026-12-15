@@ -271,7 +271,8 @@ footer a{color:var(--cor);font-weight:600}
     document.documentElement.style.setProperty('--cor-esc', `color-mix(in srgb, ${L.cor} 78%, #000)`);
     document.documentElement.style.setProperty('--cor-clara', `color-mix(in srgb, ${L.cor} 12%, #fff)`);
     $('meta[name="theme-color"]').content = L.cor;
-    document.title = 'Delivery · ' + L.nome;
+    document.title = 'Delivery · ' + (L.razao || L.nome);
+    if (L.logo) { let ic = document.querySelector('link[rel="icon"]'); if (!ic) { ic = document.createElement('link'); ic.rel = 'icon'; document.head.appendChild(ic); } ic.href = L.logo; }
     $('#nome').textContent = L.nome;
     $('#logo').innerHTML = L.logo ? `<img src="${esc(L.logo)}" alt="">` : esc(L.nome.split(/\s+/).filter((w) => w.length > 2).slice(0, 2).map(inicial).join('') || 'MG');
     const taxas = L.bairros.map((b) => b.taxa);
