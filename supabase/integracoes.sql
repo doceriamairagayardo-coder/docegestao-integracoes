@@ -52,3 +52,7 @@ grant select (conta_id, token_expira, ultima_sync, ultimo_ok, ultimo_erro, pedid
 grant usage on schema public to service_role;
 grant select, insert, update, delete on table integracoes_contas, integracoes_estado to service_role;
 grant select, insert, update on table docs to service_role;
+grant select on table usuarios to service_role;  -- o servidor confere se quem pediu é a dona
+
+-- Faz o Supabase enxergar as tabelas novas na hora.
+notify pgrst, 'reload schema';
