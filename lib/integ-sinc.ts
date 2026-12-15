@@ -2,9 +2,9 @@
 import { db } from './db.js';
 import { proximoNumero } from './delivery-db.js';
 import { aplicarEvento, converter, ehNovo, idPedido, lerEvento, precisaDespachar, type Conta, type Evento } from './integracoes.js';
-import { buscarEventos, confirmarEventos, confirmarPedido, despacharPedido, detalhesPedido, ErroPlataforma, pedirToken } from './integ-api.js';
+import { buscarEventos, confirmarEventos, confirmarPedido, despacharPedido, detalhesPedido, ErroPlataforma, listarLojas, pedirToken } from './integ-api.js';
 
-export interface Resumo { conta: string; nome: string; plataforma: string; ok: boolean; eventos: number; novos: number; atualizados: number; despachados: number; erro?: string; avisos: string[] }
+export interface Resumo { conta: string; nome: string; plataforma: string; ok: boolean; eventos: number; novos: number; atualizados: number; despachados: number; erro?: string; avisos: string[]; lojas?: { id: string; nome: string }[] }
 
 async function contas(id?: string): Promise<Conta[]> {
   let q = db().from('integracoes_contas').select('*');
@@ -50,7 +50,10 @@ export async function sincronizarConta(c: Conta, testar = false): Promise<Resumo
   const agora = Date.now();
   try {
     let tk = await token(c, testar);
-    if (testar) { res.ok = true; await gravaEstado(c.id, { ultimo_ok: new Date().toISOString(), ultimo_erro: null }); return res; }
+    if (testar) {
+      try { res.lojas = await listarLojas(c, tk); } catch (e: any) { res.avisos.push(`Não deu para listar as lojas: ${e.message}`); }
+      res.ok = true; await gravaEstado(c.id, { ultimo_ok: new Date().toISOString(), ultimo_erro: null }); return res;
+    }
     let brutos: any[];
     try { brutos = await buscarEventos(c, tk); }
     catch (e) { if (e instanceof ErroPlataforma && e.status === 401) { tk = await token(c, true); brutos = await buscarEventos(c, tk); } else throw e; }

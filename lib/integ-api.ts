@@ -47,7 +47,22 @@ export async function pedirToken(conta: Conta): Promise<{ token: string; expira:
   return { token: String(token), expira: Date.now() + dura * 1000 };
 }
 
-const lojas = (conta: Conta) => conta.merchant_id.split(/[\s,;]+/).filter(Boolean).join(',');
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/** IDs das lojas da conta, separados por vírgula. No iFood cada um precisa ser um UUID. */
+export function lojas(conta: Pick<Conta, 'plataforma' | 'merchant_id'>): string {
+  const l = String(conta.merchant_id || '').split(/[\s,;]+/).filter(Boolean);
+  const ruins = conta.plataforma === 'ifood' ? l.filter((x) => !UUID.test(x)) : [];
+  if (ruins.length) throw new ErroPlataforma(`"${ruins[0]}" não é um ID de loja do iFood (o certo tem o formato 1a2b3c4d-1234-...). Toque em Testar conexão para ver os IDs das suas lojas.`);
+  return l.join(',');
+}
+
+/** Lojas que a conta enxerga (só iFood): id e nome, para preencher o campo ID da loja. */
+export async function listarLojas(conta: Conta, token: string): Promise<{ id: string; nome: string }[]> {
+  if (conta.plataforma !== 'ifood') return [];
+  const r = await chamar(conta, 'GET', '/merchant/v1.0/merchants', { token });
+  const l = Array.isArray(r.json) ? r.json : Array.isArray(r.json?.merchants) ? r.json.merchants : [];
+  return l.map((m: any) => ({ id: String(m?.id ?? ''), nome: String(m?.name ?? m?.corporateName ?? '') })).filter((m: any) => m.id);
+}
 
 /** Eventos novos (lista vazia quando não há nada). */
 export async function buscarEventos(conta: Conta, token: string): Promise<any[]> {
