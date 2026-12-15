@@ -131,7 +131,7 @@ table.heat td{height:30px;min-width:28px;border-radius:6px;text-align:center;fon
 .vz .ic{width:64px;height:64px;border-radius:50%;background:var(--soft);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;margin:0 auto 14px;color:var(--ink)}
 .vz b{display:block;color:var(--ink);font-size:17px;margin-bottom:4px}
 .tabs{display:flex;gap:6px;flex-wrap:wrap}.tabs button{border:1px solid var(--line);background:var(--panel);color:var(--ink);font:inherit;font-weight:700;font-size:14px;padding:8px 14px;border-radius:99px;min-height:40px;cursor:pointer}.tabs button.on{background:var(--acc);border-color:var(--acc);color:#fff}
-.btn.wa{background:#1a8d4e;color:#fff;box-shadow:none}.btn.wa:hover{background:#157a42}
+.btn.wa{background:#1a8d4e;color:#fff;box-shadow:none}.btn.ig{background:linear-gradient(45deg,#f58529,#dd2a7b 50%,#8134af);color:#fff;box-shadow:none}.btn.ig:hover{filter:brightness(.92)}.btn.wa:hover{background:#157a42}
 a.wai{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:12px;color:#1a8d4e;border:1px solid var(--line);background:var(--panel)}a.wai:hover{background:var(--okb)}
 .ftabs{display:inline-flex;gap:4px;padding:5px;border-radius:16px;background:var(--panel);border:1px solid var(--line);box-shadow:var(--sh);flex-wrap:wrap;margin:6px 0 16px}
 .ftabs a{display:flex;align-items:center;gap:8px;padding:9px 16px;border-radius:12px;font-weight:700;color:var(--ink);text-decoration:none;min-height:42px}
@@ -325,6 +325,7 @@ input.ck{width:20px;height:20px;min-height:0;padding:0;accent-color:var(--ok);cu
  <symbol id="i-estoque" viewBox="0 0 24 24"><path d="M12 3 3.5 7.5v9L12 21l8.5-4.5v-9z"/><path d="M3.5 7.5 12 12l8.5-4.5M12 12v9"/></symbol>
  <symbol id="i-lapis" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></symbol>
  <symbol id="i-funil" viewBox="0 0 24 24"><path d="M3 4.5h18l-7 8.5v6l-4 1.5V13z"/></symbol>
+ <symbol id="i-ig" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.3" cy="6.7" r=".6"/></symbol>
  <symbol id="i-sino" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></symbol>
  <symbol id="i-relogio" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
 </svg>
@@ -339,11 +340,11 @@ input.ck{width:20px;height:20px;min-height:0;padding:0;accent-color:var(--ok);cu
    <div class="navl">Loja</div>
    <a href="#caixa"><svg class="i"><use href="#i-caixa"/></svg>Balcão</a>
    <a href="#mesas"><svg class="i"><use href="#i-mesas"/></svg>Mesas</a>
-   <a href="#producao"><svg class="i"><use href="#i-producao"/></svg>Produção</a>
-   <a href="#pedidos"><svg class="i"><use href="#i-cal"/></svg>Pedidos</a>
-   <a href="#orcamentos"><svg class="i"><use href="#i-orcamentos"/></svg>Encomendas</a>
-   <a href="#entregas"><svg class="i"><use href="#i-forn"/></svg>Entregas</a>
    <a href="#funil"><svg class="i"><use href="#i-funil"/></svg>Funil de vendas</a>
+   <a href="#orcamentos"><svg class="i"><use href="#i-orcamentos"/></svg>Encomendas</a>
+   <a href="#pedidos"><svg class="i"><use href="#i-cal"/></svg>Pedidos</a>
+   <a href="#producao"><svg class="i"><use href="#i-producao"/></svg>Produção</a>
+   <a href="#entregas"><svg class="i"><use href="#i-forn"/></svg>Entregas</a>
    <div class="navl">Cadastros</div>
    <a href="#clientes"><svg class="i"><use href="#i-clientes"/></svg>Clientes</a>
    <a href="#receitas"><svg class="i"><use href="#i-receita"/></svg>Receitas</a>
@@ -616,6 +617,11 @@ const foneWa=t=>{let d=String(t||'').replace(/\D/g,'');if(!d)return '';d=d.repla
 const waUrl=(t,msg='')=>{const f=foneWa(t);return f?'https://wa.me/'+f+(msg?'?text='+encodeURIComponent(msg):''):''};
 const waBtn=(id,lab='WhatsApp',cls='btn wa')=>`<a class="${cls}" id="${id}" href="#" target="_blank" rel="noopener noreferrer"><svg class="i"><use href="#i-wa"/></svg>${lab}</a>`;
 const waIco=(t,msg)=>{const u=waUrl(t,msg);return u?`<a class="wai" data-wa href="${esc(u)}" target="_blank" rel="noopener noreferrer" title="Enviar mensagem no WhatsApp" aria-label="WhatsApp"><svg class="i"><use href="#i-wa"/></svg></a>`:''};
+// Instagram: aceita @usuario, usuario ou link do perfil. A DM abre pelo ig.me (o Instagram não deixa preencher o texto: a mensagem vai copiada)
+const igUser=v=>{let t=String(v||'').trim();if(!t)return '';t=t.replace(/^https?:\/\/(www\.)?(instagram\.com|instagr\.am|ig\.me\/m)\//i,'').replace(/^@/,'').split(/[/?#\s]/)[0];return /^[A-Za-z0-9._]{1,30}$/.test(t)?t:''};
+const igUrl=v=>{const u=igUser(v);return u?'https://ig.me/m/'+u:''};
+const igBtn=(id,lab='Instagram',cls='btn ig')=>`<a class="${cls}" id="${id}" href="#" target="_blank" rel="noopener noreferrer"><svg class="i"><use href="#i-ig"/></svg>${lab}</a>`;
+function bindIg(el,fn){if(!el)return;el.addEventListener('click',e=>{const [ig,msg]=fn();const u=igUrl(ig);if(!u){e.preventDefault();toast('Cadastre o Instagram do cliente (ex.: @maria) para mandar DM.');return}el.href=u;if(msg){try{navigator.clipboard.writeText(msg).then(()=>toast('Mensagem copiada: cole na conversa do Instagram'),()=>{})}catch{}}})}
 function bindWa(el,fn){if(!el)return;el.addEventListener('click',e=>{const [t,msg]=fn();const u=waUrl(t,msg);if(!u){e.preventDefault();toast('Cadastre um telefone com DDD para usar o WhatsApp.');return}el.href=u})}
 const ola=n=>'Olá'+(n?', '+String(n).trim().split(/\s+/)[0]:'')+'! ';
 
@@ -683,7 +689,7 @@ const quando=d=>{const t=today();if(!d)return ['Sem data',''];if(d<t)return ['Ve
 /* ================= ACESSOS ================= */
 const PERFIS=[['admin','Administrador','Tudo, inclusive usuários, acessos e configurações.'],['producao','Produção','Cozinha: produção, pedidos, receitas e estoque.'],['atendente','Atendente','Loja: caixa, mesas, encomendas, pedidos e clientes.'],['entregador','Entregador','Só as entregas que são dele.']];
 const perfilNome=k=>PERFIS.find(p=>p[0]===k)?.[1]||'Sem acesso';
-const TELAS=[['painel','Painel'],['caixa','Balcão'],['mesas','Mesas'],['producao','Produção'],['pedidos','Pedidos'],['orcamentos','Encomendas'],['entregas','Entregas'],['guia','Funil de vendas'],['clientes','Clientes'],['receitas','Receitas'],['fornecedores','Fornecedores'],['produtos','Produtos'],['catalogos','Catálogos'],['estoque','Estoque'],['fluxo','Financeiro'],['notas','Notas fiscais'],['relatorios','Relatórios'],['empresa','Minha empresa']];
+const TELAS=[['painel','Painel'],['caixa','Balcão'],['mesas','Mesas'],['guia','Funil de vendas'],['orcamentos','Encomendas'],['pedidos','Pedidos'],['producao','Produção'],['entregas','Entregas'],['clientes','Clientes'],['receitas','Receitas'],['fornecedores','Fornecedores'],['produtos','Produtos'],['catalogos','Catálogos'],['estoque','Estoque'],['fluxo','Financeiro'],['notas','Notas fiscais'],['relatorios','Relatórios'],['empresa','Minha empresa']];
 const PERM_PAD={producao:['producao','pedidos','receitas','produtos','estoque'],atendente:['caixa','mesas','producao','pedidos','orcamentos','entregas','guia','clientes'],entregador:['entregas']};
 const TELA_DE={funil:'guia',notasent:'notas',notaspainel:'notas',receber:'fluxo',contas:'fluxo',permutas:'fluxo',compras:'estoque',ingredientes:'receitas',embalagens:'receitas'};
 const ME={user:null,id:null,dono:false,pronto:false};
@@ -1288,6 +1294,8 @@ const NOVIDADES=[
   {id:'2026-12-15c',dia:'2026-12-15',titulo:'Telas mais limpas e fáceis de ler',itens:[
     ['melhoria','Catálogos: as etiquetas de uso ficam numa linha só e "Caixa" passou a se chamar "Balcão", como no botão Nova venda. O Caixa do menu também virou Balcão.'],
     ['melhoria','Encomenda e orçamento: Catálogo ao lado da Etapa, entrega antes do desconto e bairro ao lado do endereço.'],
+    ['novo','Cliente tem o campo Instagram. Botão Instagram no cliente, no orçamento e nos Contatos para fazer: abre a DM e já copia a mensagem para colar.'],
+    ['melhoria','Menu Loja em nova ordem: Balcão, Mesas, Funil de vendas, Encomendas, Pedidos, Produção, Entregas.'],
     ['novo','Guia de vendas virou Funil de vendas (ícone de funil), com as abas Contatos para fazer e Mensagens. Os contatos saíram da tela de Encomendas.'],
     ['melhoria','Botões de Apagar, Remover e Estornar agora são vermelhos, para chamar atenção antes de apagar algo.'],
     ['correcao','A taxa de entrega do bairro entra com o valor certo (R$ 10,00, e não R$ 0,10).'],
@@ -2703,12 +2711,13 @@ async function crmMarca(x,k,o={}){const doc=byId(x.col,x.x.id)||x.x;const crm={.
 function crmCard(){const L=crmTarefas();const t=today();const hoje=L.filter(x=>x.dia<=t),prox=L.filter(x=>x.dia>t&&x.dia<=addDays(t,7));const l=crmF.ver==='hoje'?hoje:prox;
   return `<div class="card" style="margin-bottom:16px"><div class="ch"><h2><svg class="i"><use href="#i-wa"/></svg>Contatos para fazer</h2><span class="grow"></span><div class="chips" id="crmv" style="padding:0">${[['hoje','Hoje',hoje.length],['prox','Próximos 7 dias',prox.length]].map(([k,n,c])=>`<button class="chip ${crmF.ver===k?'on':''}" data-k="${k}">${n} <b>${c}</b></button>`).join('')}</div></div>
    ${l.length?`<ul class="list">${l.slice(0,30).map((x,i)=>{const c=byId('clientes',x.x.clienteId);const atr=x.dia<t;return `<li data-i="${L.indexOf(x)}" style="flex-wrap:wrap;align-items:flex-start"><span style="min-width:0;flex:1 1 260px"><span class="tag ${atr?'warn':x.dia===t?'ok':'no'}">${atr?'Atrasado':x.dia===t?'Hoje':esc(fdate(x.dia))}</span> <b>${esc(x.tipo)}</b> · ${esc(clienteNome(x.x))} <span class="small muted">${x.col==='orcamentos'?'orçamento #'+esc(x.x.numero):'encomenda #'+esc(numPed(x.x))}</span><br><span class="small muted">${esc(x.obs||'')}</span>${x.msg?`<details style="margin-top:4px"><summary class="small" style="cursor:pointer">Ver mensagem</summary><textarea data-m style="min-height:110px;margin-top:6px">${esc(x.msg)}</textarea></details>`:''}</span>
-     <span style="display:flex;gap:6px;flex-wrap:wrap">${x.msg?`${c?.telefone?`<a class="btn wa s" data-wa href="#" target="_blank" rel="noopener noreferrer"><svg class="i"><use href="#i-wa"/></svg>WhatsApp</a>`:''}<button class="btn g s" data-cp>Copiar</button>`:`<button class="btn g s" data-ab>Abrir</button>`}<button class="btn g s" data-ad>Amanhã</button><button class="btn s" data-ok>Feito</button></span></li>`}).join('')}</ul>`
+     <span style="display:flex;gap:6px;flex-wrap:wrap">${x.msg?`${c?.telefone?`<a class="btn wa s" data-wa href="#" target="_blank" rel="noopener noreferrer"><svg class="i"><use href="#i-wa"/></svg>WhatsApp</a>`:''}${igUser(c?.instagram)?`<a class="btn ig s" data-ig href="#" target="_blank" rel="noopener noreferrer"><svg class="i"><use href="#i-ig"/></svg>Instagram</a>`:''}<button class="btn g s" data-cp>Copiar</button>`:`<button class="btn g s" data-ab>Abrir</button>`}<button class="btn g s" data-ad>Amanhã</button><button class="btn s" data-ok>Feito</button></span></li>`}).join('')}</ul>`
    :`<p class="muted" style="margin:4px 0 0">${crmF.ver==='hoje'?'Nenhum contato para hoje. Tudo em dia!':'Nada previsto para os próximos dias.'}</p>`}
    <p class="small muted" style="margin:10px 0 0">O sistema sugere quando falar com cada cliente: primeiro contato, lembretes de orçamento (no máximo 2), confirmação, véspera da entrega e agradecimento. Toque em Feito depois de mandar.</p></div>`}
 function crmBind(view){const L=crmTarefas();$('#crmv')?.querySelectorAll('button').forEach(b=>b.onclick=()=>{crmF.ver=b.dataset.k;view.fill()});
   document.querySelectorAll('#ocrm li[data-i]').forEach(li=>{const x=L[+li.dataset.i];if(!x)return;const c=byId('clientes',x.x.clienteId);const msg=()=>li.querySelector('[data-m]')?.value.trim()||x.msg;
     const wa=li.querySelector('[data-wa]');if(wa){const up=()=>{wa.href=waUrl(c.telefone,msg())||'#'};up();wa.addEventListener('mousedown',up);wa.addEventListener('focus',up);li.querySelector('[data-m]')?.addEventListener('input',up)}
+    bindIg(li.querySelector('[data-ig]'),()=>[c?.instagram,msg()]);
     const cp=li.querySelector('[data-cp]');if(cp)cp.onclick=async()=>{try{await navigator.clipboard.writeText(msg());toast('Mensagem copiada')}catch{copiar(msg())}};
     const ab=li.querySelector('[data-ab]');if(ab)ab.onclick=()=>x.col==='orcamentos'?editOrc(byId('orcamentos',x.x.id)):editPedido(byId('pedidos',x.x.id));
     li.querySelector('[data-ad]').onclick=async()=>{await crmMarca(x,x.k,{adiar:addDays(today(),1)});toast('Fica para amanhã')};
@@ -2831,10 +2840,10 @@ function editOrc(o,enc){
    <div class="fg" style="margin-top:12px">${descUI('od',o.descontoTipo==='p'?String(o.descontoPct||'').replace('.',','):(o.desconto?String(o.desconto).replace('.',','):''),o.descontoTipo)}${field('of','Taxa de entrega (R$)',o.frete?num(o.frete).toFixed(2).replace('.',','):'','text','inputmode="decimal"')}${field('osn','Sinal (R$)',o.sinal?num(o.sinal).toFixed(2).replace('.',','):'','text','inputmode="decimal"')}</div>
    <div class="sum" id="osum"></div>
    <div style="margin-top:12px"><label for="oo">Observações e condições</label><textarea id="oo">${esc(o.obs||'')}</textarea></div>
-   <div class="acts">${novo?'':'<button class="btn l del" id="odl">Apagar</button>'}<button class="btn g" id="ocp">Copiar texto</button>${waBtn('owa','Enviar no WhatsApp')}<button class="btn g" id="oim">Imprimir</button><button class="btn g pdfb" id="opdf2">PDF</button>${!novo&&arqOrc(o)?'<button class="btn g" id="oreab">Reabrir (+7 dias)</button>':''}${o.pedidoId?'':'<button class="btn g" id="opd">Aprovar e enviar à produção</button>'}<button class="btn" id="osv">Salvar</button></div>`,()=>{
+   <div class="acts">${novo?'':'<button class="btn l del" id="odl">Apagar</button>'}<button class="btn g" id="ocp">Copiar texto</button>${waBtn('owa','Enviar no WhatsApp')}${byId('clientes',o.clienteId)?.instagram||o.canal==='Instagram'?igBtn('oig','Instagram','btn ig'):''}<button class="btn g" id="oim">Imprimir</button><button class="btn g pdfb" id="opdf2">PDF</button>${!novo&&arqOrc(o)?'<button class="btn g" id="oreab">Reabrir (+7 dias)</button>':''}${o.pedidoId?'':'<button class="btn g" id="opd">Aprovar e enviar à produção</button>'}<button class="btn" id="osv">Salvar</button></div>`,()=>{
     const sum=()=>{const x=ler();$('#osum').innerHTML=`<span>Subtotal</span><span class="num">${brl(totalItens(x.itens))}</span><span>${descTxt(x.desconto,x.descontoPct,x.descontoTipo)}</span><span class="num">−${brl(x.desconto)}</span><span>Entrega</span><span class="num">${brl(x.frete)}</span><span class="big">Total</span><span class="num big">${brl(totalOrc(x))}</span>${num(x.sinal)?`<span>Sinal</span><span class="num">−${brl(x.sinal)}</span>`:''}<span class="big">Saldo a pagar</span><span class="num big">${brl(Math.max(0,totalOrc(x)-num(x.sinal)))}</span>`};
     it.bind(sum);$('#of').oninput=sum;$('#osn').oninput=sum;bindDesc('od',sum);sum();bindEntrega('ox','#oc');
-    $('#ocp').onclick=()=>copiar(textoOrc(ler()));bindWa($('#owa'),()=>{const x=ler();return [byId('clientes',x.clienteId)?.telefone,ola(clienteNome(x))+'Segue o seu orçamento:\n\n'+textoOrc(x)]});$('#opdf2').onclick=()=>pdfOrcamento(ler());if($('#oreab'))$('#oreab').onclick=()=>{$('#ova').value=addDays(today(),7);$('#oreab').remove();toast('Validade estendida. Toque em Salvar.')};$('#oim').onclick=()=>imprimir([cupomOrc(ler(),impCfg())],'orcamento-'+o.numero+'.pdf');
+    $('#ocp').onclick=()=>copiar(textoOrc(ler()));bindWa($('#owa'),()=>{const x=ler();return [byId('clientes',x.clienteId)?.telefone,ola(clienteNome(x))+'Segue o seu orçamento:\n\n'+textoOrc(x)]});bindIg($('#oig'),()=>{const x=ler();return [byId('clientes',x.clienteId)?.instagram,ola(clienteNome(x))+'Segue o seu orçamento:\n\n'+textoOrc(x)]});$('#opdf2').onclick=()=>pdfOrcamento(ler());if($('#oreab'))$('#oreab').onclick=()=>{$('#ova').value=addDays(today(),7);$('#oreab').remove();toast('Validade estendida. Toque em Salvar.')};$('#oim').onclick=()=>imprimir([cupomOrc(ler(),impCfg())],'orcamento-'+o.numero+'.pdf');
     if(!novo)$('#odl').onclick=()=>confirmar('Apagar o orçamento #'+o.numero+'?',()=>del('orcamentos',o.id));
     $('#osv').onclick=async()=>{const x=ler();if(x.status==='aprovado'&&o.status!=='aprovado'){if(!x.itens.length){toast('Adicione pelo menos um item.');return}await aprovarOrc(x);closeModal();toast('Aprovado! Encomenda criada na produção.');if(impAuto()&&impCfg().producao)imprimir([cupomPedido({origem:'encomenda',titulo:'Orçamento #'+x.numero,clienteId:x.clienteId,entrega:x.evento,itens:x.itens,obs:x.obs},impCfg(),false)],'encomenda-'+x.numero+'.pdf');return}
       if(x.status==='recusado'&&o.status!=='recusado'){closeModal();perderOrc(x);return}
@@ -2864,7 +2873,7 @@ function editCli(c){
   const hist=c.id?[...S.vendas.filter(v=>v.clienteId===c.id).map(v=>[v.dia,'Venda no caixa',v.total]),...S.orcamentos.filter(o=>o.clienteId===c.id).map(o=>[o.evento||'','Orçamento #'+o.numero+' ('+(STATUS_ORC[o.status]?.[0]||'')+')',totalOrc(o)])].sort((a,b)=>b[0].localeCompare(a[0])):[];
   openModal(`<h2>${c.id?esc(c.nome):'Novo cliente'}</h2>
    <div class="dseg" id="kctp" role="group" aria-label="Tipo de cliente" style="margin-bottom:12px">${[['pf','Pessoa física'],['pj','Pessoa jurídica']].map(([k,n])=>`<button type="button" data-t="${k}" class="${(c.tipo||'pf')===k?'on':''}">${n}</button>`).join('')}</div>
-   <div class="fg">${field('kn',c.tipo==='pj'?'Nome fantasia':'Nome',c.nome||'')}${field('kt','Telefone / WhatsApp',c.telefone||'','tel')}${field('ke','E-mail',c.email||'','email')}
+   <div class="fg">${field('kn',c.tipo==='pj'?'Nome fantasia':'Nome',c.nome||'')}${field('kt','Telefone / WhatsApp',c.telefone||'','tel')}${field('ke','E-mail',c.email||'','email')}${field('kig','Instagram',c.instagram||'','text','placeholder="@usuario" autocomplete="off"')}
     <div data-pf ${c.tipo==='pj'?'hidden':''}>${field('ka','Aniversário',c.aniversario||'','date')}</div><div data-pf ${c.tipo==='pj'?'hidden':''}>${field('kd','CPF (opcional)',c.cpf||'')}</div>
     <div data-pj ${c.tipo==='pj'?'':'hidden'}>${field('krz','Razão social',c.razao||'')}</div><div data-pj ${c.tipo==='pj'?'':'hidden'}>${field('kcj','CNPJ',c.cnpj||'')}</div><div data-pj ${c.tipo==='pj'?'':'hidden'}>${field('kie','Inscrição estadual (opcional)',c.ie||'')}</div><div data-pj ${c.tipo==='pj'?'':'hidden'}>${field('kres','Pessoa de contato',c.responsavel||'')}</div></div>
    <div style="margin-bottom:12px"><label for="kend">Endereço de entrega</label><textarea id="kend" style="min-height:60px">${esc(c.endereco||'')}</textarea></div>
@@ -2876,13 +2885,13 @@ function editCli(c){
     ${c.id&&emAberto(c.id)?`<p style="margin:10px 0 0">Em aberto: <b>${brl(emAberto(c.id))}</b> · <a href="#receber" id="kvr">Ver em Contas a receber</a></p>`:''}
    </div>
    ${hist.length?`<h2 style="margin-top:16px">Histórico</h2><ul class="list">${hist.slice(0,10).map(h=>`<li><span>${esc(fdate(h[0]))} · ${esc(h[1])}</span><b>${brl(h[2])}</b></li>`).join('')}</ul>`:''}
-   <div class="acts">${c.id?'<button class="btn l del" id="kdl">Apagar</button>':''}${waBtn('kwa')}<button class="btn g" id="kcn">Cancelar</button><button class="btn" id="ksv">Salvar</button></div>`,()=>{
-    $('#kcn').onclick=closeModal;bindWa($('#kwa'),()=>[val('kt'),ola(val('kn'))]);
+   <div class="acts">${c.id?'<button class="btn l del" id="kdl">Apagar</button>':''}${waBtn('kwa')}${igBtn('kigb')}<button class="btn g" id="kcn">Cancelar</button><button class="btn" id="ksv">Salvar</button></div>`,()=>{
+    $('#kcn').onclick=closeModal;bindWa($('#kwa'),()=>[val('kt'),ola(val('kn'))]);bindIg($('#kigb'),()=>[val('kig'),ola(val('kn'))]);
     $('#kpm').onchange=()=>$('#kpmf').hidden=!$('#kpm').checked;
     let tipo=c.tipo||'pf';$('#kctp').querySelectorAll('button').forEach(b=>b.onclick=()=>{tipo=b.dataset.t;$('#kctp').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));document.querySelectorAll('#md [data-pf]').forEach(x=>x.hidden=tipo==='pj');document.querySelectorAll('#md [data-pj]').forEach(x=>x.hidden=tipo!=='pj');$('label[for=kn]').textContent=tipo==='pj'?'Nome fantasia':'Nome'});
     if($('#kprm'))$('#kprm').onclick=()=>{closeModal();editPermuta({parteTipo:'cliente',parteId:c.id})};if($('#kvr'))$('#kvr').onclick=()=>{fin.q=c.nome||'';fin.rst='abertas';closeModal()};
     if(c.id)$('#kdl').onclick=()=>confirmar('Apagar '+c.nome+'?',()=>del('clientes',c.id));
-    $('#ksv').onclick=async()=>{if(!val('kn')){toast('Informe o nome.');return}await save('clientes',{...c,tipo,nome:val('kn'),telefone:val('kt'),email:val('ke'),aniversario:tipo==='pf'?val('ka'):'',cpf:tipo==='pf'?val('kd'):'',razao:tipo==='pj'?val('krz'):'',cnpj:tipo==='pj'?val('kcj'):'',ie:tipo==='pj'?val('kie'):'',responsavel:tipo==='pj'?val('kres'):'',endereco:val('kend'),obs:val('ko'),permiteMarcar:$('#kpm').checked,limiteMarcar:$('#kpm').checked?num(val('klm')):'',prazoMarcar:$('#kpm').checked&&val('kpz')!==''?num(val('kpz')):''});closeModal();toast('Cliente salvo')};
+    $('#ksv').onclick=async()=>{if(!val('kn')){toast('Informe o nome.');return}await save('clientes',{...c,tipo,nome:val('kn'),telefone:val('kt'),email:val('ke'),instagram:igUser(val('kig'))?'@'+igUser(val('kig')):val('kig'),aniversario:tipo==='pf'?val('ka'):'',cpf:tipo==='pf'?val('kd'):'',razao:tipo==='pj'?val('krz'):'',cnpj:tipo==='pj'?val('kcj'):'',ie:tipo==='pj'?val('kie'):'',responsavel:tipo==='pj'?val('kres'):'',endereco:val('kend'),obs:val('ko'),permiteMarcar:$('#kpm').checked,limiteMarcar:$('#kpm').checked?num(val('klm')):'',prazoMarcar:$('#kpm').checked&&val('kpz')!==''?num(val('kpz')):''});closeModal();toast('Cliente salvo')};
   });
 }
 
