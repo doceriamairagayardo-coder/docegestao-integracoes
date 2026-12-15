@@ -12,6 +12,7 @@ export interface MensagemRecebida {
   tipo: string;
   ref: string;
   quando: string; // ISO
+  destino?: string; // WhatsApp: phone_number_id que recebeu; Instagram: id da conta
   bruto: unknown;
 }
 
@@ -57,7 +58,7 @@ export function lerAvisoMeta(corpo: any): { mensagens: MensagemRecebida[]; statu
         if (!m?.id || !m?.from) continue;
         mensagens.push({
           canal: 'whatsapp', contato: String(m.from), nome: nomes.get(m.from),
-          texto: textoWhatsApp(m), tipo: m.type ?? 'text', ref: m.id, quando: iso(m.timestamp), bruto: m,
+          texto: textoWhatsApp(m), tipo: m.type ?? 'text', ref: m.id, quando: iso(m.timestamp), destino: v.metadata?.phone_number_id ? String(v.metadata.phone_number_id) : undefined, bruto: m,
         });
       }
       for (const s of v.statuses ?? []) {
@@ -72,7 +73,7 @@ export function lerAvisoMeta(corpo: any): { mensagens: MensagemRecebida[]; statu
       const anexos = (msg.attachments ?? []).map((a: any) => TIPOS[a?.type] ?? `[${a?.type ?? 'anexo'}]`);
       mensagens.push({
         canal: 'instagram', contato: String(ev.sender?.id), texto: [msg.text, ...anexos].filter(Boolean).join(' '),
-        tipo: msg.text ? 'text' : (msg.attachments?.[0]?.type ?? 'anexo'), ref: msg.mid, quando: iso(ev.timestamp), bruto: ev,
+        tipo: msg.text ? 'text' : (msg.attachments?.[0]?.type ?? 'anexo'), ref: msg.mid, quando: iso(ev.timestamp), destino: entry?.id ? String(entry.id) : (ev.recipient?.id ? String(ev.recipient.id) : undefined), bruto: ev,
       });
     }
   }
@@ -80,7 +81,7 @@ export function lerAvisoMeta(corpo: any): { mensagens: MensagemRecebida[]; statu
 }
 
 /** Grava as mensagens recebidas: conversa, mensagem e um evento para o DoceGestão buscar. */
-export async function gravarAvisoMeta(corpo: any): Promise<{ mensagens: number; status: number }> {
+export async function gravarAvisoMeta(corpo: any): Promise<{ mensagens: number; status: number; lista: MensagemRecebida[] }> {
   const { mensagens, status } = lerAvisoMeta(corpo);
   const b = db();
   for (const m of mensagens) {
@@ -105,7 +106,7 @@ export async function gravarAvisoMeta(corpo: any): Promise<{ mensagens: number; 
     const r = await b.from('mensagens').update({ status: s.erro ? `erro: ${s.erro}` : s.status }).eq('ref_externa', s.ref);
     if (r.error) throw new Error('status: ' + r.error.message);
   }
-  return { mensagens: mensagens.length, status: status.length };
+  return { mensagens: mensagens.length, status: status.length, lista: mensagens };
 }
 
 /** Diz se o cliente escreveu nas últimas 24 horas (janela para texto livre). */

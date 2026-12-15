@@ -75,8 +75,8 @@ test('conector responde initialize e lista ferramentas', async () => {
 test('webhook da Meta confere o token', async () => {
   process.env.META_VERIFY_TOKEN = 'palavra';
   const { GET } = await import('../api/webhooks/meta.js');
-  const ok = GET(new Request('https://x/api/webhooks/meta?hub.mode=subscribe&hub.verify_token=palavra&hub.challenge=123'));
+  const ok = await GET(new Request('https://x/api/webhooks/meta?hub.mode=subscribe&hub.verify_token=palavra&hub.challenge=123'));
   assert.equal(ok.status, 200);
   assert.equal(await ok.text(), '123');
-  assert.equal(GET(new Request('https://x/api/webhooks/meta?hub.mode=subscribe&hub.verify_token=x&hub.challenge=1')).status, 403);
+  assert.equal((await GET(new Request('https://x/api/webhooks/meta?hub.mode=subscribe&hub.verify_token=x&hub.challenge=1'))).status, 403);
 });

@@ -8,7 +8,7 @@ export interface Resumo { conta: string; nome: string; plataforma: string; ok: b
 
 async function contas(id?: string): Promise<Conta[]> {
   let q = db().from('integracoes_contas').select('*');
-  q = id ? q.eq('id', id) : q.eq('ativo', true);
+  q = id ? q.eq('id', id) : q.eq('ativo', true).in('plataforma', ['ifood', 'keeta']);
   const { data, error } = await q;
   if (error) throw new Error(error.message);
   return (data ?? []).map((c: any) => ({ ...c, rotas: c.rotas ?? {} })) as Conta[];
@@ -45,8 +45,29 @@ async function gravarPedido(id: string, dados: Record<string, any>, novo: boolea
 }
 
 /** Sincroniza uma conta. testar = só confere o login na plataforma. */
+async function testarMeta(c: Conta, res: Resumo): Promise<Resumo> {
+  const v = process.env.META_GRAPH_VERSION || 'v23.0';
+  const url = c.plataforma === 'whatsapp'
+    ? `https://graph.facebook.com/${v}/${encodeURIComponent(c.merchant_id)}?fields=display_phone_number,verified_name`
+    : `https://graph.instagram.com/${v}/me?fields=username,name`;
+  try {
+    if (!c.merchant_id && c.plataforma === 'whatsapp') throw new Error('Preencha o ID do número de telefone.');
+    const r = await fetch(url, { headers: { Authorization: `Bearer ${c.client_secret}` }, signal: AbortSignal.timeout(10000) });
+    const j: any = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(`A Meta respondeu ${r.status}: ${j?.error?.message || 'erro'}`);
+    res.ok = true;
+    res.avisos.push(c.plataforma === 'whatsapp' ? `Número ${j.display_phone_number || ''} (${j.verified_name || ''})` : `Conta @${j.username || ''}`);
+    await gravaEstado(c.id, { ultimo_ok: new Date().toISOString(), ultimo_erro: null });
+  } catch (e: any) {
+    res.erro = e?.message || String(e);
+    await gravaEstado(c.id, { ultimo_erro: res.erro!.slice(0, 900) });
+  }
+  return res;
+}
+
 export async function sincronizarConta(c: Conta, testar = false): Promise<Resumo> {
   const res: Resumo = { conta: c.id, nome: c.nome, plataforma: c.plataforma, ok: false, eventos: 0, novos: 0, atualizados: 0, despachados: 0, avisos: [] };
+  if (c.plataforma === 'whatsapp' || c.plataforma === 'instagram') return testar ? testarMeta(c, res) : { ...res, ok: true };
   const agora = Date.now();
   try {
     let tk = await token(c, testar);

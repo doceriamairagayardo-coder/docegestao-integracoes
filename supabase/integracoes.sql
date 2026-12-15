@@ -31,6 +31,14 @@ create table if not exists integracoes_estado (
   atualizado_em timestamptz not null default now()
 );
 
+-- WhatsApp e Instagram (2026-12-15): mesma tabela. merchant_id = ID do número (WhatsApp) ou da conta (Instagram),
+-- client_secret = token de acesso, app_secret = chave secreta do app da Meta, verify_token = senha de verificação do webhook,
+-- confirmar_auto = criar cliente e orçamento sozinho.
+alter table integracoes_contas drop constraint if exists integracoes_contas_plataforma_check;
+alter table integracoes_contas add constraint integracoes_contas_plataforma_check check (plataforma in ('ifood', 'keeta', 'whatsapp', 'instagram'));
+alter table integracoes_contas add column if not exists app_secret text not null default '';
+alter table integracoes_contas add column if not exists verify_token text not null default '';
+
 alter table integracoes_contas enable row level security;
 alter table integracoes_estado enable row level security;
 
@@ -42,7 +50,7 @@ create policy integ_estado_dona on integracoes_estado for select to authenticate
 
 -- Navegador (só a dona, pelas regras acima): lê tudo menos a chave; grava a chave mas não consegue lê-la de volta.
 revoke all on table integracoes_contas, integracoes_estado from anon, authenticated;
-grant select (id, plataforma, nome, ativo, merchant_id, loja_plataforma, client_id, confirmar_auto, avisar_saida, url_base, rotas, criado_em, atualizado_em)
+grant select (id, plataforma, nome, ativo, merchant_id, loja_plataforma, client_id, confirmar_auto, avisar_saida, url_base, rotas, verify_token, criado_em, atualizado_em)
   on table integracoes_contas to authenticated;
 grant insert, update, delete on table integracoes_contas to authenticated;
 grant select (conta_id, token_expira, ultima_sync, ultimo_ok, ultimo_erro, pedidos, eventos, atualizado_em)
