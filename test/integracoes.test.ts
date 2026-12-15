@@ -111,3 +111,25 @@ test('ID da loja do iFood precisa ser UUID', async () => {
   assert.throws(() => lojas({ plataforma: 'ifood', merchant_id: '123456' }), /não é um ID de loja do iFood/);
   assert.equal(lojas({ plataforma: 'keeta', merchant_id: 'maira-centro' }), 'maira-centro');
 });
+
+test('WhatsApp/Instagram: cliente e orçamento automáticos', async () => {
+  const { planejar, novoOrcamento, chaveFone } = await import('../lib/meta-contato.js');
+  const { lerAvisoMeta } = await import('../lib/meta.js');
+  const hoje = '2026-12-15';
+  const clientes = [{ id: 'c1', telefone: '(47) 99999-1234' }, { id: 'c2', instagramId: '777' }];
+  const orc = [{ id: 'o1', clienteId: 'c2', status: 'enviado', validade: '2026-12-20' }, { id: 'o2', clienteId: 'c1', status: 'aprovado' }];
+  assert.equal(chaveFone('5547999991234'), chaveFone('(47) 9999-1234'));
+  let p = planejar({ canal: 'whatsapp', contato: '554799991234', nome: 'Ana' }, clientes, orc, hoje);
+  assert.deepEqual([p.clienteId, p.criarOrcamento, p.novoCliente], ['c1', true, null]);
+  p = planejar({ canal: 'instagram', contato: '777' }, clientes, orc, hoje);
+  assert.equal(p.orcamentoAberto, 'o1');
+  p = planejar({ canal: 'instagram', contato: '888' }, clientes, orc, hoje, { usuario: 'joana' });
+  assert.equal(p.novoCliente?.nome, '@joana');
+  assert.equal(p.novoCliente?.instagramId, '888');
+  p = planejar({ canal: 'whatsapp', contato: '5511912345678', nome: 'Bia' }, clientes, [{ id: 'o3', clienteId: 'c1', status: 'enviado', validade: '2026-12-01' }], hoje);
+  assert.equal(p.novoCliente?.telefone, '5511912345678');
+  const o = novoOrcamento('c9', { canal: 'whatsapp', texto: 'Oi, quero um bolo' }, 12, hoje, 1);
+  assert.equal(o.status, 'rascunho'); assert.equal(o.canal, 'WhatsApp'); assert.equal(o.validade, '2026-12-22'); assert.match(o.obs, /quero um bolo/);
+  const av = lerAvisoMeta({ entry: [{ changes: [{ field: 'messages', value: { metadata: { phone_number_id: 'PN1' }, contacts: [{ wa_id: '5547', profile: { name: 'Ana' } }], messages: [{ id: 'm1', from: '5547', type: 'text', text: { body: 'oi' }, timestamp: '1' }] } }] }, { id: 'IG1', messaging: [{ sender: { id: '9' }, recipient: { id: 'IG1' }, timestamp: 1, message: { mid: 'x', text: 'olá' } }] }] });
+  assert.equal(av.mensagens[0].destino, 'PN1'); assert.equal(av.mensagens[1].destino, 'IG1');
+});

@@ -344,8 +344,8 @@
   });
   // iFood e Keeta: contas na tabela integracoes_contas (só a dona). A chave (client secret) é gravada
   // mas nunca volta para o navegador; deixar em branco ao editar mantém a que já está salva.
-  const COLS_INTEG = 'id,plataforma,nome,ativo,merchant_id,loja_plataforma,client_id,confirmar_auto,avisar_saida,url_base,rotas,criado_em,atualizado_em';
-  const CAMPOS_INTEG = ['plataforma', 'nome', 'ativo', 'merchant_id', 'loja_plataforma', 'client_id', 'client_secret', 'confirmar_auto', 'avisar_saida', 'url_base', 'rotas'];
+  const COLS_INTEG = 'id,plataforma,nome,ativo,merchant_id,loja_plataforma,client_id,confirmar_auto,avisar_saida,url_base,rotas,verify_token,criado_em,atualizado_em';
+  const CAMPOS_INTEG = ['plataforma', 'nome', 'ativo', 'merchant_id', 'loja_plataforma', 'client_id', 'client_secret', 'confirmar_auto', 'avisar_saida', 'url_base', 'rotas', 'app_secret', 'verify_token'];
   const integErro = (e) => new Error(/permission|row-level|42501/i.test(String(e.message || e.code)) ? 'Só a dona da conta pode mexer nas integrações.' : (e.message || 'Erro no banco.'));
   const integracoes = Object.freeze({
     async listar() {
@@ -359,6 +359,7 @@
       const linha = {};
       for (const k of CAMPOS_INTEG) if (c[k] !== undefined) linha[k] = c[k];
       if (!linha.client_secret) delete linha.client_secret;
+      if (!linha.app_secret) delete linha.app_secret;
       linha.atualizado_em = new Date().toISOString();
       if (c.id) {
         const { error } = await comSessao(() => sb.from('integracoes_contas').update(linha).eq('id', c.id));
