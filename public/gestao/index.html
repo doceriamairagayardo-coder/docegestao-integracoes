@@ -334,7 +334,7 @@ input.ck{width:20px;height:20px;min-height:0;padding:0;accent-color:var(--ok);cu
   <nav id="nav">
    <a href="#painel"><svg class="i"><use href="#i-painel"/></svg>Painel</a>
    <div class="navl">Loja</div>
-   <a href="#caixa"><svg class="i"><use href="#i-caixa"/></svg>Caixa</a>
+   <a href="#caixa"><svg class="i"><use href="#i-caixa"/></svg>Balcão</a>
    <a href="#mesas"><svg class="i"><use href="#i-mesas"/></svg>Mesas</a>
    <a href="#producao"><svg class="i"><use href="#i-producao"/></svg>Produção</a>
    <a href="#pedidos"><svg class="i"><use href="#i-cal"/></svg>Pedidos</a>
@@ -460,7 +460,7 @@ function subscribe(){
 const VIEWS={};let cur='';
 const AJUDA={
  painel:['Painel',['Resumo do mês: saldo, previsão, quanto já entrou e quanto falta receber.','Próximos pedidos, contas a pagar e estoque baixo ficam logo abaixo. Toque em "Ver todos" para ir direto à tela.','O botão de PDF gera o relatório de vendas do período.']],
- caixa:['Caixa',['Toque nos produtos para montar a venda. Use a busca, as categorias e a opção Lista ou Grade.','Escolha o cliente (opcional), o desconto em R$ ou % e a forma de pagamento.','Clientes com "Pode deixar compras marcadas" ganham a opção Marcar: a venda vai para Contas a receber.','Marque "Enviar para a produção" quando o pedido precisa ser preparado.','Em Catálogos você escolhe quais produtos aparecem aqui.']],
+ caixa:['Balcão',['Toque nos produtos para montar a venda. Use a busca, as categorias e a opção Lista ou Grade.','Escolha o cliente (opcional), o desconto em R$ ou % e a forma de pagamento.','Clientes com "Pode deixar compras marcadas" ganham a opção Marcar: a venda vai para Contas a receber.','Marque "Enviar para a produção" quando o pedido precisa ser preparado.','Em Catálogos você escolhe quais produtos aparecem aqui.']],
  mesas:['Mesas',['Toque numa mesa livre para abrir a comanda.','Adicione os itens e use "Enviar para a produção" para mandar só os itens novos.','"Imprimir conta" mostra a conferência; "Fechar conta" registra o pagamento, com taxa de serviço, desconto e divisão.','Em Configurar mesas você cria e remove mesas.']],
  producao:['Produção',['Cada cartão é um pedido. Arraste entre as etapas ou use as setas; toque no cartão para ver os detalhes.','Os cartões ficam amarelos perto do prazo e vermelhos quando atrasam. Ajuste em "Tempos de produção".','Quando o pedido vai para Pronto ou Entregue, os ingredientes da receita saem do estoque.','Use Quadro ou Lista e filtre pela origem do pedido.']],
  orcamentos:['Encomendas',['"Novo orçamento" começa em Novo contato. Arraste o cartão conforme a conversa avança.','"Nova encomenda" já entra aprovada e vai direto para a Produção e para Pedidos.','Orçamentos que passaram da validade sem resposta vão para Arquivados. Para retomar, abra e toque em Reabrir.','Escolha Retirada na loja ou Entrega, com o entregador.']],
@@ -679,7 +679,7 @@ const quando=d=>{const t=today();if(!d)return ['Sem data',''];if(d<t)return ['Ve
 /* ================= ACESSOS ================= */
 const PERFIS=[['admin','Administrador','Tudo, inclusive usuários, acessos e configurações.'],['producao','Produção','Cozinha: produção, pedidos, receitas e estoque.'],['atendente','Atendente','Loja: caixa, mesas, encomendas, pedidos e clientes.'],['entregador','Entregador','Só as entregas que são dele.']];
 const perfilNome=k=>PERFIS.find(p=>p[0]===k)?.[1]||'Sem acesso';
-const TELAS=[['painel','Painel'],['caixa','Caixa'],['mesas','Mesas'],['producao','Produção'],['pedidos','Pedidos'],['orcamentos','Encomendas'],['entregas','Entregas'],['guia','Guia de vendas'],['clientes','Clientes'],['receitas','Receitas'],['fornecedores','Fornecedores'],['produtos','Produtos'],['catalogos','Catálogos'],['estoque','Estoque'],['fluxo','Financeiro'],['notas','Notas fiscais'],['relatorios','Relatórios'],['empresa','Minha empresa']];
+const TELAS=[['painel','Painel'],['caixa','Balcão'],['mesas','Mesas'],['producao','Produção'],['pedidos','Pedidos'],['orcamentos','Encomendas'],['entregas','Entregas'],['guia','Guia de vendas'],['clientes','Clientes'],['receitas','Receitas'],['fornecedores','Fornecedores'],['produtos','Produtos'],['catalogos','Catálogos'],['estoque','Estoque'],['fluxo','Financeiro'],['notas','Notas fiscais'],['relatorios','Relatórios'],['empresa','Minha empresa']];
 const PERM_PAD={producao:['producao','pedidos','receitas','produtos','estoque'],atendente:['caixa','mesas','producao','pedidos','orcamentos','entregas','guia','clientes'],entregador:['entregas']};
 const TELA_DE={notasent:'notas',notaspainel:'notas',receber:'fluxo',contas:'fluxo',permutas:'fluxo',compras:'estoque',ingredientes:'receitas',embalagens:'receitas'};
 const ME={user:null,id:null,dono:false,pronto:false};
@@ -1269,7 +1269,7 @@ VIEWS.relatorios={
    tipo: 'novo' | 'melhoria' | 'correcao'; admin:true = só aparece para o administrador. */
 const NOVIDADES=[
   {id:'2026-12-15c',dia:'2026-12-15',titulo:'Telas mais limpas e fáceis de ler',itens:[
-    ['melhoria','Catálogos: as etiquetas de uso ficam numa linha só e "Caixa" passou a se chamar "Balcão", como no botão Nova venda.'],
+    ['melhoria','Catálogos: as etiquetas de uso ficam numa linha só e "Caixa" passou a se chamar "Balcão", como no botão Nova venda. O Caixa do menu também virou Balcão.'],
     ['melhoria','Saiu o botão Novo pedido da Produção e de Pedidos: os pedidos entram pelo Balcão, pelas Mesas e pelas Encomendas.'],
     ['melhoria','Todos os indicadores seguem o mesmo padrão: o valor principal em letra grande, numa linha só, e o detalhe (quantidade, comparação) em letra menor embaixo.']]},
   {id:'2026-12-15b',dia:'2026-12-15',titulo:'Notas dos fornecedores e painel à vista',itens:[
@@ -1651,7 +1651,7 @@ VIEWS.fluxo={
      <div class="card kpi"><div><div class="t" style="display:flex;gap:6px;align-items:center"><svg class="i" style="width:17px;height:17px;color:var(--ok)"><use href="#i-tend"/></svg>Entradas</div><div class="n ok">${brl(se)}</div><div class="s">${pl(en.length)}</div></div></div>
      <div class="card kpi"><div><div class="t" style="display:flex;gap:6px;align-items:center"><svg class="i" style="width:17px;height:17px;color:#e11d48"><use href="#i-desce"/></svg>Saídas</div><div class="n no">${brl(ss)}</div><div class="s">${pl(sa.length)}</div></div></div>`;
     const l=all.filter(x=>(!fin.tipo||x.tipo===fin.tipo)&&(!fin.forma||x.forma===fin.forma)&&(!fin.q||q2(x.desc)||q2(formaNome(x.forma)))).sort((a,b)=>(b.dia||'').localeCompare(a.dia||''));
-    const ORIG={caixa:'Caixa',pedido:'Pedido',receber:'Conta a receber',conta:'Conta paga'};
+    const ORIG={caixa:'Balcão',pedido:'Pedido',receber:'Conta a receber',conta:'Conta paga'};
     $('#fxl').innerHTML=l.length?`<div class="scroll"><table class="stack"><thead><tr><th>Data</th><th>Descrição</th><th>Tipo</th><th>Forma de pagamento</th><th class="num">Valor</th><th class="num">Ações</th></tr></thead><tbody>${l.map(x=>`<tr><td>${esc(fdate(x.dia))}</td><td><b>${esc(x.desc)}</b>${x.auto?'<br><span class="small muted">'+ORIG[x.auto]+' · automático</span>':x.cat?'<br><span class="small muted">'+esc(x.cat)+'</span>':''}</td><td><span class="tag ${x.tipo==='entrada'?'ok':'warn'}">${x.tipo==='entrada'?'Entrada':'Saída'}</span></td><td>${esc(formaNome(x.forma)||'-')}</td><td class="num"><b style="color:${x.tipo==='entrada'?'var(--ok)':'var(--warn)'}">${x.tipo==='entrada'?'':'− '}${brl(x.valor)}</b></td><td><div class="acs">${x.manual?`<button class="btn l s" data-ed="${esc(x.manual)}">Editar</button>`:x.auto==='conta'?`<button class="btn l s" data-ct="${esc(x.ref)}">Ver</button>`:x.auto==='receber'?`<button class="btn l s" data-rc="${esc(x.ref)}">Ver</button>`:x.auto==='pedido'?`<a class="btn l s" href="#producao">Ver</a>`:''}</div></td></tr>`).join('')}</tbody></table></div>`
       :vazio('carteira','Nenhum lançamento','Nenhum lançamento no período selecionado.');
     $('#fxl').querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>editLanc(byId('lancamentos',b.dataset.ed)));
@@ -1801,7 +1801,7 @@ const cx={cart:[],cat:'',q:'',pag:'pix',cli:'',desc:'',dtp:'v',rec:'',vw:(()=>{t
 VIEWS.caixa={
   shell:()=>`<div class="pdv">
    <section>
-    <h1>Caixa</h1><p class="sub">Toque nos produtos para adicionar à venda.</p>
+    <h1>Balcão</h1><p class="sub">Toque nos produtos para adicionar à venda.</p>
     <div style="display:flex;gap:8px;align-items:stretch"><div class="srch" style="flex:1;min-width:0"><svg class="i"><use href="#i-busca"/></svg><input id="cq" type="search" placeholder="Buscar produto…" value="${esc(cx.q)}" autocomplete="off"></div><span class="dseg" id="cvw" role="group" aria-label="Exibição"></span></div>
     <div class="chips" id="cc" style="margin-top:10px;padding:0"></div>
     <div id="cp"></div>
@@ -1875,7 +1875,7 @@ VIEWS.caixa={
     const v={dia:today(),itens:cx.cart.map(i=>({...i})),subtotal:sub,desconto:dv,...(cx.dtp==='p'&&num(cx.desc)?{descontoPct:num(cx.desc)}:{}),total:tot,pagamento:cx.pag,recebido:marc?0:(num(cx.rec)||tot),troco:marc?0:Math.max(0,num(cx.rec)-tot),clienteId:cx.cli||''};
     const prodChk=$('#cprd').checked;
     try{const vid=await save('vendas',v);await ajustaEstoque(v.itens,-1);
-      if(impAuto()){const cfg=impCfg();imprimir([cupomVenda({...v,criadoEm:Date.now()},cfg),prodChk&&cfg.producao?cupomPedido({origem:'loja',titulo:'Venda no caixa',clienteId:v.clienteId,entrega:v.dia,itens:v.itens},cfg,false):null],'cupom-venda-'+v.dia+'.pdf',cfg)}
+      if(impAuto()){const cfg=impCfg();imprimir([cupomVenda({...v,criadoEm:Date.now()},cfg),prodChk&&cfg.producao?cupomPedido({origem:'loja',titulo:'Venda no balcão',clienteId:v.clienteId,entrega:v.dia,itens:v.itens},cfg,false):null],'cupom-venda-'+v.dia+'.pdf',cfg)}
       if(perm)await usaPerm(cl.id,tot,{vendaId:vid,desc:'Venda no caixa'});
       if(marc)await save('receber',{descricao:'Compra marcada: '+v.itens.map(i=>i.qtd+'× '+i.nome).join(', '),clienteId:cl.id,clienteNome:cl.nome,valor:tot,pago:0,vencimento:cl.prazoMarcar?addDays(v.dia,num(cl.prazoMarcar)):v.dia,forma:'',vendaId:vid,origem:'marcado'});
       if($('#cprd').checked){await save('pedidos',{origem:'loja',vendaId:vid,titulo:v.itens.length===1?v.itens[0].nome:v.itens[0].nome+' e mais '+(v.itens.length-1),clienteId:v.clienteId,entrega:v.dia,hora:'',etapa:'fila',valor:tot,pago:tot,itens:v.itens.map(i=>({produtoId:i.produtoId,nome:i.nome,qtd:i.qtd,preco:i.preco})),obs:''});$('#cprd').checked=false}
