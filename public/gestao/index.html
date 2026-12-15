@@ -1837,6 +1837,8 @@ async function ajustaEstoque(itens,sinal){
 
 /* ================= TEMA CLARO / ESCURO ================= */
 let TEMA='auto';try{TEMA=localStorage.getItem('dg-tema')||'auto'}catch{}
+// cor e logo da última abertura, antes de os dados chegarem (evita piscar a cor padrão)
+try{const m=JSON.parse(localStorage.getItem('dg-marca')||'null');if(m)setTimeout(()=>{if(!EMP||!Object.keys(EMP).length)aplicaTema(m)},0)}catch{}
 function setTema(t){TEMA=['light','dark'].includes(t)?t:'auto';
   const h=document.documentElement;h.classList.toggle('dg-light',TEMA==='light');h.classList.toggle('dg-dark',TEMA==='dark');
   document.querySelectorAll('.tema button').forEach(b=>b.classList.toggle('on',b.dataset.tema===TEMA));
@@ -1857,6 +1859,8 @@ function aplicaTema(e=EMP){
   document.documentElement.style.setProperty('--acc',/^#[0-9a-f]{6}$/i.test(e.cor||'')?e.cor:'#e11d48');
   document.body.classList.toggle('sclaro',(e.menu||'claro')==='claro');
   $('#lgnm').textContent=e.nome||'DoceGestão';
+  // guarda a marca no aparelho para a próxima abertura já começar com a cor e o logo certos
+  if(e===EMP&&EMP&&Object.keys(EMP).length)try{localStorage.setItem('dg-marca',JSON.stringify({cor:e.cor||'',menu:e.menu||'',nome:e.nome||'',razao:e.razao||'',logo:e.logo&&e.logo.length<200000?e.logo:''}))}catch{}
   poeTitulo(e);const li=$('#lgimg');if(e.logo&&/^data:image\/(png|jpeg|webp);base64,/.test(e.logo)){li.innerHTML='';const im=new Image();im.src=e.logo;im.alt='';li.append(im);li.hidden=false;$('#lgsvg').style.display='none'}else{li.hidden=true;$('#lgsvg').style.display=''}
 }
 VIEWS.empresa={
