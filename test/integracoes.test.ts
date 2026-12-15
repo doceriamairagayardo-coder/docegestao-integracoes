@@ -1,0 +1,106 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { aplicarEvento, assinaturaKeeta, converterIfood, converterKeeta, ehNovo, idPedido, lerEvento, precisaDespachar, rotasDe, situacao, type Conta } from '../lib/integracoes.js';
+import { buscarEventos, confirmarEventos, pedirToken } from '../lib/integ-api.js';
+
+const conta = (p: 'ifood' | 'keeta', extra: Partial<Conta> = {}): Conta => ({
+  id: 'c1', plataforma: p, nome: 'Loja Centro', ativo: true, merchant_id: 'm-1, m-2', loja_plataforma: '', client_id: 'cid', client_secret: 'seg',
+  confirmar_auto: true, avisar_saida: true, url_base: '', rotas: {}, ...extra,
+} as Conta);
+
+const ifood = {
+  id: 'abc-123', displayId: '4821', orderType: 'DELIVERY', orderTiming: 'IMMEDIATE', createdAt: '2026-12-15T15:00:00Z',
+  customer: { name: 'Ana', phone: { number: '0800 123', localizer: '777' } },
+  delivery: { deliveredBy: 'MERCHANT', deliveryDateTime: '2026-12-15T15:40:00Z', deliveryAddress: { formattedAddress: 'Rua A, 10', neighborhood: 'Centro', complement: 'ap 2' } },
+  items: [{ name: 'Brigadeiro', quantity: 2, unitPrice: 4, totalPrice: 9, options: [{ name: 'Granulado', quantity: 1 }] }],
+  total: { subTotal: 9, deliveryFee: 8, orderAmount: 17 }, payments: { prepaid: 17, methods: [{ method: 'CREDIT', type: 'ONLINE' }] },
+};
+
+test('iFood vira pedido do DoceGestão', () => {
+  const r = converterIfood(ifood, { id: 'c1', nome: 'Loja Centro' }, 0);
+  assert.equal(r.id, 'ifood-abc-123');
+  assert.equal(r.dados.codigo, '4821');
+  assert.equal(r.dados.tipoEntrega, 'entrega');
+  assert.equal(r.dados.bairro, 'Centro');
+  assert.equal(r.dados.entrega, '2026-12-15');
+  assert.equal(r.dados.hora, '12:40');
+  assert.equal(r.dados.valor, 17);
+  assert.equal(r.dados.pago, 17);
+  assert.equal(r.dados.itens[0].preco, 4.5);
+  assert.match(r.dados.itens[0].obs, /Granulado/);
+  assert.equal(r.dados.externo.integrado, true);
+  assert.equal(r.dados.externo.entregaPor, 'MERCHANT');
+});
+
+test('Keeta com entrega da plataforma', () => {
+  const r = converterKeeta({ id: 'k9', displayId: 'K9', type: 'DELIVERY', delivery: { deliveredBy: 'MARKETPLACE', deliveryAddress: { street: 'Rua B', number: '5', district: 'Fazenda' } },
+    items: [{ name: 'Bolo', quantity: 1, totalPrice: { value: 30 } }], otherFees: [{ type: 'DELIVERY_FEE', price: { value: 6 } }], total: { orderAmount: { value: 36 } }, payments: { prepaid: 36 } }, { id: 'c2', nome: 'K' }, Date.parse('2026-12-15T12:00:00Z'));
+  assert.equal(r.dados.tipoEntrega, 'plataforma');
+  assert.equal(r.dados.frete, 6);
+  assert.equal(r.dados.valor, 36);
+  assert.equal(r.dados.enderecoEntrega, 'Rua B, 5');
+  assert.equal(r.dados.externo.entregaPor, 'KEETA');
+});
+
+test('status só anda para frente e cancelado vale sempre', () => {
+  let d: any = { etapa: 'fila', externo: {} };
+  d = aplicarEvento(d, 'ifood', 'SPS', 1);
+  assert.equal(d.etapa, 'preparo');
+  d = aplicarEvento(d, 'ifood', 'CFM', 2);
+  assert.equal(d.etapa, 'preparo');
+  d = aplicarEvento(d, 'ifood', 'DSP', 3);
+  assert.equal(d.etapa, 'pronto');
+  assert.equal(d.externo.saiuEm, 3);
+  d = aplicarEvento(d, 'ifood', 'CON', Date.parse('2026-12-15T13:00:00Z'));
+  assert.equal(d.etapa, 'entregue');
+  assert.equal(d.entregueEm, '2026-12-15');
+  assert.equal(aplicarEvento(d, 'ifood', 'XYZ', 5), null);
+  const c = aplicarEvento({ etapa: 'preparo' }, 'keeta', 'CANCELLED', 9)!;
+  assert.equal(c.cancelado, true);
+  assert.equal(situacao('keeta', 'delivered')?.etapa, 'entregue');
+});
+
+test('eventos, pedido novo e despacho', () => {
+  assert.deepEqual(lerEvento('ifood', { id: 'e1', code: 'PLC', orderId: 'o1', createdAt: '2026-12-15T10:00:00Z' })?.codigo, 'PLC');
+  assert.equal(lerEvento('keeta', { eventId: 'e2', eventType: 'CREATED', orderId: 'o2' })?.id, 'e2');
+  assert.equal(lerEvento('ifood', { id: 'e3' }), null);
+  assert.ok(ehNovo('ifood', 'PLC') && ehNovo('keeta', 'CREATED') && !ehNovo('ifood', 'CFM'));
+  const base = { entregadorId: 'x', pegaEm: 1, externo: { integrado: true, entregaPor: 'MERCHANT', status: 'RTP' } };
+  assert.equal(precisaDespachar(base), true);
+  assert.equal(precisaDespachar({ ...base, pegaEm: 0 }), false);
+  assert.equal(precisaDespachar({ ...base, externo: { ...base.externo, entregaPor: 'IFOOD' } }), false);
+  assert.equal(precisaDespachar({ ...base, externo: { ...base.externo, despachadoEm: 5 } }), false);
+  assert.equal(idPedido('keeta', 'a/b c'), 'keeta-abc');
+});
+
+test('rotas avançadas e assinatura', () => {
+  assert.equal(rotasDe(conta('ifood')).url, 'https://merchant-api.ifood.com.br');
+  const r = rotasDe(conta('keeta', { url_base: 'https://x.test/', rotas: { polling: '/ev' } as any }));
+  assert.equal(r.url, 'https://x.test');
+  assert.equal(r.rotas.polling, '/ev');
+
+  assert.equal(assinaturaKeeta('{}', 'k').length, 64);
+});
+
+test('chamadas HTTP (fetch simulado)', async () => {
+  const vistos: any[] = [];
+  const orig = globalThis.fetch;
+  globalThis.fetch = (async (url: string, init: any) => {
+    vistos.push({ url, init });
+    if (url.endsWith('/oauth/token')) return new Response(JSON.stringify({ accessToken: 'T', expiresIn: 21600 }), { status: 200 });
+    if (url.includes('polling')) return new Response(null, { status: 204 });
+    return new Response('', { status: 202 });
+  }) as any;
+  try {
+    const t = await pedirToken(conta('ifood'));
+    assert.equal(t.token, 'T');
+    assert.match(vistos[0].init.body, /grantType=client_credentials/);
+    assert.deepEqual(await buscarEventos(conta('ifood'), 'T'), []);
+    assert.equal(vistos[1].init.headers['x-polling-merchants'], 'm-1,m-2');
+    await confirmarEventos(conta('keeta'), 'T', [{ id: 'e', orderId: 'o', codigo: 'CREATED' }]);
+    assert.equal(vistos[2].init.body, JSON.stringify([{ id: 'e', orderId: 'o', eventType: 'CREATED' }]));
+    assert.equal(vistos[2].init.headers['X-App-Signature'], assinaturaKeeta(vistos[2].init.body, 'seg'));
+    globalThis.fetch = (async () => new Response(JSON.stringify({ message: 'invalid client' }), { status: 401 })) as any;
+    await assert.rejects(pedirToken(conta('keeta')), /Keeta respondeu 401: invalid client/);
+  } finally { globalThis.fetch = orig; }
+});

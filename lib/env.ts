@@ -18,7 +18,7 @@ export function integracoes() {
     conector: !!env('MCP_API_KEY'),
     whatsapp: !!(env('WHATSAPP_TOKEN') && env('WHATSAPP_PHONE_ID') && env('META_APP_SECRET')),
     instagram: !!(env('INSTAGRAM_TOKEN') && env('INSTAGRAM_ACCOUNT_ID') && env('META_APP_SECRET')),
-    keeta: !!(env('KEETA_CLIENT_ID') && env('KEETA_CLIENT_SECRET')),
-    ifood: !!(env('IFOOD_CLIENT_ID') && env('IFOOD_CLIENT_SECRET')),
+    // iFood e Keeta: as contas ficam no banco (Gestão > Integrações). Aqui só a senha do agendador.
+    ifood_keeta_agendador: !!env('INTEGRACOES_SEGREDO'),
   };
 }
