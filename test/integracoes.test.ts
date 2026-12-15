@@ -4,7 +4,7 @@ import { aplicarEvento, assinaturaKeeta, converterIfood, converterKeeta, ehNovo,
 import { buscarEventos, confirmarEventos, pedirToken } from '../lib/integ-api.js';
 
 const conta = (p: 'ifood' | 'keeta', extra: Partial<Conta> = {}): Conta => ({
-  id: 'c1', plataforma: p, nome: 'Loja Centro', ativo: true, merchant_id: 'm-1, m-2', loja_plataforma: '', client_id: 'cid', client_secret: 'seg',
+  id: 'c1', plataforma: p, nome: 'Loja Centro', ativo: true, merchant_id: '3fa85f64-5717-4562-b3fc-2c963f66afa6, 4fa85f64-5717-4562-b3fc-2c963f66afa6', loja_plataforma: '', client_id: 'cid', client_secret: 'seg',
   confirmar_auto: true, avisar_saida: true, url_base: '', rotas: {}, ...extra,
 } as Conta);
 
@@ -96,11 +96,18 @@ test('chamadas HTTP (fetch simulado)', async () => {
     assert.equal(t.token, 'T');
     assert.match(vistos[0].init.body, /grantType=client_credentials/);
     assert.deepEqual(await buscarEventos(conta('ifood'), 'T'), []);
-    assert.equal(vistos[1].init.headers['x-polling-merchants'], 'm-1,m-2');
+    assert.equal(vistos[1].init.headers['x-polling-merchants'], '3fa85f64-5717-4562-b3fc-2c963f66afa6,4fa85f64-5717-4562-b3fc-2c963f66afa6');
     await confirmarEventos(conta('keeta'), 'T', [{ id: 'e', orderId: 'o', codigo: 'CREATED' }]);
     assert.equal(vistos[2].init.body, JSON.stringify([{ id: 'e', orderId: 'o', eventType: 'CREATED' }]));
     assert.equal(vistos[2].init.headers['X-App-Signature'], assinaturaKeeta(vistos[2].init.body, 'seg'));
     globalThis.fetch = (async () => new Response(JSON.stringify({ message: 'invalid client' }), { status: 401 })) as any;
     await assert.rejects(pedirToken(conta('keeta')), /Keeta respondeu 401: invalid client/);
   } finally { globalThis.fetch = orig; }
+});
+
+test('ID da loja do iFood precisa ser UUID', async () => {
+  const { lojas } = await import('../lib/integ-api.js');
+  assert.equal(lojas({ plataforma: 'ifood', merchant_id: '3fa85f64-5717-4562-b3fc-2c963f66afa6, 4fa85f64-5717-4562-b3fc-2c963f66afa6' }), '3fa85f64-5717-4562-b3fc-2c963f66afa6,4fa85f64-5717-4562-b3fc-2c963f66afa6');
+  assert.throws(() => lojas({ plataforma: 'ifood', merchant_id: '123456' }), /não é um ID de loja do iFood/);
+  assert.equal(lojas({ plataforma: 'keeta', merchant_id: 'maira-centro' }), 'maira-centro');
 });

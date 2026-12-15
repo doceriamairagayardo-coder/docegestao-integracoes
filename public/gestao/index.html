@@ -847,7 +847,7 @@ VIEWS.integracoes={
     const hoje=today();const ped=S.pedidos.concat(S.cancelados);
     el.innerHTML=`<div class="grid g2">${itg.lista.map(c=>{const e=c.estado||{};const o=ORIGENS.find(x=>x[0]===c.plataforma);const nHoje=ped.filter(p=>p.externo?.contaId===c.id&&diaPed(p)===hoje).length;
       const ok=c.ativo&&e.ultimo_ok&&!e.ultimo_erro&&Date.now()-new Date(e.ultimo_ok)<5*60e3;
-      return `<div class="card" data-id="${esc(c.id)}"><div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start"><div><span class="tag" style="background:${o[2]};color:${o[3]}">${o[1]}</span> <b style="font-size:17px">${esc(c.nome||'Sem nome')}</b><br><span class="small muted">Loja: ${esc(c.merchant_id||'não informada')}</span></div>
+      return `<div class="card" data-id="${esc(c.id)}"><div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start"><div><span class="tag" style="background:${o[2]};color:${o[3]}">${o[1]}</span> <b style="font-size:17px">${esc(c.nome||'Sem nome')}</b><br><span class="small muted">Loja: ${esc(c.merchant_id||(c.plataforma==='ifood'?'todas as autorizadas':'não informada'))}</span></div>
         <span class="tag ${!c.ativo?'no':ok?'ok':'warn'}">${!c.ativo?'Desligada':ok?'Funcionando':e.ultimo_erro?'Com erro':'Aguardando'}</span></div>
         <ul class="list small" style="margin:10px 0"><li><span>Última busca</span><b>${esc(haQuanto(e.ultima_sync))}</b></li><li><span>Pedidos hoje</span><b>${nHoje}</b></li><li><span>Pedidos recebidos no total</span><b>${num(e.pedidos)}</b></li><li><span>Aceitar sozinho</span><b>${c.confirmar_auto?'Sim':'Não'}</b></li><li><span>Avisar saída do entregador</span><b>${c.avisar_saida?'Sim':'Não'}</b></li></ul>
         ${e.ultimo_erro?`<p class="small" style="color:var(--warn);margin:0 0 10px;word-break:break-word">${esc(e.ultimo_erro)}</p>`:''}
@@ -862,15 +862,22 @@ VIEWS.integracoes={
 async function integExec(b,id,acao){const api=integApi();if(!api)return;const t=b.innerHTML;b.disabled=true;b.textContent=acao==='testar'?'Testando…':'Buscando…';
   try{const r=await api.executar(id,acao);const cs=r.contas||[];
     if(!cs.length)toast('Nenhuma conta ligada.');
-    else if(acao==='testar')toast(cs[0].ok?'Conexão com o '+(cs[0].plataforma==='keeta'?'Keeta':'iFood')+' funcionando':'Falhou: '+(cs[0].erro||''));
+    else if(acao==='testar'){if(!cs[0].ok)toast('Falhou: '+(cs[0].erro||''));else if(cs[0].lojas?.length)integLojas(id,cs[0].lojas);else toast('Conexão com o '+(cs[0].plataforma==='keeta'?'Keeta':'iFood')+' funcionando'+(cs[0].avisos?.length?'. '+cs[0].avisos[0]:''))}
     else{const n=cs.reduce((s,c)=>s+c.novos,0),u=cs.reduce((s,c)=>s+c.atualizados,0),er=cs.filter(c=>!c.ok);toast(er.length?'Erro em '+er.map(c=>c.nome).join(', ')+': '+(er[0].erro||''):n||u?`${n} pedido(s) novo(s), ${u} atualizado(s)`:'Nenhuma novidade nas plataformas')}
   }catch(e){toast(e.message||'Erro')}b.disabled=false;b.innerHTML=t;integCarrega()}
+function integLojas(id,lojas){const c=(itg.lista||[]).find(x=>x.id===id);
+  openModal(`<h2>Conexão funcionando</h2><p class="muted">Estas são as lojas que este aplicativo enxerga no iFood. Marque as que esta conta deve receber.</p>
+   <div style="display:grid;gap:8px;margin:12px 0">${lojas.map(l=>`<label style="display:flex;gap:10px;align-items:center;cursor:pointer"><input type="checkbox" data-lj="${esc(l.id)}" ${!c?.merchant_id||c.merchant_id.includes(l.id)?'checked':''} style="width:auto;min-height:0"><span><b>${esc(l.nome||'Loja')}</b><br><span class="small muted">${esc(l.id)}</span></span></label>`).join('')}</div>
+   <div class="acts"><button class="btn g" id="iljx">Fechar</button><button class="btn" id="iljs">Usar estas lojas</button></div>`,()=>{
+    $('#iljx').onclick=closeModal;
+    $('#iljs').onclick=async()=>{const ids=[...document.querySelectorAll('#md [data-lj]:checked')].map(x=>x.dataset.lj);if(!ids.length){toast('Marque pelo menos uma loja.');return}
+      try{await integApi().salvar({id,merchant_id:ids.join(', ')});closeModal();toast('Lojas salvas na conta');integCarrega()}catch(e){toast(e.message||'Erro')}}})}
 function integModal(c){const novo=!c.id;const pl=c.plataforma||'ifood';const r=c.rotas||{};
   const ph=k=>INTEG_PAD[$('#igp')?.value||pl][k];
   openModal(`<h2>${novo?'Nova conta':'Conta '+esc(c.nome||'')}</h2>
    <div class="fg"><div><label for="igp">Plataforma</label><select id="igp" ${novo?'':'disabled'}><option value="ifood" ${pl==='ifood'?'selected':''}>iFood</option><option value="keeta" ${pl==='keeta'?'selected':''}>Keeta</option></select></div>
    ${field('ign','Nome da conta',c.nome||'','text','placeholder="Ex.: iFood Centro"')}
-   ${field('igm','ID da loja na plataforma (merchant ID)',c.merchant_id||'','text','placeholder="Vários? Separe por vírgula"')}
+   ${field('igm','ID da loja na plataforma (merchant ID)',c.merchant_id||'','text','placeholder="iFood: deixe vazio e use Testar conexão"')}
    <div id="iglw">${field('igl2','ID da loja na Keeta (opcional)',c.loja_plataforma||'')}</div>
    ${field('igci','Client ID',c.client_id||'','text','autocomplete="off"')}
    ${field('igcs','Client Secret',novo?'':'','password',(novo?'':'placeholder="Salvo. Em branco mantém"')+' autocomplete="new-password"')}</div>
@@ -886,7 +893,7 @@ function integModal(c){const novo=!c.id;const pl=c.plataforma||'ifood';const r=c
     $('#igp').onchange=ajusta;ajusta();$('#igx').onclick=closeModal;
     $('#igs').onclick=async()=>{const p=$('#igp').value;const rotas={};INTEG_ROTAS.forEach(([k])=>{const v=val('igr_'+k);if(v)rotas[k]=v});
       const d={id:c.id,plataforma:p,nome:val('ign')||(p==='keeta'?'Keeta':'iFood'),ativo:$('#iga').checked,merchant_id:val('igm'),loja_plataforma:p==='keeta'?val('igl2'):'',client_id:val('igci'),client_secret:$('#igcs').value.trim(),confirmar_auto:$('#igca').checked,avisar_saida:$('#igas').checked,url_base:val('igu'),rotas};
-      if(!d.merchant_id||!d.client_id||(novo&&!d.client_secret)){toast('Preencha o ID da loja, o Client ID e o Client Secret.');return}
+      if((p==='keeta'&&!d.merchant_id)||!d.client_id||(novo&&!d.client_secret)){toast(p==='keeta'?'Preencha o ID da loja, o Client ID e o Client Secret.':'Preencha o Client ID e o Client Secret.');return}
       try{await integApi().salvar(d);closeModal();toast('Conta salva. Toque em Testar conexão.');integCarrega()}catch(e){toast(e.message||'Não foi possível salvar')}};
   })}
 
