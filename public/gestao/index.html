@@ -465,7 +465,7 @@ const AJUDA={
  produtos:['Produtos',['Cadastre preço, custo, foto e estoque de cada produto.','Estoque vazio = sob encomenda (não controla quantidade).','Ligue uma receita para calcular o custo e dar baixa nos ingredientes.','O sistema sugere o preço a partir da margem de Minha empresa.']],
  catalogos:['Catálogos',['Monte cardápios com os produtos e preços especiais.','Ligue "Usar este catálogo em" para escolher onde ele aparece: Caixa, Mesa ou Encomendas. Sem nenhum ligado, aparecem todos os produtos.','Gere PDF ou copie o texto para mandar no WhatsApp.']],
  empresa:['Minha empresa',['Dados, logo e cores aparecem nos PDFs e cupons.','Configure margem de lucro, taxas do iFood e da Keeta, cidade (para preços de mercado) e a impressora.']],
- acessos:['Usuários e acessos',['Mande o endereço do DoceGestão para a pessoa. Ela toca em Criar conta, usa o e-mail dela e depois toca em Pedir acesso.','Aqui você escolhe o perfil: Administrador, Produção, Atendente ou Entregador, e toca em Liberar.','Em Permissões dos perfis você marca quais telas cada perfil pode usar.','Para o entregador, ligue o acesso ao cadastro dele (Fornecedores, categoria Entregador). Ele vê só as entregas dele.','Bloquear tira o acesso sem apagar; o dono é sempre Administrador.']],
+ acessos:['Usuários e acessos',['Use "Ver como outro perfil" para navegar como Produção, Atendente ou Entregador e conferir o que cada um enxerga. A faixa azul no alto leva de volta.','Mande o endereço do DoceGestão para a pessoa. Ela toca em Criar conta, usa o e-mail dela e depois toca em Pedir acesso.','Aqui você escolhe o perfil: Administrador, Produção, Atendente ou Entregador, e toca em Liberar.','Em Permissões dos perfis você marca quais telas cada perfil pode usar.','Para o entregador, ligue o acesso ao cadastro dele (Fornecedores, categoria Entregador). Ele vê só as entregas dele.','Bloquear tira o acesso sem apagar; o dono é sempre Administrador.']],
  guia:['Guia de vendas',['Escolha o cliente (ou digite o nome de quem não é cadastrado) e o catálogo.','Toque nos produtos que a pessoa gostou: eles entram nas sugestões e no resumo do pedido.','Escolha a etapa da conversa no alto das mensagens. Ajuste o texto se quiser e toque em Copiar ou Enviar no WhatsApp.','Preencha "Encomendas até" para as mensagens falarem do prazo do catálogo.','Criar orçamento com esses itens abre o orçamento já com o cliente e os produtos.']],
  entregas:['Entregas',['Para pegar: encomendas com entrega que ainda não têm entregador. O entregador toca em Pegar esta entrega e ela fica com ele.','Comigo: as entregas dele, com endereço, bairro, itens, se precisa cobrar, mapa e WhatsApp do cliente. Soltar devolve a entrega; Entregue finaliza.','O valor de cada entrega vem da tabela de taxas por bairro (botão Taxas por bairro, só para o Administrador).','O relatório por entregador fica em Relatórios → Entregas.']],
  relatorios:['Relatórios',['Escolha a aba (Financeiro, Pedidos, Catálogos, Mesas, Receitas, Insumos, Clientes, Fornecedores) e o período no alto.','Catálogos mostra quanto cada catálogo vendeu e os mais vendidos de cada um. Um produto que está em dois catálogos conta nos dois.','Mesas mostra os dias e horários de mais movimento. Use "Mesas e balcão" para somar as vendas do caixa.','Lucro e custo são estimativas com o custo de hoje das receitas e produtos.','Exportar PDF gera o relatório da aba aberta, com o período escolhido.']],
@@ -674,7 +674,23 @@ const PERM_PAD={producao:['producao','pedidos','receitas','produtos','estoque'],
 const TELA_DE={receber:'fluxo',contas:'fluxo',permutas:'fluxo',compras:'estoque',ingredientes:'receitas',embalagens:'receitas'};
 const ME={user:null,id:null,dono:false,pronto:false};
 const permsDe=p=>p==='admin'?TELAS.map(t=>t[0]):(EMP.perfis?.[p]||PERM_PAD[p]||[]);
-function meuAcesso(){if(!ME.pronto)return null;if(!ME.user||mem)return {perfil:'admin'};if(ME.dono)return {perfil:'admin',dono:true};
+// "Ver como": o administrador navega com outro perfil (só na tela, guardado nesta aba do navegador)
+let COMO=null;try{COMO=JSON.parse(sessionStorage.getItem('dg-como')||'null')}catch{}
+function meuAcesso(){const r=meuAcessoReal();if(r?.perfil==='admin'&&COMO&&PERFIS.some(p=>p[0]===COMO.perfil&&p[0]!=='admin'))return {...COMO,como:true};return r}
+function verComo(c){COMO=c;try{c?sessionStorage.setItem('dg-como',JSON.stringify(c)):sessionStorage.removeItem('dg-como')}catch{}faixaComo();location.hash='';route()}
+function faixaComo(){let f=$('#dgcomo');const a=meuAcesso();if(!a?.como){f?.remove();document.body.style.paddingTop='';return}
+  if(!f){f=document.createElement('div');f.id='dgcomo';f.style.cssText='position:fixed;top:0;left:0;right:0;z-index:9000;background:#1e3a8a;color:#fff;display:flex;gap:12px;align-items:center;justify-content:center;padding:7px 12px;font-size:14px;flex-wrap:wrap';document.body.appendChild(f)}
+  const ent=a.entregadorId?byId('fornecedores',a.entregadorId)?.nome:'';
+  f.innerHTML=`<span>Vendo como <b>${esc(perfilNome(a.perfil))}</b>${ent?' ('+esc(ent)+')':''}. Nada muda nas permissões reais.</span><button class="btn s" style="background:#fff;color:#1e3a8a;min-height:30px;padding:4px 12px">Voltar a ser Administrador</button>`;
+  f.querySelector('button').onclick=()=>verComo(null);document.body.style.paddingTop=f.offsetHeight+'px'}
+function comoModal(){const ents=entregadores();
+  openModal(`<h2>Ver como outro perfil</h2><p class="muted">Você navega pelo sistema vendo só as telas e botões desse perfil, para conferir o que a equipe enxerga. Para voltar, toque na faixa azul no alto.</p>
+   <div class="fg"><div><label for="cmp">Perfil</label><select id="cmp">${PERFIS.filter(p=>p[0]!=='admin').map(([k,n])=>`<option value="${k}">${n}</option>`).join('')}</select></div>
+   <div id="cmew"><label for="cme">Entregador</label><select id="cme"><option value="">Escolha</option>${ents.map(f=>`<option value="${esc(f.id)}">${esc(f.nome)}</option>`).join('')}</select></div></div>
+   <div class="acts"><button class="btn g" id="cmx">Cancelar</button><button class="btn" id="cmok">Ver como</button></div>`,()=>{
+    const aj=()=>{$('#cmew').hidden=$('#cmp').value!=='entregador'};$('#cmp').onchange=aj;aj();$('#cmx').onclick=closeModal;
+    $('#cmok').onclick=()=>{const perfil=$('#cmp').value;const entregadorId=perfil==='entregador'?$('#cme').value:'';if(perfil==='entregador'&&!entregadorId&&ents.length){toast('Escolha o entregador.');return}closeModal();verComo({perfil,entregadorId,ativo:true})}})}
+function meuAcessoReal(){if(!ME.pronto)return null;if(!ME.user||mem)return {perfil:'admin'};if(ME.dono)return {perfil:'admin',dono:true};
   if(!ME.id)return null;const a=S.acessos.find(x=>x.id===ME.id);return a&&a.ativo!==false&&PERFIS.some(p=>p[0]===a.perfil)?a:null}
 const meuPerfil=()=>meuAcesso()?.perfil||null;
 function permitido(v){if(['semacesso'].includes(v))return true;const p=meuPerfil();if(p==='admin')return true;if(!p||v==='acessos')return false;return permsDe(p).includes(TELA_DE[v]||v)}
@@ -683,7 +699,7 @@ function aplicaAcesso(){
   document.querySelectorAll('#nav a').forEach(a=>{a.hidden=!permitido(a.getAttribute('href').slice(1))});
   document.querySelectorAll('#nav .navl').forEach(h=>{let n=h.nextElementSibling,vis=false;while(n&&!n.classList.contains('navl')){if(n.tagName==='A'&&!n.hidden)vis=true;n=n.nextElementSibling}h.hidden=!vis});
   const nv={mesa:'mesas',encomenda:'orcamentos',caixa:'caixa'};let alg=false;document.querySelectorAll('#nvm [data-nv]').forEach(b=>{b.hidden=!permitido(nv[b.dataset.nv]);if(!b.hidden)alg=true});$('#nvb').parentElement.hidden=!alg;
-  const q=$('#quem');if(q){const a=meuAcesso();q.hidden=!ME.user||mem;q.textContent=(a?perfilNome(a.perfil)+(a.dono?' (dono)':''):'Sem acesso')}
+  const q=$('#quem');if(q){const a=meuAcesso();q.hidden=!ME.user||mem;q.textContent=(a?perfilNome(a.perfil)+(a.dono?' (dono)':'')+(a.como?' (vendo como)':''):'Sem acesso')}faixaComo();
 }
 async function iniciaAcesso(){
   let u=null;try{u=await window.claude?.use?.('user')}catch{u=null}
@@ -700,11 +716,11 @@ VIEWS.semacesso={
 const acs={perm:false};
 async function nomesDe(ids){if(!ME.user||!ids.length)return {};try{return await ME.user.profiles(ids)}catch{return {}}}
 VIEWS.acessos={
-  shell:()=>`<div class="bar"><div class="grow"><h1>Usuários e acessos</h1><p class="sub" style="margin:0">Quem usa o sistema e o que cada perfil pode ver.</p></div><button class="btn g" id="acpm"><svg class="i"><use href="#i-check"/></svg>Permissões dos perfis</button></div>
+  shell:()=>`<div class="bar"><div class="grow"><h1>Usuários e acessos</h1><p class="sub" style="margin:0">Quem usa o sistema e o que cada perfil pode ver.</p></div><button class="btn g" id="accm"><svg class="i"><use href="#i-clientes"/></svg>Ver como outro perfil</button><button class="btn g" id="acpm"><svg class="i"><use href="#i-check"/></svg>Permissões dos perfis</button></div>
    <div class="card" style="margin-bottom:16px"><h2 style="margin-top:0">Como dar acesso a alguém</h2><ol class="help" style="margin:0;padding-left:20px;line-height:1.7"><li>Mande para a pessoa o endereço do DoceGestão. Ela toca em <b>Criar conta</b>, usa o e-mail dela e confirma pelo link que chega no e-mail.</li><li>Ela entra e toca em <b>Pedir acesso</b>.</li><li>O pedido aparece aqui embaixo: escolha o perfil e toque em <b>Liberar</b>.</li></ol></div>
    <div class="grid g4" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));margin-bottom:16px">${PERFIS.map(([k,n,d])=>`<div class="card"><b>${n}</b><p class="small muted" style="margin:4px 0 0">${d}</p><p class="small" style="margin:8px 0 0"><b id="acn-${k}">0</b> pessoa(s)</p></div>`).join('')}</div>
    <div class="card" id="acsol" style="margin-bottom:16px"></div><div class="card" id="aclst"></div>`,
-  bind(){$('#acpm').onclick=permModal},
+  bind(){$('#acpm').onclick=permModal;$('#accm').onclick=comoModal},
   async fill(){const sol=S.solicitacoes.filter(s=>!S.acessos.some(a=>a.id===s.id));const ac=[...S.acessos];
     const ps=await nomesDe([...sol.map(s=>s.id),...ac.map(a=>a.id),...(ME.id?[ME.id]:[])]);if(cur!=='acessos')return;
     const nm=id=>ps[id]?.name||'Pessoa sem nome';const av=id=>ps[id]?.avatarUrl?`<img src="${esc(ps[id].avatarUrl)}" alt="" style="width:34px;height:34px;border-radius:50%;flex:none">`:'';
