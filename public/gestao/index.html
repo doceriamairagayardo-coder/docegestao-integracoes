@@ -464,7 +464,7 @@ const AJUDA={
  fornecedores:['Fornecedores',['Cadastre quem vende ingredientes, embalagens e serviços.','Use a categoria Entregador para quem faz as entregas: ele aparece nas encomendas.','As contas a pagar do fornecedor e as permutas aparecem no cadastro dele.']],
  produtos:['Produtos',['Cadastre preço, custo, foto e estoque de cada produto.','Estoque vazio = sob encomenda (não controla quantidade).','Ligue uma receita para calcular o custo e dar baixa nos ingredientes.','O sistema sugere o preço a partir da margem de Minha empresa.']],
  catalogos:['Catálogos',['Monte cardápios com os produtos e preços especiais.','Ligue "Usar este catálogo em" para escolher onde ele aparece: Caixa, Mesa ou Encomendas. Sem nenhum ligado, aparecem todos os produtos.','Gere PDF ou copie o texto para mandar no WhatsApp.']],
- empresa:['Minha empresa',['Dados, logo e cores aparecem nos PDFs e cupons.','Configure margem de lucro, taxas do iFood e da Keeta, cidade (para preços de mercado) e a impressora.']],
+ empresa:['Minha empresa',['Dados, logo e cores aparecem nos PDFs e cupons.','A capa aparece no topo do cardápio do Delivery.','Configure margem de lucro, taxas do iFood e da Keeta, cidade (para preços de mercado) e a impressora.']],
  acessos:['Usuários e acessos',['Use "Ver como outro perfil" para navegar como Produção, Atendente ou Entregador e conferir o que cada um enxerga. A faixa azul no alto leva de volta.','Mande o endereço do DoceGestão para a pessoa. Ela toca em Criar conta, usa o e-mail dela e depois toca em Pedir acesso.','Aqui você escolhe o perfil: Administrador, Produção, Atendente ou Entregador, e toca em Liberar.','Em Permissões dos perfis você marca quais telas cada perfil pode usar.','Para o entregador, ligue o acesso ao cadastro dele (Fornecedores, categoria Entregador). Ele vê só as entregas dele.','Bloquear tira o acesso sem apagar; o dono é sempre Administrador.']],
  guia:['Guia de vendas',['Escolha o cliente (ou digite o nome de quem não é cadastrado) e o catálogo.','Toque nos produtos que a pessoa gostou: eles entram nas sugestões e no resumo do pedido.','Escolha a etapa da conversa no alto das mensagens. Ajuste o texto se quiser e toque em Copiar ou Enviar no WhatsApp.','Preencha "Encomendas até" para as mensagens falarem do prazo do catálogo.','Criar orçamento com esses itens abre o orçamento já com o cliente e os produtos.']],
  entregas:['Entregas',['Para pegar: encomendas com entrega que ainda não têm entregador. O entregador toca em Pegar esta entrega e ela fica com ele.','Comigo: as entregas dele, com endereço, bairro, itens, se precisa cobrar, mapa e WhatsApp do cliente. Soltar devolve a entrega; Entregue finaliza.','O valor de cada entrega vem da tabela de taxas por bairro (botão Taxas por bairro, só para o Administrador).','O relatório por entregador fica em Relatórios → Entregas.']],
@@ -1694,6 +1694,9 @@ VIEWS.empresa={
     <div class="grid" style="align-content:start">
      <div class="card"><h2>Logo</h2><div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap"><div class="lgbox" id="elgp">${EMP.logo?'':'Sem logo'}</div>
       <div style="display:grid;gap:8px"><label class="btn g" style="margin:0;color:var(--ink);cursor:pointer">Escolher imagem<input id="elg" type="file" accept="image/png,image/jpeg,image/webp" hidden></label><button class="btn l s" id="elgx">Remover logo</button><span class="small muted">PNG com fundo transparente fica melhor.</span></div></div></div>
+     <div class="card"><h2>Capa do Delivery</h2><div id="ecpp" style="aspect-ratio:3/1;border-radius:12px;background:#eee center/cover no-repeat;display:grid;place-items:center;color:var(--mute);font-size:14px">${EMP.capa?'':'Sem capa'}</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center"><label class="btn g" style="margin:0;color:var(--ink);cursor:pointer">Escolher foto<input id="ecp" type="file" accept="image/png,image/jpeg,image/webp" hidden></label><button class="btn l s" id="ecpx">Remover capa</button></div>
+      <p class="small muted" style="margin-bottom:0">Aparece no topo do cardápio do Delivery. Use uma foto deitada (mais larga que alta). Toque em Salvar para manter.</p></div>
      <div class="card"><h2>Aparência</h2><label>Cor principal</label><div class="sw" id="esw"></div>
       <div class="row" style="margin-top:12px"><div><label for="ecor">Outra cor</label><input id="ecor" type="color" value="${esc(EMP.cor||'#e11d48')}" style="padding:4px;height:44px"></div>
       <div><label for="emenu">Menu lateral</label><select id="emenu"><option value="claro">Claro</option><option value="escuro" ${EMP.menu==='escuro'?'selected':''}>Escuro</option></select></div></div>
@@ -1730,6 +1733,9 @@ VIEWS.empresa={
     $('#emenu').onchange=e=>{rasc.menu=e.target.value;aplicaTema(rasc)};
     $('#elg').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{rasc.logo=await reduzImagem(f);lg();aplicaTema(rasc)}catch{toast('Não consegui ler essa imagem.')}};
     $('#elgx').onclick=()=>{rasc.logo='';lg();aplicaTema(rasc)};
+    const cp=()=>{const b=$('#ecpp');b.style.backgroundImage=rasc.capa?`url("${rasc.capa}")`:'';b.textContent=rasc.capa?'':'Sem capa'};cp();
+    $('#ecp').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{rasc.capa=await reduzCapa(f);cp()}catch{toast('Não consegui ler essa imagem.')}};
+    $('#ecpx').onclick=()=>{rasc.capa='';cp()};
     const ler=()=>({...rasc,nome:val('enome'),razao:val('erazao'),cnpj:val('ecnpj'),ie:val('eie'),telefone:val('etel'),whatsapp:val('ewpp'),email:val('eeml'),instagram:val('eig'),site:val('esite'),pix:val('epix'),cidade:val('ecid'),margem:val('emg')===''?'':Math.min(95,Math.max(0,num(val('emg')))),taxaIfood:Math.min(100,Math.max(0,num(val('etxi')))),taxaKeeta:Math.min(100,Math.max(0,num(val('etxk')))),endereco:val('eend'),horario:val('ehor'),rodape:val('erod'),impressora:{modo:$('#eimo').value,modelo:$('#eimm').value,papel:$('#eimp').value,vias:num($('#eimv').value)||1,auto:$('#eima').checked,producao:$('#eimc').checked,fonte:$('#eimf').value}});
     $('#edesf').onclick=()=>{aplicaTema(EMP);route()};
     $('#epdf').onclick=()=>pdfOrcamento({numero:'EXEMPLO',clienteNome:'Cliente de exemplo',evento:addDays(today(),10),validade:addDays(today(),7),itens:[{nome:'Bolo de aniversário 2 kg',qtd:1,preco:180},{nome:'Cento de brigadeiros',qtd:2,preco:140}],frete:15,sinal:150,obs:'Exemplo para conferir o layout.'},ler());
@@ -1770,6 +1776,11 @@ async function salvaEmpresa(e){
   if(mem||!db){EMP=o;aplicaTema();return}
   try{await db.doc('config/empresa').set(o)}catch(err){toast(err?.code==='invalid_argument'?'Logo grande demais. Use uma imagem menor.':'Não foi possível salvar.');throw err}
 }
+// capa do delivery: foto larga, JPEG de até ~250 KB
+function reduzCapa(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(file);const im=new Image();im.onload=()=>{
+  let max=1400,q=.82,out='';for(let t=0;t<6;t++){const k=Math.min(1,max/im.width);const c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+    out=c.toDataURL('image/jpeg',q);if(out.length<=250000)break;max=Math.round(max*.8);q=Math.max(.6,q-.06)}
+  URL.revokeObjectURL(u);ok(out)};im.onerror=no;im.src=u})}
 function reduzImagem(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(file);const im=new Image();im.onload=()=>{
   let max=360,out='';for(let t=0;t<4;t++){const k=Math.min(1,max/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);
     out=c.toDataURL('image/png');if(out.length>150000)out=c.toDataURL('image/jpeg',.85);if(out.length<=150000)break;max=Math.round(max*.7)}

@@ -58,6 +58,25 @@ svg.ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-wid
 .selo{flex:none;display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border:1px solid var(--linha);border-radius:10px;font-size:13px;color:var(--tx);background:#fff}
 .selo svg{width:16px;height:16px;color:var(--cor)}
 
+.capa.foto{background-size:cover;background-position:center}
+#acomp{padding:12px 16px 0}
+.acomp{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:1px solid var(--linha);border-radius:12px;background:var(--cor-clara);padding:12px 14px}
+.acomp .ic-a{width:40px;height:40px;border-radius:50%;background:var(--cor);color:#fff;display:grid;place-items:center;flex:none}
+.acomp .tx-a{flex:1;min-width:0;display:grid;gap:2px}
+.acomp small{color:var(--mute);font-size:12.5px}
+.acomp b{font-size:15px}
+.barra-a{display:block;height:5px;border-radius:9px;background:#fff;overflow:hidden;margin-top:4px}
+.barra-a i{display:block;height:100%;background:var(--cor);border-radius:9px;transition:width .4s}
+.barra-a.canc i{background:var(--erro)}
+.passos{list-style:none;margin:0;padding:0}
+.passos li{display:flex;gap:12px;align-items:center;padding:0 0 22px;position:relative;color:var(--mute);font-size:15px}
+.passos li:not(:last-child)::after{content:"";position:absolute;left:13px;top:28px;bottom:2px;width:2px;background:var(--linha)}
+.passos li.feito::after{background:var(--cor)}
+.passos li i{width:28px;height:28px;border-radius:50%;border:2px solid var(--linha);display:grid;place-items:center;flex:none;background:#fff}
+.passos li.feito i,.passos li.agora i{background:var(--cor);border-color:var(--cor);color:#fff}
+.passos li.agora{color:var(--tx);font-weight:700}
+.passos li i svg{width:15px;height:15px;stroke-width:3}
+
 /* ---------- destaques ---------- */
 .dests{padding:18px 0 4px}
 .dests h2,.cat h2{font-size:19px;margin:0 16px 12px;font-weight:700}
@@ -280,6 +299,7 @@ footer a{color:var(--cor);font-weight:600}
     <div class="linha1" id="info"></div>
     <div class="estado on" id="estado" hidden><i></i><span>Aberto agora</span></div>
   </div>
+  <div id="acomp" hidden></div>
   <div class="fechada" id="fechada" hidden><svg class="ic" aria-hidden="true"><use href="#i-relogio"/></svg><span><b>Loja fechada</b> · você pode olhar o cardápio</span></div>
   <p class="aviso" id="aviso" hidden></p>
   <div class="selos" id="selos"></div>
@@ -379,6 +399,7 @@ footer a{color:var(--cor);font-weight:600}
     if (L.logo) { let ic = document.querySelector('link[rel="icon"]'); if (!ic) { ic = document.createElement('link'); ic.rel = 'icon'; document.head.appendChild(ic); } ic.href = L.logo; }
     $('#nome').textContent = L.nome;
     $('#logo').innerHTML = logoHtml();
+    if (L.capa) { const c = $('.capa'); c.style.backgroundImage = `linear-gradient(rgba(0,0,0,.18),rgba(0,0,0,0) 45%), url("${L.capa}")`; c.classList.add('foto'); }
     const taxa = faixaTaxa(L);
     const l1 = [
       L.minimo ? `Pedido mín. ${brl(L.minimo)}` : '',
@@ -627,19 +648,29 @@ footer a{color:var(--cor);font-weight:600}
     const tipo = tipos.some((t) => t[0] === cli.tipo) ? cli.tipo : tipos[0][0];
     const hoje = new Date(); const ymd = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}-${String(hoje.getDate()).padStart(2, '0')}`;
     const opc = (nome, v, t, sub, sel) => `<label class="opcao"><input type="radio" name="${nome}" value="${v}" ${sel ? 'checked' : ''}><span>${t}${sub ? `<small>${esc(sub)}</small>` : ''}</span></label>`;
+    const cepFmt = (v) => { const d = String(v || '').replace(/\D/g, '').slice(0, 8); return d.length > 5 ? d.slice(0, 5) + '-' + d.slice(5) : d; };
     const f = janela('janFim', 'Finalizar pedido', `
       <form id="fimForm" novalidate>
+      <fieldset><legend>Seu WhatsApp</legend>
+        <label for="ft" class="sr">WhatsApp com DDD</label><input type="tel" id="ft" autocomplete="tel" inputmode="tel" maxlength="20" value="${esc(cli.telefone || '')}" placeholder="(47) 99999-9999" required>
+        <p class="dica" id="fcli">Com ele a gente acha o seu cadastro ou cria um novo.</p>
+        <label for="fn">Nome</label><input type="text" id="fn" autocomplete="name" maxlength="80" value="${esc(cli.nome || '')}" required>
+      </fieldset>
       <fieldset><legend>Como você quer receber?</legend><div class="opcoes">${tipos.map(([v, t, s]) => opc('tipo', v, t, s, v === tipo)).join('')}</div></fieldset>
       <fieldset id="fsEnd"><legend>Endereço de entrega</legend>
-        ${L.bairros.length ? `<label for="fb">Bairro</label><select id="fb" required><option value="">Escolha o bairro</option>${L.bairros.map((b) => `<option value="${esc(b.nome)}" ${b.nome === cli.bairro ? 'selected' : ''}>${esc(b.nome)} · ${b.taxa ? brl(b.taxa) : 'grátis'}</option>`).join('')}</select><p class="dica">Seu bairro não aparece? Chame a gente no WhatsApp.</p>`
+        <div class="opcoes" id="cadOpc" hidden style="margin-bottom:8px"></div>
+        <div id="endNovo">
+        <div class="duas"><div><label for="fcep">CEP</label><input type="text" id="fcep" inputmode="numeric" autocomplete="postal-code" maxlength="9" value="${esc(cepFmt(cli.cep))}" placeholder="00000-000"></div>
+          <div style="align-self:end"><a class="link" href="https://buscacepinter.correios.com.br/app/endereco/index.php" target="_blank" rel="noopener" style="display:inline-block;padding:12px 0;font-size:13.5px">Não sei o meu CEP</a></div></div>
+        <p class="dica" id="fcepMsg"></p>
+        <label for="frua">Rua</label><input type="text" id="frua" autocomplete="address-line1" maxlength="150" value="${esc(cli.rua || cli.endereco || '')}" placeholder="Ex.: Rua Hercílio Luz">
+        <div class="duas"><div><label for="fnum">Número</label><input type="text" id="fnum" inputmode="numeric" maxlength="10" value="${esc(cli.numero || '')}" placeholder="Ex.: 120"></div>
+        <div><label for="fc">Complemento</label><input type="text" id="fc" maxlength="100" value="${esc(cli.complemento || '')}" placeholder="Apto, bloco"></div></div>
+        ${L.bairros.length ? `<label for="fb">Bairro</label><select id="fb" required><option value="">Escolha o bairro</option>${L.bairros.map((b) => `<option value="${esc(b.nome)}" ${b.nome === cli.bairro ? 'selected' : ''}>${esc(b.nome)} · ${b.taxa ? brl(b.taxa) : 'grátis'}</option>`).join('')}</select><p class="dica" id="fbMsg">Seu bairro não aparece? Chame a gente no WhatsApp.</p>`
           : `<label for="fb">Bairro</label><input type="text" id="fb" autocomplete="address-level3" value="${esc(cli.bairro || '')}"><p class="dica">A taxa de entrega é combinada pelo WhatsApp.</p>`}
-        <label for="fe">Rua e número</label><input type="text" id="fe" autocomplete="street-address" maxlength="200" value="${esc(cli.endereco || '')}" placeholder="Ex.: Rua Hercílio Luz, 120">
-        <div class="duas"><div><label for="fc">Complemento</label><input type="text" id="fc" maxlength="100" value="${esc(cli.complemento || '')}" placeholder="Apto, bloco"></div>
-        <div><label for="fr">Referência</label><input type="text" id="fr" maxlength="150" value="${esc(cli.referencia || '')}" placeholder="Perto de..."></div></div>
-      </fieldset>
-      <fieldset><legend>Seus dados</legend>
-        <label for="fn">Nome</label><input type="text" id="fn" autocomplete="name" maxlength="80" value="${esc(cli.nome || '')}" required>
-        <label for="ft">WhatsApp</label><input type="tel" id="ft" autocomplete="tel" inputmode="tel" maxlength="20" value="${esc(cli.telefone || '')}" placeholder="(47) 99999-9999" required>
+        <input type="hidden" id="fcid" value="${esc(cli.cidade || '')}">
+        <label for="fr">Ponto de referência</label><input type="text" id="fr" maxlength="150" value="${esc(cli.referencia || '')}" placeholder="Perto de...">
+        </div>
       </fieldset>
       <fieldset><legend>Para quando?</legend><div class="opcoes">${opc('quando', 'agora', 'O quanto antes', '', true)}${opc('quando', 'agendar', 'Agendar', 'Escolha dia e hora', false)}</div>
         <div class="duas" id="agenda" hidden><div><label for="fd">Dia</label><input type="date" id="fd" min="${ymd}" value="${ymd}"></div><div><label for="fh">Horário</label><input type="time" id="fh" step="900"></div></div>
@@ -656,11 +687,14 @@ footer a{color:var(--cor);font-weight:600}
       `<div class="res"><small>Total com a entrega</small><b id="fimV"></b></div><button class="btn" type="button" id="fimOk"><span class="sp">Fazer pedido</span></button>`,
       { cheia: true, fecharIco: 'baixo' });
 
+    let cad = null;   // endereço do cadastro achado pelo WhatsApp: { dica, bairro }
+    const usaCad = () => !!cad && $('input[name=endq]:checked', f)?.value === 'cad';
     const tipoSel = () => $('input[name=tipo]:checked', f)?.value;
     const frete = () => { if (tipoSel() !== 'entrega' || !L.bairros.length) return 0; const b = L.bairros.find((x) => x.nome === $('#fb', f).value); return b ? b.taxa : 0; };
     const atual = () => {
       const ent = tipoSel() === 'entrega';
       $('#fsEnd', f).hidden = !ent;
+      $('#endNovo', f).hidden = usaCad();
       $('#agenda', f).hidden = $('input[name=quando]:checked', f).value !== 'agendar';
       $('#troco', f).hidden = $('input[name=pag]:checked', f).value !== 'dinheiro';
       const st = subtotal(); const fr = frete(); const semBairro = ent && L.bairros.length && !$('#fb', f).value;
@@ -669,7 +703,65 @@ footer a{color:var(--cor);font-weight:600}
         <div class="g"><span>Total</span><span>${brl(st + fr)}</span></div>`;
       $('#fimV', f).textContent = brl(st + fr);
     };
+    // escolhe o bairro da lista que bate com o nome (sem acento, maiúsculas)
+    const poeBairro = (nome) => {
+      const sel = $('#fb', f); if (!nome) return false;
+      if (sel.tagName !== 'SELECT') { sel.value = nome; return true; }
+      const o = [...sel.options].find((x) => x.value && norm(x.value) === norm(nome));
+      if (o) { sel.value = o.value; return true; }
+      return false;
+    };
     f.addEventListener('change', atual); f.addEventListener('input', (e) => { if (e.target.id === 'fb') atual(); });
+
+    /* WhatsApp: acha o cadastro */
+    let ultTel = '';
+    const buscaCliente = async () => {
+      const d = $('#ft', f).value.replace(/\D/g, '');
+      if (d.length < 10 || d === ultTel) return;
+      ultTel = d;
+      const msg = $('#fcli', f);
+      msg.textContent = 'Procurando o seu cadastro…';
+      try {
+        const r = await fetch('/api/delivery/cliente', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ telefone: d }) });
+        const j = await r.json();
+        if (!r.ok) throw new Error(j.erro);
+        if (d !== $('#ft', f).value.replace(/\D/g, '')) return;
+        if (j.encontrado) {
+          msg.innerHTML = `Que bom te ver de novo${j.nome ? ', <b>' + esc(j.nome) + '</b>' : ''}! Achamos o seu cadastro.`;
+          if (j.nome && !$('#fn', f).value.trim()) $('#fn', f).value = j.nome;
+          cad = j.endereco;
+        } else { msg.textContent = 'Primeira vez por aqui? O seu cadastro é feito junto com este pedido.'; cad = null; }
+      } catch { msg.textContent = 'Com ele a gente acha o seu cadastro ou cria um novo.'; cad = null; }
+      $('#cadOpc', f).hidden = !cad;
+      $('#cadOpc', f).innerHTML = cad ? opc('endq', 'cad', 'Endereço do cadastro', `${cad.dica} · ${cad.bairro}`, true) + opc('endq', 'novo', 'Outro endereço', 'Informe abaixo', false) : '';
+      if (cad) poeBairro(cad.bairro);
+      atual();
+    };
+    let tTel; $('#ft', f).addEventListener('input', () => { clearTimeout(tTel); tTel = setTimeout(buscaCliente, 600); });
+    $('#ft', f).addEventListener('blur', buscaCliente);
+    if ($('#ft', f).value) buscaCliente();
+
+    /* CEP: preenche rua, bairro e cidade */
+    let ultCep = '';
+    const buscaCep = async () => {
+      const d = $('#fcep', f).value.replace(/\D/g, '');
+      const msg = $('#fcepMsg', f);
+      if (d.length !== 8 || d === ultCep) return;
+      ultCep = d; msg.textContent = 'Buscando o endereço…';
+      let a = null;
+      try { const r = await fetch(`https://viacep.com.br/ws/${d}/json/`); const j = await r.json(); if (!j.erro) a = { rua: j.logradouro, bairro: j.bairro, cidade: j.localidade && j.uf ? `${j.localidade}/${j.uf}` : j.localidade }; } catch {}
+      if (!a) try { const r = await fetch(`https://brasilapi.com.br/api/cep/v1/${d}`); if (r.ok) { const j = await r.json(); a = { rua: j.street, bairro: j.neighborhood, cidade: j.city && j.state ? `${j.city}/${j.state}` : j.city }; } } catch {}
+      if (!a) { msg.textContent = 'Não achamos esse CEP. Preencha o endereço abaixo.'; return; }
+      if (a.rua) $('#frua', f).value = a.rua;
+      $('#fcid', f).value = a.cidade || '';
+      const ok = poeBairro(a.bairro);
+      msg.textContent = [a.cidade, a.bairro].filter(Boolean).join(' · ');
+      if (a.bairro && !ok && L.bairros.length) msg.textContent += ` — não achamos "${a.bairro}" na lista de entrega: escolha o bairro mais próximo ou chame no WhatsApp.`;
+      atual();
+      (a.rua ? $('#fnum', f) : $('#frua', f)).focus({ preventScroll: true });
+    };
+    $('#fcep', f).addEventListener('input', (e) => { const v = cepFmt(e.target.value); if (v !== e.target.value) e.target.value = v; buscaCep(); });
+
     atual();
     $('#fimForm', f).onsubmit = (e) => { e.preventDefault(); $('#fimOk', f).click(); };
 
@@ -677,20 +769,23 @@ footer a{color:var(--cor);font-weight:600}
       const erro = (m, campo) => { $('#fimErro', f).textContent = m; if (campo) { const c = $('#' + campo, f); c?.focus(); c?.scrollIntoView({ block: 'center', behavior: 'smooth' }); } else if (m) $('#fimErro', f).scrollIntoView({ block: 'center' }); };
       const v = (id) => ($('#' + id, f)?.value || '').trim();
       const ent = tipoSel() === 'entrega';
+      const cadUso = ent && usaCad();
       const quando = $('input[name=quando]:checked', f).value;
       const pag = $('input[name=pag]:checked', f).value;
-      if (ent && L.bairros.length && !v('fb')) return erro('Escolha o seu bairro.', 'fb');
-      if (ent && v('fe').length < 5) return erro('Informe a rua e o número.', 'fe');
-      if (v('fn').length < 2) return erro('Informe o seu nome.', 'fn');
       if (v('ft').replace(/\D/g, '').length < 10) return erro('Informe o WhatsApp com DDD.', 'ft');
+      if (v('fn').length < 2) return erro('Informe o seu nome.', 'fn');
+      if (ent && !cadUso && v('frua').length < 3) return erro('Informe a rua.', 'frua');
+      if (ent && !cadUso && !v('fnum')) return erro('Informe o número (ou "s/n").', 'fnum');
+      if (ent && L.bairros.length && !v('fb')) return erro(cadUso ? 'O bairro do cadastro não está na lista de entrega. Use outro endereço.' : 'Escolha o seu bairro.', cadUso ? null : 'fb');
       if (quando === 'agendar' && !v('fh')) return erro('Escolha o horário.', 'fh');
       erro('');
-      cli = { ...cli, tipo: tipoSel(), bairro: v('fb'), endereco: v('fe'), complemento: v('fc'), referencia: v('fr'), nome: v('fn'), telefone: v('ft'), pagamento: pag };
+      const endereco = `${v('frua')}, ${v('fnum')}`;
+      cli = { ...cli, tipo: tipoSel(), nome: v('fn'), telefone: v('ft'), pagamento: pag, ...(ent && !cadUso ? { cep: v('fcep'), rua: v('frua'), numero: v('fnum'), endereco: '', complemento: v('fc'), referencia: v('fr'), bairro: v('fb'), cidade: v('fcid') } : {}) };
       guarda('dg-delivery-cliente', cli);
       const corpo = {
         itens: sacola.map((i) => ({ id: i.id, qtd: i.qtd, ...(i.obs ? { obs: i.obs } : {}) })),
         tipo: tipoSel(), nome: v('fn'), telefone: v('ft'), pagamento: pag, quando, obs: v('fo'), site: v('fsite'),
-        ...(ent ? { bairro: v('fb'), endereco: v('fe'), complemento: v('fc'), referencia: v('fr') } : {}),
+        ...(ent ? (cadUso ? { usarCadastro: true, bairro: v('fb') } : { bairro: v('fb'), endereco, complemento: v('fc'), referencia: v('fr'), cep: v('fcep').replace(/\D/g, ''), cidade: v('fcid') }) : {}),
         ...(quando === 'agendar' ? { data: v('fd'), hora: v('fh') } : {}),
         ...(pag === 'dinheiro' && Number(v('ftr').replace(',', '.')) > 0 ? { trocoPara: Number(v('ftr').replace(',', '.')) } : {}),
       };
@@ -700,12 +795,49 @@ footer a{color:var(--cor);font-weight:600}
         const j = await r.json().catch(() => ({}));
         if (!r.ok || !j.ok) throw new Error(j.erro || 'Não foi possível enviar o pedido. Tente de novo.');
         sacola = []; salvaSacola(); desenhaSacola(); atualizaCartoes();
+        if (j.id && j.token) { guarda('dg-delivery-ultimo', { id: j.id, t: j.token, numero: j.numero, em: Date.now() }); acompanha(); }
         pronto(j, pag);
       } catch (x) {
         erro(x.message || 'Sem conexão. Tente de novo.');
         b.disabled = false; $('.sp', b).textContent = 'Fazer pedido';
       }
     };
+  }
+
+  /* ---------------- acompanhar o último pedido ---------------- */
+  let andam = null, tAcomp;
+  async function acompanha() {
+    clearTimeout(tAcomp);
+    const u = le('dg-delivery-ultimo', null);
+    const box = $('#acomp');
+    if (!u?.id || !u?.t) { box.hidden = true; return; }
+    try {
+      const r = await fetch(`/api/delivery/acompanhar?id=${encodeURIComponent(u.id)}&t=${encodeURIComponent(u.t)}`, { cache: 'no-store' });
+      if (r.status === 404) { localStorage.removeItem('dg-delivery-ultimo'); box.hidden = true; return; }
+      if (!r.ok) throw new Error();
+      andam = await r.json();
+    } catch { tAcomp = setTimeout(acompanha, 60_000); return; }
+    // pedido terminado some da página 6 horas depois
+    if (andam.fim && Date.now() - (andam.atualizadoEm || u.em) > 6 * 3600_000) { localStorage.removeItem('dg-delivery-ultimo'); box.hidden = true; return; }
+    const pct = andam.passo < 0 ? 100 : ((andam.passo + 1) / andam.passos.length) * 100;
+    box.hidden = false;
+    box.innerHTML = `<button type="button" class="acomp" id="abreAcomp" aria-label="Ver o andamento do pedido">
+      <span class="ic-a">${ico(andam.passo < 0 ? 'x' : andam.fim ? 'ok' : andam.tipoEntrega === 'entrega' && andam.passo === 2 ? 'moto' : 'relogio')}</span>
+      <span class="tx-a"><small>Seu pedido nº ${esc(andam.numero)}</small><b>${esc(andam.situacao)}</b><span class="barra-a${andam.passo < 0 ? ' canc' : ''}"><i style="width:${pct}%"></i></span></span>${ico('dir')}</button>`;
+    if ($('#janAcomp')) abreAcomp(true);
+    if (!andam.fim) tAcomp = setTimeout(acompanha, 30_000);
+  }
+  function abreAcomp(redesenha) {
+    if (!andam) return;
+    const a = andam;
+    const corpo = `<p class="dica" style="font-size:14px;margin:0 0 14px">Pedido nº <b>${esc(a.numero)}</b> · ${brl(a.total)}${a.para ? ' · para ' + esc(a.para) : ''}</p>
+      ${a.passo < 0 ? '<p class="erro" style="font-size:15px">Este pedido foi cancelado. Qualquer dúvida, chame a gente no WhatsApp.</p>' : `<ol class="passos">${a.passos.map((p, i) => `<li class="${i < a.passo ? 'feito' : i === a.passo ? 'agora' : ''}"><i>${i <= a.passo ? ico('ok') : ''}</i><span>${esc(p)}</span></li>`).join('')}</ol>`}
+      <div class="secao">Itens</div>
+      ${a.itens.map((i) => `<div class="info-b" style="padding:8px 0"><span style="min-width:28px;font-weight:600">${esc(i.qtd)}x</span><span>${esc(i.nome)}</span></div>`).join('')}
+      <p class="dica" style="margin-top:14px">A página atualiza sozinha a cada 30 segundos.</p>`;
+    const zap = C?.loja.whatsapp ? `<a class="btn zap" href="https://wa.me/${C.loja.whatsapp}?text=${encodeURIComponent('Oi! Quero falar sobre o meu pedido nº ' + a.numero + '.')}" target="_blank" rel="noopener">${ico('zap')} Falar sobre o pedido</a>` : '';
+    if (redesenha) { $('#janAcomp .corpo').innerHTML = corpo; return; }
+    janela('janAcomp', 'Acompanhar pedido', corpo, zap, { cheia: true, fecharIco: 'baixo' });
   }
 
   function pronto(j, pag) {
@@ -717,10 +849,12 @@ footer a{color:var(--cor);font-weight:600}
       <p>Total de <b>${brl(j.total)}</b>, pago na entrega.</p>
       <p>${zap ? 'Toque no botão abaixo para mandar o pedido no nosso WhatsApp. Assim a gente confirma rapidinho com você.' : 'Em breve a gente entra em contato para confirmar.'}</p>
       ${pag === 'pix' && L.pix ? `<div class="pix">Prefere pagar agora? Nossa chave Pix:<br><b id="chavePix">${esc(L.pix)}</b><br><button type="button" class="btn claro" id="copPix" style="margin-top:10px">Copiar chave Pix</button></div>` : ''}
+      ${j.id ? '<button type="button" class="link" id="verAcomp" style="margin-top:6px">Acompanhar o pedido</button>' : ''}
       </div>`,
       `${zap ? `<a class="btn zap" href="${zap}" target="_blank" rel="noopener" autofocus>${ico('zap')} Enviar no WhatsApp</a>` : `<button class="btn" type="button" id="okFim" autofocus>Fechar</button>`}`);
     $('#copPix', f)?.addEventListener('click', async () => { try { await navigator.clipboard.writeText(L.pix); toast('Chave Pix copiada'); } catch { toast('Copie a chave: ' + L.pix); } });
     $('#okFim', f)?.addEventListener('click', () => fechaJanela());
+    $('#verAcomp', f)?.addEventListener('click', () => { fechaJanela(); abreAcomp(); });
     fala('Pedido número ' + j.numero + ' enviado');
   }
 
@@ -734,6 +868,8 @@ footer a{color:var(--cor);font-weight:600}
   });
   $('#abreSacola').onclick = () => abreSacola();
   $('#abreInfo').onclick = abreInfo;
+  $('#acomp').addEventListener('click', (e) => { if (e.target.closest('#abreAcomp')) abreAcomp(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && le('dg-delivery-ultimo', null)) acompanha(); });
   $('#menuCat').onclick = abreCats;
   $('#btBusca').onclick = () => { const y = $('#barra').getBoundingClientRect().top + scrollY; scrollTo({ top: y }); $('#q').focus({ preventScroll: true }); };
   $('#btPartilha').onclick = async () => {
@@ -745,6 +881,7 @@ footer a{color:var(--cor);font-weight:600}
   let tb; $('#q').addEventListener('input', (e) => { clearTimeout(tb); tb = setTimeout(() => { busca = e.target.value; if (C) desenhaMenu(); }, 150); });
 
   carregar();
+  acompanha();
 })();
 </script>
 </body>

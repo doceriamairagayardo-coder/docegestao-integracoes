@@ -1,6 +1,7 @@
 import { z } from 'zod';
-import { carregarCardapio, clienteDoTelefone, gravarPedido, novoId, proximoNumero } from '../../lib/delivery-db.js';
-import { conferirPedido, docPedido, ErroPedido, textoWhats, type EntradaPedido } from '../../lib/delivery.js';
+import { randomBytes } from 'node:crypto';
+import { acharCliente, carregarCardapio, clienteDoTelefone, gravarPedido, novoId, proximoNumero } from '../../lib/delivery-db.js';
+import { conferirPedido, docPedido, enderecoDaEntrada, ErroPedido, textoWhats, type EnderecoCliente, type EntradaPedido } from '../../lib/delivery.js';
 
 const Entrada = z.object({
   itens: z.array(z.object({ id: z.string().max(100), qtd: z.number().int().min(1).max(99), obs: z.string().max(200).optional() })).min(1).max(60),
@@ -11,6 +12,9 @@ const Entrada = z.object({
   endereco: z.string().max(200).optional(),
   complemento: z.string().max(100).optional(),
   referencia: z.string().max(150).optional(),
+  cep: z.string().max(10).optional(),
+  cidade: z.string().max(80).optional(),
+  usarCadastro: z.boolean().optional(), // entrega no endereço que já está no cadastro do cliente
   pagamento: z.string().max(20),
   trocoPara: z.number().min(0).max(10000).optional(),
   quando: z.enum(['agora', 'agendar']).optional(),
@@ -47,19 +51,25 @@ export async function POST(req: Request): Promise<Response> {
   try { corpo = await req.json(); } catch { return erro('Pedido inválido.'); }
   const r = Entrada.safeParse(corpo);
   if (!r.success) return erro('Confira os dados do pedido.');
-  const e = r.data as EntradaPedido & { site?: string };
+  const e = r.data as EntradaPedido & { site?: string; usarCadastro?: boolean };
   if (e.site) return erro('Pedido inválido.');
   try {
     const cardapio = await carregarCardapio(true);
     const agora = new Date();
     const { hoje, hora } = agoraSP(agora);
+    if (e.tipo === 'entrega' && e.usarCadastro) {
+      const a = (await acharCliente(e.telefone))?.dados.enderecoDelivery as EnderecoCliente | undefined;
+      if (!a?.rua) throw new ErroPedido('Não achamos o endereço do cadastro. Informe o endereço.');
+      Object.assign(e, { endereco: [a.rua, a.numero].filter(Boolean).join(', '), complemento: a.complemento, referencia: a.referencia, cep: a.cep, cidade: a.cidade, bairro: e.bairro || a.bairro });
+    }
     const c = conferirPedido(cardapio, e, hoje);
-    const endereco = e.tipo === 'entrega' ? [e.endereco, e.complemento, c.bairro].filter(Boolean).join(', ') : '';
-    const clienteId = await clienteDoTelefone(e.nome.trim(), e.telefone.replace(/\D/g, ''), endereco, agora.getTime());
+    const end = e.tipo === 'entrega' ? enderecoDaEntrada(e, c.bairro) : null;
+    const cli = await clienteDoTelefone(e.nome.trim(), e.telefone.replace(/\D/g, ''), end, agora.getTime());
     const numero = await proximoNumero();
     const id = novoId();
-    await gravarPedido(id, docPedido(e, c, { numero, clienteId, agora, hoje, horaAgora: hora }));
-    return Response.json({ ok: true, numero, total: c.total, whatsapp: cardapio.loja.whatsapp, texto: textoWhats(numero, e, c) }, { headers: { 'Cache-Control': 'no-store' } });
+    const token = randomBytes(12).toString('base64url');
+    await gravarPedido(id, docPedido(e, c, { numero, clienteId: cli.id, clienteNome: cli.nome, token, agora, hoje, horaAgora: hora }));
+    return Response.json({ ok: true, id, token, numero, total: c.total, whatsapp: cardapio.loja.whatsapp, texto: textoWhats(numero, e, c) }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (x) {
     if (x instanceof ErroPedido) return erro(x.message);
     console.error('pedido delivery', x);

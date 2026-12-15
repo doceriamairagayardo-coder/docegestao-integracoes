@@ -4,7 +4,7 @@ import { fotoDataUrl } from '../../lib/delivery-db.js';
 export async function GET(req: Request): Promise<Response> {
   const u = new URL(req.url);
   try {
-    const url = await fotoDataUrl(u.searchParams.get('id'), u.searchParams.get('logo') === '1');
+    const url = await fotoDataUrl(u.searchParams.get('id'), u.searchParams.get('logo') === '1', u.searchParams.get('capa') === '1');
     const m = /^data:(image\/(?:jpeg|png|webp|gif));base64,(.+)$/.exec(url);
     if (!m) return new Response('Sem foto.', { status: 404, headers: { 'Cache-Control': 'public, max-age=60' } });
     return new Response(Buffer.from(m[2], 'base64'), {
