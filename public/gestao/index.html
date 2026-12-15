@@ -89,7 +89,7 @@ label{display:block;font-weight:600;font-size:13.5px;color:var(--mute);margin-bo
 .g4{grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr))}
 .kpi{display:flex;gap:14px;align-items:flex-start}
 .kpi .ki{width:44px;height:44px;border-radius:12px;background:var(--pink);color:var(--acc2);display:flex;align-items:center;justify-content:center;flex:none}
-.kpi .n{font-size:clamp(22px,2.4vw,28px);font-weight:800;line-height:1.15;letter-spacing:-.02em}
+.kpi>div{min-width:0}.kpi .n{font-size:clamp(22px,2.4vw,28px);font-weight:800;line-height:1.15;letter-spacing:-.02em;white-space:nowrap}
 .kpi .t{color:var(--mute);font-weight:600;font-size:13.5px}
 .kpi.hot{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;border-color:transparent}.kpi.hot .t{color:#ffd9e1}.kpi.hot .ki{background:#ffffff26;color:#fff}
 .scroll{overflow-x:auto}
@@ -102,7 +102,7 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--soft)}
 .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .tag{display:inline-block;padding:3px 10px;border-radius:99px;font-size:12.5px;font-weight:700;background:var(--pink);color:var(--acc2);white-space:nowrap}
 .tag.ok{background:var(--okb);color:var(--ok)}.tag.warn{background:var(--warnb);color:var(--warn)}.tag.no{background:var(--soft);color:var(--mute);border:1px solid var(--line)}
-.kpi .s{font-size:13px;color:var(--mute);margin-top:4px}.kpi.hot .s{color:#ffffffd0}
+.kpi .s{font-size:13px;color:var(--mute);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.kpi.hot .s{color:#ffffffd0}
 .kpi .n.ok{color:var(--ok)}.kpi .n.wa{color:var(--warn)}
 .tag.no2{background:#fee2e2;color:#b91c1c}html.dg-dark .tag.no2{background:#7f1d1d55;color:#fca5a5}
 #md td input[type=checkbox]{width:20px;height:20px;min-height:0;padding:0;accent-color:var(--acc)}
@@ -486,6 +486,10 @@ function route(){
   document.querySelectorAll('#nav a').forEach(a=>{const on=a.getAttribute('href')==='#'+(['receber','contas','permutas'].includes(v)?'fluxo':v==='compras'?'estoque':['notasent','notaspainel'].includes(v)?'notas':['ingredientes','embalagens'].includes(v)?'receitas':v);a.classList.toggle('on',on);if(on)$('#ttl').textContent=a.textContent.trim()});poeTitulo();document.body.classList.remove('nav-open');scrollTo(0,0);
   $('#view').innerHTML=VIEWS[v].shell();poeAjuda(v);VIEWS[v].bind?.();VIEWS[v].fill();
 }
+// valor do indicador sempre em uma linha: diminui a letra só o necessário para caber no cartão
+function fitKpis(){document.querySelectorAll('.kpi .n').forEach(n=>{n.style.fontSize='';const box=n.parentElement;let f=parseFloat(getComputedStyle(n).fontSize)||26;let g=0;while(n.scrollWidth>box.clientWidth+1&&f>14&&g++<20){f-=1;n.style.fontSize=f+'px'}})}
+let fitT=0;const fitLogo=()=>{clearTimeout(fitT);fitT=setTimeout(fitKpis,30)};addEventListener('resize',fitLogo);
+new MutationObserver(fitLogo).observe(document.getElementById('view'),{childList:true,subtree:true});
 function refresh(){if(cur==='semacesso'||!permitido(cur)){route();return}aplicaAcesso();VIEWS[cur]?.fill()}
 addEventListener('hashchange',route);
 {const nb=$('#nvb'),nm=$('#nvm');const fecha=()=>{nm.hidden=true;nb.setAttribute('aria-expanded','false')};
@@ -988,7 +992,7 @@ VIEWS.painel={
     const F=finMes(t.slice(0,7));const abertos=aReceberLista().filter(x=>x.falta>0.004);const aRec=abertos.reduce((s,x)=>s+x.falta,0);
     const k=(ic,tt,n,sub,c='',nc='')=>`<div class="card kpi ${c}"><div style="min-width:0"><div class="t" style="display:flex;gap:6px;align-items:center"><svg class="i" style="width:17px;height:17px"><use href="#i-${ic}"/></svg>${tt}</div><div class="n ${nc}">${esc(n)}</div><div class="s">${esc(sub)}</div></div></div>`;
     $('#kp').innerHTML=
-      k('carteira','Saldo do mês',brl(F.saldo),brl(F.recebido)+' entrada · '+brl(F.saida)+' saída','hot')+
+      k('carteira','Saldo do mês',brl(F.saldo),'saídas '+brl(F.saida),'hot')+
       k('tend','Previsão do mês',brl(F.previsto),F.peds.length+' pedido'+(F.peds.length===1?'':'s')+' · '+F.pend+' pendente'+(F.pend===1?'':'s')+(F.taxas?' · já sem taxas':''))+
       k('dinheiro','Recebido no mês',brl(F.recebido),F.taxas?'taxas das plataformas: '+brl(F.taxas):'entradas do fluxo de caixa','','ok')+
       k('receber','A receber',brl(aRec),abertos.length?abertos.length+' conta'+(abertos.length===1?'':'s')+' em aberto':'nenhum pedido em aberto','','wa');
@@ -1263,6 +1267,8 @@ VIEWS.relatorios={
    A cada versão que vai para a produção, acrescente um item NO TOPO (id = data + letra).
    tipo: 'novo' | 'melhoria' | 'correcao'; admin:true = só aparece para o administrador. */
 const NOVIDADES=[
+  {id:'2026-12-15c',dia:'2026-12-15',titulo:'Indicadores mais fáceis de ler',itens:[
+    ['melhoria','Todos os indicadores seguem o mesmo padrão: o valor principal em letra grande, numa linha só, e o detalhe (quantidade, comparação) em letra menor embaixo.']]},
   {id:'2026-12-15b',dia:'2026-12-15',titulo:'Notas dos fornecedores e painel à vista',itens:[
     ['novo','Notas fiscais tem agora a aba Fornecedores (entrada): leia o XML da nota ou digite a chave e fornecedor, valores, impostos, itens e parcelas se preenchem sozinhos.',true],
     ['novo','A nota pode criar as contas a pagar (uma por parcela) e dar entrada dos itens no estoque.',true],
@@ -1300,6 +1306,8 @@ function novidades(soNovas){const l=soNovas?novNaoVistas():novLista();if(!l.leng
 function novAuto(){novMarca();if(!meuPerfil()||!novNaoVistas().length)return;
   setTimeout(()=>{if(!$('#ov').classList.contains('open'))novidades(true)},1200)}
 /* ---------- NOTAS FISCAIS (controle) ---------- */
+const kpiCard=(t,n,sub,ic,c='')=>`<div class="card kpi ${c}"><span class="ki"><svg class="i"><use href="#i-${ic}"/></svg></span><div><div class="t">${t}</div><div class="n">${esc(n)}</div>${sub?`<div class="s">${esc(sub)}</div>`:''}</div></div>`;
+const qtdTxt=(n,um,v)=>n+' '+(n===1?um:v);
 const NF_ST={pendente:['Falta emitir','warn'],emitida:['Emitida','ok'],dispensada:['Não precisa','no']};
 const nfCfg=()=>({inicio:'',emissor:'',emissorUrl:'',regime:'',...(EMP.fiscal||{})});
 const nf={per:'mes',st:'pendente',org:'',q:''};
@@ -1357,8 +1365,8 @@ VIEWS.notas={
     $('#nfpdf').onclick=()=>{const [de,ate]=periodo(nf.per);pdfNotas(docsFiscais().filter(d=>d.dia>=de&&d.dia<=ate).sort((a,b)=>a.dia.localeCompare(b.dia)),de,ate)}},
   fill(){const all=docsFiscais();const [de,ate]=periodo(nf.per);const per=all.filter(d=>d.dia>=de&&d.dia<=ate);const pend=all.filter(d=>d.st==='pendente');
     const sm=l=>l.reduce((s,d)=>s+d.valor,0);const emi=per.filter(d=>d.st==='emitida');const cob=sm(per.filter(d=>d.st!=='dispensada'));
-    $('#nfk').innerHTML=[['Falta emitir (todas)',pend.length+' · '+brl(sm(pend)),'alerta',pend.length?'hot':''],['Emitidas no período',emi.length+' · '+brl(sm(emi)),'check',''],['Não precisa no período',String(per.filter(d=>d.st==='dispensada').length),'nota',''],['Faturamento com nota',cob?Math.round(sm(emi)/cob*100)+'%':'—','tend','']]
-      .map(([t,n,ic,c])=>`<div class="card kpi ${c}"><span class="ki"><svg class="i"><use href="#i-${ic}"/></svg></span><div><div class="t">${t}</div><div class="n">${esc(n)}</div></div></div>`).join('');
+    $('#nfk').innerHTML=kpiCard('Falta emitir (todas)',brl(sm(pend)),qtdTxt(pend.length,'documento','documentos'),'alerta',pend.length?'hot':'')+kpiCard('Emitidas no período',brl(sm(emi)),qtdTxt(emi.length,'nota','notas'),'check')
+      +kpiCard('Não precisa no período',brl(sm(per.filter(d=>d.st==='dispensada'))),qtdTxt(per.filter(d=>d.st==='dispensada').length,'documento','documentos'),'nota')+kpiCard('Faturamento com nota',cob?Math.round(sm(emi)/cob*100)+'%':'—',cob?'de '+brl(cob):'','tend');
     const q=nf.q.toLowerCase();const l=(nf.st==='pendente'?all:per).filter(d=>(!nf.st||d.st===nf.st)&&(!nf.org||d.origem===nf.org)&&(!q||[d.titulo,d.cli?.nome,d.nf.numero,d.ref.codigo].join(' ').toLowerCase().includes(q))).sort((a,b)=>(b.dia||'').localeCompare(a.dia||''));
     const cfg=nfCfg();
     $('#nfl2').innerHTML=(!cfg.inicio?`<div class="alb" style="cursor:default"><svg class="i"><use href="#i-alerta"/></svg><span>Toque em <b>Configurar</b> para escolher a partir de quando controlar as notas e o emissor que você usa.</span></div>`:'')+
@@ -1501,8 +1509,8 @@ VIEWS.notasent={
   bind(){$('#nenv').onclick=()=>editNotaEnt({});$('#nep').onchange=e=>{ne.per=e.target.value;this.fill()};$('#nes').onchange=e=>{ne.st=e.target.value;this.fill()};$('#neq').oninput=e=>{ne.q=e.target.value;this.fill()};
     $('#nepdf').onclick=()=>{const [de,ate]=periodo(ne.per);pdfNotasEnt(S.notasEntrada.filter(n=>{const d=n.emissao||n.entrada;return d>=de&&d<=ate}).sort((a,b)=>(a.emissao||'').localeCompare(b.emissao||'')),de,ate,gastosSemNota(de,ate))}},
   fill(){const [de,ate]=periodo(ne.per);const per=S.notasEntrada.filter(n=>{const d=n.emissao||n.entrada;return d>=de&&d<=ate});const sm=(l,f)=>l.reduce((s,n)=>s+f(n),0);const conf=S.notasEntrada.filter(n=>n.situacao==='recebida');const sem=gastosSemNota(de,ate);
-    $('#nek').innerHTML=[['Notas no período',per.length+' · '+brl(sm(per,n=>num(n.valor))),'nota',''],['A conferir (todas)',String(conf.length),'alerta',conf.length?'hot':''],['IBS + CBS destacados',brl(sm(per,credNota)),'tend',''],['Gastos sem nota no período',sem.length+' · '+brl(sem.reduce((s,c)=>s+num(c.valor),0)),'contas',sem.length?'hot':'']]
-      .map(([t,v,ic,c])=>`<div class="card kpi ${c}"><span class="ki"><svg class="i"><use href="#i-${ic}"/></svg></span><div><div class="t">${t}</div><div class="n">${esc(v)}</div></div></div>`).join('');
+    $('#nek').innerHTML=kpiCard('Notas no período',brl(sm(per,n=>num(n.valor))),qtdTxt(per.length,'nota','notas'),'nota')+kpiCard('A conferir (todas)',String(conf.length),conf.length?'notas para conferir':'tudo conferido','alerta',conf.length?'hot':'')
+      +kpiCard('IBS + CBS destacados',brl(sm(per,credNota)),'no período','tend')+kpiCard('Gastos sem nota no período',brl(sem.reduce((s,c)=>s+num(c.valor),0)),qtdTxt(sem.length,'conta','contas'),'contas',sem.length?'hot':'');
     const q=ne.q.toLowerCase();const l=(ne.st==='recebida'?S.notasEntrada:per).filter(n=>(!ne.st||n.situacao===ne.st)&&(!q||[nomeFornNota(n),n.numero,n.chave,n.cnpj].join(' ').toLowerCase().includes(q))).sort((a,b)=>(b.emissao||b.entrada||'').localeCompare(a.emissao||a.entrada||''));
     $('#nel').innerHTML=l.length?`<div class="scroll"><table class="stack"><thead><tr><th>Emissão</th><th>Fornecedor</th><th>Nota</th><th class="num">Impostos</th><th class="num">IBS + CBS</th><th class="num">Total</th><th>Pagamento</th><th>Situação</th></tr></thead><tbody>${l.map(n=>{const cs=contaDaNota(n);const pg=!cs.length?'<span class="tag warn">Sem conta</span>':cs.every(c=>c.pago)?'<span class="tag ok">Paga</span>':'<span class="tag">Em aberto</span>';
       return `<tr class="click" data-id="${esc(n.id)}"><td>${esc(fdate(n.emissao||n.entrada))}</td><td><b>${esc(nomeFornNota(n))}</b>${n.regimeForn?'<br><span class="small muted">'+esc(REG_FORN[n.regimeForn])+'</span>':''}</td><td>${esc(NE_MOD[n.modelo]||'Nota')} ${n.numero?'nº '+esc(n.numero):''}</td><td class="num">${brl(impNota(n))}</td><td class="num">${brl(credNota(n))}</td><td class="num"><b>${brl(n.valor)}</b></td><td>${pg}</td><td><span class="tag ${NE_ST[n.situacao]?.[1]||''}">${NE_ST[n.situacao]?.[0]||''}</span></td></tr>`}).join('')}</tbody></table></div>`
@@ -1523,11 +1531,11 @@ VIEWS.notaspainel={
     const vend=docsFiscais().filter(d=>d.dia>=de&&d.dia<=ate);const vComNf=vend.filter(d=>d.st==='emitida'),vPend=vend.filter(d=>d.st==='pendente');
     const notas=S.notasEntrada.filter(n=>{const d=n.emissao||n.entrada;return d>=de&&d<=ate});const sem=gastosSemNota(de,ate);
     const comp=sm(notas,n=>num(n.valor)),semv=sm(sem,c=>num(c.valor));const pct=comp+semv?Math.round(comp/(comp+semv)*100):null;const vt=sm(vend,d=>d.valor),ve=sm(vComNf,d=>d.valor);
-    const k=(t,v,s,ic,c='')=>`<div class="card kpi ${c}"><span class="ki"><svg class="i"><use href="#i-${ic}"/></svg></span><div><div class="t">${t}</div><div class="n">${esc(v)}</div>${s?`<div class="s">${s}</div>`:''}</div></div>`;
-    $('#npk').innerHTML=k('Vendas com nota',vt?Math.round(ve/vt*100)+'%':'—',brl(ve)+' de '+brl(vt)+(vPend.length?' · '+vPend.length+' falta emitir':''),'sai',vPend.length?'hot':'')
-      +k('Compras com nota',pct==null?'—':pct+'%',brl(comp)+' com nota · '+brl(semv)+' sem','entra',sem.length?'hot':'')
-      +k('Impostos nas compras',brl(sm(notas,impNota)),'ICMS, IPI, PIS, Cofins, IBS e CBS destacados','contas')
-      +k('IBS + CBS das compras',brl(sm(notas,credNota)),'Crédito possível na reforma','tend');
+    const k=kpiCard;
+    $('#npk').innerHTML=k('Vendas com nota',vt?Math.round(ve/vt*100)+'%':'—',vt?'de '+brl(vt):'sem vendas','sai',vPend.length?'hot':'')
+      +k('Compras com nota',pct==null?'—':pct+'%',brl(semv)+' sem nota','entra',sem.length?'hot':'')
+      +k('Impostos nas compras',brl(sm(notas,impNota)),'destacados nas notas','contas')
+      +k('IBS + CBS das compras',brl(sm(notas,credNota)),'crédito possível','tend');
     // últimos 6 meses
     const meses=[];{const t=new Date();for(let i=5;i>=0;i--){const d=new Date(t.getFullYear(),t.getMonth()-i,1);meses.push(ymd(d).slice(0,7))}}
     const ms=meses.map(m=>{const de2=m+'-01',ate2=m+'-31';const c=sm(S.notasEntrada.filter(n=>(n.emissao||n.entrada||'').startsWith(m)),n=>num(n.valor));const s=sm(gastosSemNota(de2,ate2),x=>num(x.valor));return {m,c,s}});const mx=Math.max(1,...ms.map(x=>x.c+x.s));
@@ -2227,8 +2235,8 @@ VIEWS.mesas={
     const ab=S.comandas.filter(c=>c.aberta);
     $('#msub').textContent=ms.length?`${ab.length} de ${ms.length} mesas ocupadas`:'Cadastre as mesas do salão para começar.';
     const t=today();const fech=S.vendas.filter(v=>v.dia===t&&v.mesaId);
-    $('#mkp').innerHTML=[['Consumo nas mesas abertas',brl(ab.reduce((s,c)=>s+totalItens(c.itens),0)),'hot','mesas'],['Mesas ocupadas',ab.length+' de '+ms.length,'','clientes'],['Contas fechadas hoje',fech.length+' · '+brl(fech.reduce((s,v)=>s+num(v.total),0)),'','dinheiro']]
-      .map(([tt,n,c,ic])=>`<div class="card kpi ${c}"><span class="ki"><svg class="i"><use href="#i-${ic}"/></svg></span><div><div class="t">${tt}</div><div class="n">${esc(n)}</div></div></div>`).join('');
+    $('#mkp').innerHTML=[['Consumo nas mesas abertas',brl(ab.reduce((s,c)=>s+totalItens(c.itens),0)),'hot','mesas'],['Mesas ocupadas',ab.length+' de '+ms.length,'','clientes'],['Contas fechadas hoje',brl(fech.reduce((s,v)=>s+num(v.total),0)),'','dinheiro',qtdTxt(fech.length,'conta','contas')]]
+      .map(([tt,n,c,ic,sub])=>kpiCard(tt,n,sub,ic,c)).join('');
     $('#mgr').innerHTML=ms.length?ms.map(m=>{const c=comandaDe(m.id);
       return c?`<button class="mesa ${c.contaPedida?'conta':'ocup'}" data-id="${esc(m.id)}"><span class="nm">${esc(m.numero)}</span><span class="small">${c.contaPedida?'Conta pedida':'Ocupada'} · ${minutos(c.abertaEm)}</span><span class="small muted">${num(c.pessoas)||1} pessoa(s)${(c.itens||[]).some(i=>!i.enviado)?' · itens a enviar':''}</span><span class="tt">${brl(totalItens(c.itens))}</span></button>`
         :`<button class="mesa livre" data-id="${esc(m.id)}"><span class="nm">${esc(m.numero)}</span><span class="small">Livre</span><span class="small">${num(m.lugares)?esc(m.lugares)+' lugares':''}</span><span class="tt" style="color:inherit;font-size:15px">Abrir mesa</span></button>`}).join('')
@@ -2697,8 +2705,8 @@ VIEWS.orcamentos={
     const ganhosMes=all.filter(o=>o.status==='aprovado'&&(o.fechadoEm||'').slice(0,7)===mes);const perdMes=all.filter(o=>o.status==='recusado'&&(o.fechadoEm||'').slice(0,7)===mes);
     const conv=ganhosMes.length+perdMes.length?Math.round(ganhosMes.length/(ganhosMes.length+perdMes.length)*100)+'%':'—';
     const atras=crmHoje().length;$('#ocrm').innerHTML=crmCard();crmBind(this);
-    $('#okp').innerHTML=[['Em aberto',brl(ab.reduce((s,o)=>s+totalOrc(o),0))+' · '+ab.length,'hot','orcamentos'],['Aprovados este mês',brl(ganhosMes.reduce((s,o)=>s+totalOrc(o),0))+' · '+ganhosMes.length,'','dinheiro'],['Taxa de aprovação do mês',conv,'','producao'],['Contatos para hoje',atras,'','wa']]
-      .map(([tt,n,c,ic])=>`<div class="card kpi ${c}"><span class="ki"><svg class="i"><use href="#i-${ic}"/></svg></span><div><div class="t">${tt}</div><div class="n">${esc(n)}</div></div></div>`).join('');
+    $('#okp').innerHTML=[['Em aberto',brl(ab.reduce((s,o)=>s+totalOrc(o),0)),'hot','orcamentos',qtdTxt(ab.length,'orçamento','orçamentos')],['Aprovados este mês',brl(ganhosMes.reduce((s,o)=>s+totalOrc(o),0)),'','dinheiro',qtdTxt(ganhosMes.length,'encomenda','encomendas')],['Taxa de aprovação do mês',conv,'','producao',ganhosMes.length+perdMes.length?ganhosMes.length+' de '+(ganhosMes.length+perdMes.length)+' fechados':''],['Contatos para hoje',String(atras),'','wa',atras?'veja a lista abaixo':'nada para hoje']]
+      .map(([tt,n,c,ic,sub])=>kpiCard(tt,n,sub,ic,c)).join('');
     $('#ovw').innerHTML=[['funil','Quadro'],['lista','Lista']].map(([k,n])=>`<button class="chip ${orcF.v===k&&!orcF.arq?'on':''}" data-v="${k}">${n}</button>`).join('')+`<button class="chip ${orcF.arq?'on':''}" data-arq="1">Arquivados <span class="muted small">${nArq}</span></button>`;
     $('#ovw').querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{orcF.v=b.dataset.v;orcF.arq=false;this.fill()});$('#ovw').querySelector('[data-arq]').onclick=()=>{orcF.arq=!orcF.arq;this.fill()};
     const os=all.filter(o=>(orcF.arq?arqOrc(o):!arqOrc(o))&&(!orcF.st||(o.status||'rascunho')===orcF.st)&&(!q||clienteNome(o).toLowerCase().includes(q)||String(o.numero).includes(q)));
