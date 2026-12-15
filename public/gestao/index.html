@@ -65,6 +65,7 @@ main{width:100%;max-width:none;margin:0 auto;padding:24px max(2.5vw,16px) 64px}
  #hb{display:flex}
  .tb .dt{display:none}
 }
+@media(max-width:600px){.tb{gap:8px;padding:10px 12px}.tb .ttl{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tb .sp{margin-left:0}#nvb{width:44px;min-width:44px;padding:0}#nvb .nvt{display:none}.tema button{flex:none;width:32px;padding:0}}
 @media(prefers-reduced-motion:reduce){#side{transition:none}}
 h1{font-size:clamp(26px,3.2vw,34px);line-height:1.08;margin:0 0 4px;font-weight:800;letter-spacing:-.025em}
 h2{font-size:17px;margin:0 0 12px;font-weight:700;letter-spacing:-.01em}
@@ -290,7 +291,21 @@ input.ck{width:20px;height:20px;min-height:0;padding:0;accent-color:var(--ok);cu
 .chk input[type=checkbox]{width:20px;height:20px;min-height:0;accent-color:var(--acc)}
 @media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mute);font-size:12.5px;font-weight:700}.stack td:empty{display:none}}
 @media(prefers-reduced-motion:reduce){.prod{transition:none}.prod:hover{transform:none}}
-.elist{display:flex;flex-direction:column;gap:10px}.ent{padding:12px 14px}.ent .eh{display:flex;gap:12px;align-items:flex-start}.ent .enum{font-weight:800;font-size:18px;min-width:46px;line-height:1.2}.ent .ead{margin:2px 0 0;font-size:14px}.ent .etg{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.ent details{margin:0 0 8px}.ent summary{cursor:pointer;font-size:13px;color:var(--mut,#6b7280)}.ent .eac{display:flex;gap:8px;flex-wrap:wrap;align-items:center}#etq{margin-bottom:12px}
+.etop{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}.etop select{width:auto;flex:1 1 200px;max-width:320px}
+.eseg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;border-radius:14px;background:var(--panel);border:1px solid var(--line);margin-bottom:12px}
+.eseg button{border:0;background:none;color:var(--ink);font:inherit;font-weight:700;font-size:14px;border-radius:10px;min-height:44px;padding:6px 8px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;line-height:1.15;text-align:center}
+.eseg button b{font-size:12px;min-width:20px;height:20px;padding:0 6px;border-radius:99px;background:var(--line);display:inline-flex;align-items:center;justify-content:center}.eseg button b:empty{display:none}
+.eseg button.on{background:var(--ink);color:var(--bg)}.eseg button.on b{background:var(--acc);color:#fff}
+#etq{margin-bottom:12px}
+.eres{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center;padding:12px 16px;margin-bottom:12px;font-size:15px}
+.elist{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:12px;align-items:start}
+.ent{padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.ent .eh{display:flex;gap:10px;align-items:center}.ent .enum{font-weight:800;font-size:20px;flex:none}.ent .enm{flex:1;min-width:0;font-weight:700;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ent .eh .tag{flex:none;white-space:nowrap}
+.ent .ead{display:flex;gap:8px;align-items:flex-start;font-size:14px;line-height:1.35}.ent .ead .i{width:16px;height:16px;flex:none;margin-top:2px;color:var(--mute)}
+.ent .etg{display:flex;gap:6px;flex-wrap:wrap}
+.ent details summary{cursor:pointer;font-size:13px;color:var(--mute)}.ent details ul{margin:6px 0 0}
+.ent .eac{display:flex;gap:8px;align-items:center;padding-top:10px;border-top:1px solid var(--line)}.ent .eac .btn{min-height:42px}.ent .eac .prim{flex:1}
+@media(max-width:600px){.eseg button{flex-direction:column;gap:2px;font-size:13px}.etop{flex-wrap:nowrap}.etop select{flex:1 1 0;min-width:0;max-width:none}.etop .btn{padding:8px 12px;font-size:14px}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -318,6 +333,7 @@ input.ck{width:20px;height:20px;min-height:0;padding:0;accent-color:var(--ok);cu
  <symbol id="i-alerta" viewBox="0 0 24 24"><path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h.01"/></symbol>
  <symbol id="i-agenda" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2.8h6V4M8.5 12.5l2.2 2.2 4.8-4.8"/></symbol>
  <symbol id="i-integ" viewBox="0 0 24 24"><path d="M9 7V3M15 7V3M7 7h10v4a5 5 0 0 1-10 0z"/><path d="M12 16v5"/></symbol>
+ <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></symbol>
  <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></symbol>
  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4M8 14h.01M12 14h.01M16 14h.01M8 17h.01M12 17h.01"/></symbol>
  <symbol id="i-carteira" viewBox="0 0 24 24"><path d="M4 7h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a1 1 0 0 1-1-1z"/><path d="M4 7V6a2 2 0 0 1 2-2h10v3M16 13.5h.01"/></symbol>
@@ -377,7 +393,7 @@ input.ck{width:20px;height:20px;min-height:0;padding:0;accent-color:var(--ok);cu
   <header class="tb">
    <button id="hb" aria-label="Abrir menu"><svg class="i"><use href="#i-menu"/></svg></button>
    <span class="ttl" id="ttl">Painel</span><span class="dt" id="dt"></span>
-   <div class="nvw sp"><button class="btn s" id="nvb" aria-haspopup="true" aria-expanded="false"><svg class="i"><use href="#i-plus"/></svg>Nova venda</button>
+   <div class="nvw sp"><button class="btn s" id="nvb" aria-haspopup="true" aria-expanded="false"><svg class="i"><use href="#i-plus"/></svg><span class="nvt">Nova venda</span></button>
     <div class="nvm" id="nvm" hidden><button data-nv="caixa"><svg class="i"><use href="#i-caixa"/></svg><span><b>Balcão</b><small>Venda rápida no caixa</small></span></button><button data-nv="mesa"><svg class="i"><use href="#i-mesas"/></svg><span><b>Mesa</b><small>Abrir ou lançar numa mesa</small></span></button><button data-nv="encomenda"><svg class="i"><use href="#i-orcamentos"/></svg><span><b>Encomenda</b><small>Pedido já aprovado, com data de entrega</small></span></button></div></div>
     <button type="button" class="novb" id="novb" title="Novidades" aria-label="Novidades"><svg class="i"><use href="#i-sino"/></svg></button>
     <div class="tema" role="group" aria-label="Tema">
@@ -1030,10 +1046,10 @@ function integModal(c){const novo=!c.id;const pl=c.plataforma||'ifood';const r=c
   })}
 
 VIEWS.entregas={
-  shell:()=>{const fixo=ehEntregador();const a=meuAcesso();const eu=fixo?byId('fornecedores',a.entregadorId)?.nome:'';return `<div class="bar"><div class="grow"><h1>${fixo?'Minhas entregas':'Entregas'}</h1><p class="sub" style="margin:0">${fixo?(eu?'Olá, '+esc(eu.split(' ')[0])+'! Pegue as entregas que vai levar.':''):'Encomendas com entrega e quem está levando cada uma.'}</p></div>${fixo?'':`<select id="etsel" style="width:auto" aria-label="Entregador"><option value="">Todos os entregadores</option>${entregadores().map(f=>`<option value="${esc(f.id)}" ${etg.sel===f.id?'selected':''}>${esc(f.nome)}</option>`).join('')}</select>${meuPerfil()==='admin'?'<button class="btn g" id="etbz">Taxas por bairro</button>':''}`}</div>
-   <div class="chips" id="etch" style="margin-bottom:14px">${[['livres','Para pegar'],['minhas',fixo?'Comigo':'Com entregador'],['hoje','Entregues hoje']].map(([k,n])=>`<button class="chip ${etg.aba===k?'on':''}" data-k="${k}">${n} <b data-c="${k}"></b></button>`).join('')}</div><input id="etq" type="search" enterkeyhint="search" placeholder="Buscar nº, cliente, telefone, bairro, produto…" value="${esc(etg.q)}" aria-label="Buscar entrega"><div id="etl"></div>`},
+  shell:()=>{const fixo=ehEntregador();const a=meuAcesso();const eu=fixo?byId('fornecedores',a.entregadorId)?.nome:'';return `<div class="bar"><div class="grow"><h1>${fixo?'Minhas entregas':'Entregas'}</h1><p class="sub" style="margin:0">${fixo?(eu?'Olá, '+esc(eu.split(' ')[0])+'! Pegue as entregas que vai levar.':''):'Pedidos com entrega e quem está levando cada um.'}</p></div></div>${fixo?'':`<div class="etop"><select id="etsel" aria-label="Entregador"><option value="">Todos os entregadores</option>${entregadores().map(f=>`<option value="${esc(f.id)}" ${etg.sel===f.id?'selected':''}>${esc(f.nome)}</option>`).join('')}</select>${meuPerfil()==='admin'?'<button class="btn g" id="etbz">Taxas por bairro</button>':''}</div>`}
+   <div class="eseg" id="etch" role="tablist">${[['livres','Para pegar'],['minhas',fixo?'Comigo':'Com entregador'],['hoje','Entregues hoje']].map(([k,n])=>`<button type="button" role="tab" class="${etg.aba===k?'on':''}" aria-selected="${etg.aba===k}" data-k="${k}"><span>${n}</span><b data-c="${k}"></b></button>`).join('')}</div><input id="etq" type="search" enterkeyhint="search" placeholder="Buscar nº, cliente, bairro, produto…" value="${esc(etg.q)}" aria-label="Buscar entrega por número, cliente, telefone, bairro, endereço ou produto"><div id="etl"></div>`},
   bind(){const s=$('#etsel');if(s)s.onchange=e=>{etg.sel=e.target.value;this.fill()};const bz=$('#etbz');if(bz)bz.onclick=bairrosModal;let tq;$('#etq').oninput=e=>{clearTimeout(tq);tq=setTimeout(()=>{etg.q=e.target.value;this.fill()},200)};
-    $('#etch').querySelectorAll('button').forEach(b=>b.onclick=()=>{etg.aba=b.dataset.k;$('#etch').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));this.fill()})},
+    $('#etch').querySelectorAll('button').forEach(b=>b.onclick=()=>{etg.aba=b.dataset.k;$('#etch').querySelectorAll('button').forEach(x=>{x.classList.toggle('on',x===b);x.setAttribute('aria-selected',String(x===b))});this.fill()})},
   fill(){const a=meuAcesso();const fixo=ehEntregador();const eid=fixo?a.entregadorId:etg.sel;
     if(fixo&&!eid){$('#etl').innerHTML=vazio('forn','Seu cadastro de entregador ainda não foi ligado','Peça ao administrador para ligar seu acesso ao seu cadastro de entregador.');return}
     const t=today();const ents=S.pedidos.filter(p=>p.tipoEntrega==='entrega');
@@ -1043,15 +1059,17 @@ VIEWS.entregas={
     Object.entries(grp).forEach(([k,l])=>{const c=$('#etch [data-c="'+k+'"]');if(c)c.textContent=l.length?String(l.length):''});
     const l=grp[etg.aba].filter(acha).sort((x,y)=>((x.entrega||'9')+(x.hora||'')).localeCompare((y.entrega||'9')+(y.hora||'')));
     const totHoje=grp.hoje.reduce((s,p)=>s+taxaEnt(p),0);
-    $('#etl').innerHTML=(etg.aba==='hoje'&&l.length?`<div class="card" style="margin-bottom:14px;display:flex;justify-content:space-between;align-items:center"><span><b>${l.length} entrega${l.length===1?'':'s'} hoje</b></span><span>Valor das entregas: <b>${brl(totHoje)}</b></span></div>`:'')+(l.length?`<div class="elist">${l.map(p=>{const c=byId('clientes',p.clienteId);const end=p.enderecoEntrega||c?.endereco||'';const cobrar=Math.max(0,num(p.valor)-num(p.pago));const e=etapaDe(p);const meu=fixo&&p.entregadorId===eid;
+    $('#etl').innerHTML=(etg.aba==='hoje'&&l.length?`<div class="card eres"><span><b>${qtdTxt(l.length,'entrega','entregas')}</b> hoje</span><span>Valor das entregas <b>${brl(totHoje)}</b></span></div>`:'')+(l.length?`<div class="elist">${l.map(p=>{const c=byId('clientes',p.clienteId);const end=p.enderecoEntrega||c?.endereco||'';const cobrar=Math.max(0,num(p.valor)-num(p.pago));const e=etapaDe(p);const meu=fixo&&p.entregadorId===eid;
       const its=p.itens||[];
-      return `<div class="card ent" data-id="${esc(p.id)}"><div class="eh"><span class="enum">#${esc(numPed(p))}</span><div class="grow"><b style="font-size:16px">${esc(clienteNome(p))}</b>${!fixo&&p.entregadorId?'<span class="small muted"> · '+esc(entregadorNome(p)||'')+'</span>':''}
-       <p class="ead">${p.bairro?'<b>'+esc(p.bairro)+'</b> · ':''}${end?esc(end.replace(/\n/g,', ')):'<span class="muted">Sem endereço</span>'}</p></div><span class="tag ${p.entrega<t&&e!=='entregue'?'warn':p.entrega===t?'ok':''}" style="white-space:nowrap">${p.entrega===t?'Hoje':esc(fdate(p.entrega||''))}${p.hora?' '+esc(p.hora):''}</span></div>
-       <div class="etg">${cobrar>0.004&&!['ifood','keeta'].includes(origemDe(p))?`<span class="tag warn">Cobrar ${brl(cobrar)}</span>`:'<span class="tag ok">Já pago</span>'}<span class="tag no">Entrega ${brl(taxaEnt(p))}</span>${etg.aba==='livres'?'':`<span class="tag no">${esc(ETAPAS.find(x=>x[0]===e)?.[1]||'')}</span>`}${integTag(p)}</div>
+      const endL=end.replace(/\n/g,', ');const temB=p.bairro&&!endL.toLowerCase().includes(String(p.bairro).toLowerCase());const tel=foneDoc(p)||c?.telefone;
+      const prim=etg.aba==='livres'&&(fixo||eid)?`<button class="btn prim" data-pg>${fixo?'Pegar entrega':'Passar para '+esc((byId('fornecedores',eid)?.nome||'').split(' ')[0])}</button>`:etg.aba==='minhas'&&(meu||!fixo)?'<button class="btn g" data-sl>Soltar</button>'+(integ(p)?'':'<button class="btn prim" data-ok>Entregue</button>'):'';
+      return `<div class="card ent" data-id="${esc(p.id)}">
+       <div class="eh"><span class="enum">#${esc(numPed(p))}</span><span class="enm" title="${esc(clienteNome(p))}">${esc(clienteNome(p))}</span><span class="tag ${p.entrega<t&&e!=='entregue'?'warn':p.entrega===t?'ok':''}">${p.entrega===t?'Hoje':esc(fdate(p.entrega||''))}${p.hora?' '+esc(p.hora):''}</span></div>
+       <div class="ead"><svg class="i"><use href="#i-pin"/></svg><span>${end?esc(endL):'<span class="muted">Sem endereço</span>'}${temB?' · <b>'+esc(p.bairro)+'</b>':''}</span></div>
+       <div class="etg">${cobrar>0.004&&!['ifood','keeta'].includes(origemDe(p))?`<span class="tag warn">Cobrar ${brl(cobrar)}</span>`:'<span class="tag ok">Já pago</span>'}<span class="tag no">Entrega ${brl(taxaEnt(p))}</span>${!fixo&&p.entregadorId?`<span class="tag no">${esc(entregadorNome(p)||'')}</span>`:''}${etg.aba==='minhas'?`<span class="tag no">${esc(ETAPAS.find(x=>x[0]===e)?.[1]||'')}</span>`:''}${integTag(p)}</div>
        ${its.length?`<details><summary>${qtdTxt(its.length,'produto','produtos')}: ${esc(its.slice(0,2).map(i=>i.nome).join(', '))}${its.length>2?'…':''}</summary><ul class="list small">${its.map(i=>`<li><span>${fmtQ(i.qtd)}× ${esc(i.nome)}</span></li>`).join('')}</ul></details>`:''}
-       <div class="eac">${end?`<a class="btn g s" target="_blank" rel="noopener noreferrer" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent((end+(p.bairro?', '+p.bairro:'')).replace(/\n/g,', '))}">Abrir no mapa</a>`:''}${c?.telefone?waIco(c.telefone,ola(c.nome)+'Sou o entregador da '+(EMP.nome||'doceria')+'. Estou a caminho com o seu pedido!'):''}
-        ${etg.aba==='livres'&&(fixo||eid)?`<button class="btn s" data-pg>${fixo?'Pegar esta entrega':'Passar para '+esc(byId('fornecedores',eid)?.nome||'')}</button>`:''}
-        ${etg.aba==='minhas'&&(meu||!fixo)?'<button class="btn g s" data-sl>Soltar</button>'+(integ(p)?'':'<button class="btn s" data-ok>Entregue</button>'):''}</div></div>`}).join('')}</div>`
+       ${end||tel||prim?`<div class="eac">${end?`<a class="btn g" target="_blank" rel="noopener noreferrer" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(endL+(temB?', '+p.bairro:''))}"><svg class="i"><use href="#i-pin"/></svg>Mapa</a>`:''}${tel?waIco(tel,ola(nomeOla(p))+'Sou o entregador da '+(EMP.nome||'doceria')+'. Estou a caminho com o seu pedido!'):''}${prim}</div>`:''}
+      </div>`}).join('')}</div>`
       :q&&grp[etg.aba].length?vazio('check','Nada encontrado','Nenhuma entrega com "'+esc(etg.q.trim())+'" nesta aba.'):vazio(etg.aba==='hoje'?'cal':'check',etg.aba==='livres'?'Nenhuma entrega pronta para sair':etg.aba==='minhas'?'Nenhuma entrega em andamento':'Nenhuma entrega hoje ainda',etg.aba==='livres'?'Os pedidos com entrega aparecem aqui quando a Produção marca como Pronto.':''))+(etg.aba==='livres'&&emProd?`<p class="small muted" style="margin:10px 0 0">${qtdTxt(emProd,'pedido com entrega ainda está','pedidos com entrega ainda estão')} na produção.</p>`:'');
     if(etg.aba==='livres'&&!fixo&&!eid&&l.length)$('#etl').insertAdjacentHTML('afterbegin','<p class="small muted" style="margin:0 0 10px">Escolha um entregador no alto para passar entregas para ele.</p>');
     const pid=b=>b.closest('[data-id]').dataset.id;
@@ -1367,6 +1385,9 @@ VIEWS.relatorios={
    A cada versão que vai para a produção, acrescente um item NO TOPO (id = data + letra).
    tipo: 'novo' | 'melhoria' | 'correcao'; admin:true = só aparece para o administrador. */
 const NOVIDADES=[
+  {id:'2026-12-15m',dia:'2026-12-15',titulo:'Entregas redesenhada',itens:[
+    ['melhoria','Tela de Entregas refeita para celular e computador: abas grandes (Para pegar, Com entregador, Entregues hoje), cartões com número, cliente e horário numa linha, endereço com ícone, e botões Mapa, WhatsApp e Pegar/Entregue no rodapé do cartão.'],
+    ['melhoria','No celular, o topo ficou mais enxuto: o botão Nova venda mostra só o +.']]},
   {id:'2026-12-15l',dia:'2026-12-15',titulo:'Contatos da empresa e lista de encomendas',itens:[
     ['novo','Cliente Pessoa Jurídica pode ter vários contatos (nome, cargo, telefone, e-mail). Na encomenda, no orçamento, no pedido e no Balcão você escolhe o contato ou cadastra um novo ali mesmo, no botão +.'],
     ['melhoria','O botão + de item avulso fica ao lado da busca de produtos, no mesmo padrão do + de cliente.'],
