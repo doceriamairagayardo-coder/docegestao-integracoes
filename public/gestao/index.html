@@ -107,7 +107,7 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--soft)}
 .tag.no2{background:#fee2e2;color:#b91c1c}html.dg-dark .tag.no2{background:#7f1d1d55;color:#fca5a5}
 #md td input[type=checkbox]{width:20px;height:20px;min-height:0;padding:0;accent-color:var(--acc)}
 .rgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:16px;margin-top:16px;align-items:start}.rgrid>.wide{grid-column:1/-1}
-.rcd .ch{margin-bottom:12px}.rk{margin:0;padding:0;list-style:none}.rk li{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--line)}.rk li:last-child{border-bottom:0}
+.rcd .ch{margin-bottom:12px;flex-wrap:wrap;row-gap:2px}.rcd .ch h2{white-space:nowrap}.rcd table th,.rcd table td{white-space:nowrap}.rk{margin:0;padding:0;list-style:none}.rk li{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--line)}.rk li:last-child{border-bottom:0}
 .rkn{width:20px;color:var(--mute);font-weight:700;flex:none;padding-top:1px}.rkb{flex:1;min-width:0}.rkt{display:flex;justify-content:space-between;gap:10px}
 .rkbar{display:block;height:7px;background:var(--soft);border-radius:9px;margin-top:7px;overflow:hidden}.rkbar i{display:block;height:100%;border-radius:9px}
 .rkv li b{white-space:nowrap}.mgb{display:inline-flex;gap:8px;align-items:center}
@@ -1308,6 +1308,14 @@ async function pdfRel(){if(!pdfOk())return;const [de,ate]=periodo(rel.per);const
   P.h2('Resumo');P.tabela([{t:'Indicador',w:.45},{t:'Valor',w:.55}],R.kpis.map(k=>[k.t,k.n+(k.s?' · '+k.s:'')]));P.y+=2;
   R.cards.forEach(c=>{if(!c.pdf||!c.pdf[1].length)return;P.h2(c.t+(c.nota?' ('+c.nota+')':''));P.tabela(...c.pdf);P.y+=2});
   await P.fim('relatorio-'+rel.aba+'-'+de.replace('0000','inicio')+'.pdf')}
+/* Relatórios: quadro principal sozinho na linha; os menores dividem a linha em partes iguais,
+   com o número de colunas que cabe sem cortar nem quebrar o conteúdo (e sem sobrar um sozinho na última linha). */
+function relLayout(){const g=document.getElementById('rlc');if(!g)return;const cs=[...g.children].filter(c=>!c.classList.contains('wide'));g.querySelectorAll('.wide').forEach(x=>x.style.gridColumn='');const n=cs.length;if(!n)return;
+  const bal=c=>Math.ceil(n/Math.ceil(n/c));let c=bal(Math.max(1,Math.min(n,Math.floor((g.clientWidth+16)/(400+16)))));
+  const cabe=()=>cs.every(x=>x.scrollWidth<=x.clientWidth+1&&[...x.querySelectorAll('.scroll,.rk li,.ch')].every(s=>s.scrollWidth<=s.clientWidth+1)&&[...x.querySelectorAll('.ch h2')].every(h=>{const sp=h.parentElement.querySelector('.small');return !sp||sp.getBoundingClientRect().height<=parseFloat(getComputedStyle(sp).lineHeight||'18')*1.6}));
+  for(;;){g.style.gridTemplateColumns=`repeat(${c},minmax(0,1fr))`;cs.forEach(x=>x.style.gridColumn='');if(c===1||cabe())break;c=bal(c-1)}
+  const r=n%c;if(r)cs[n-1].style.gridColumn='span '+(c-r+1)}
+addEventListener('resize',()=>{clearTimeout(relLayout.t);relLayout.t=setTimeout(relLayout,120)});
 VIEWS.relatorios={
   shell:()=>`<div class="bar"><div class="grow"><h1>Relatórios</h1><p class="sub" style="margin:0">Os números do seu negócio, por período.</p></div><select id="rlper" aria-label="Período">${PERIODOS.map(([k,n])=>`<option value="${k}" ${rel.per===k?'selected':''}>${n}</option>`).join('')}</select><button class="btn g pdfb" id="rlpdf"><svg class="i"><use href="#i-pdf"/></svg>Exportar PDF</button></div>
    <nav class="ftabs" id="rltabs" aria-label="Relatórios">${REL_ABAS.map(([k,n,ic])=>`<a href="#relatorios" data-a="${k}" class="${rel.aba===k?'on':''}"><svg class="i"><use href="#i-${ic}"/></svg>${n}</a>`).join('')}</nav>
@@ -1318,7 +1326,8 @@ VIEWS.relatorios={
     const sims=S.pedidos.filter(p=>p.externo?.simulado&&diaPed(p)>=de&&diaPed(p)<=ate);
     $('#rlsimw').innerHTML=sims.length?`<label class="alb" style="margin-bottom:14px;cursor:pointer"><input type="checkbox" id="rlsim" ${rel.sim?'checked':''} style="width:auto;min-height:0"><span>Contar os <b style="color:inherit">${sims.length} pedido${sims.length===1?'':'s'} simulado${sims.length===1?'':'s'}</b> do iFood e da Keeta (${brl(sims.reduce((s,p)=>s+num(p.valor),0))}) neste período. São pedidos de teste: desmarque para ver só os reais.</span></label>`:'';
     const sk=$('#rlsim');if(sk)sk.onchange=e=>{rel.sim=e.target.checked;this.fill()};
-    $('#rlk').innerHTML=R.kpis.map(relKpi).join('');$('#rlc').innerHTML=R.cards.map(relCard).join('');
+    const rc=R.cards.slice(1);const cards=R.cards.length?[{...R.cards[0],wide:1},...rc.filter(c=>!c.wide),...rc.filter(c=>c.wide)]:[];
+    $('#rlk').innerHTML=R.kpis.map(relKpi).join('');$('#rlc').innerHTML=cards.map(relCard).join('');relLayout();
     const cs=$('#rlcat');if(cs)cs.onchange=e=>{rel.cat=e.target.value;this.fill()};const ce=$('#rlent');if(ce)ce.onchange=e=>{rel.etg=e.target.value;this.fill()};
     $('#rlc').querySelectorAll('#rlmc button').forEach(b=>b.onclick=()=>{rel.conta=b.dataset.t;this.fill()});}
 };
@@ -1327,6 +1336,8 @@ VIEWS.relatorios={
    A cada versão que vai para a produção, acrescente um item NO TOPO (id = data + letra).
    tipo: 'novo' | 'melhoria' | 'correcao'; admin:true = só aparece para o administrador. */
 const NOVIDADES=[
+  {id:'2026-12-15h',dia:'2026-12-15',titulo:'Relatórios mais organizados',itens:[
+    ['melhoria','Em cada aba dos Relatórios: 4 indicadores no alto, o quadro principal sozinho na linha e os quadros menores lado a lado, na quantidade que cabe sem cortar nem quebrar o texto.']]},
   {id:'2026-12-15g',dia:'2026-12-15',titulo:'Tela inteira aproveitada',itens:[
     ['melhoria','Em telas grandes ou com o zoom menor, o conteúdo ocupa toda a largura, sem sobrar espaço vazio dos lados.']]},
   {id:'2026-12-15f',dia:'2026-12-15',titulo:'Entregas em lista, com busca',itens:[
