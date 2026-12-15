@@ -478,7 +478,7 @@ function poeAjuda(v){const a=AJUDA[v];const h1=$('#view h1');if(!a||!h1||$('#vie
   b.onclick=()=>openModal(`<h2>Como usar: ${esc(a[0])}</h2><ul class="help">${a[1].map(x=>`<li>${esc(x)}</li>`).join('')}</ul><div class="acts"><button class="btn" id="hok">Entendi</button></div>`,()=>$('#hok').onclick=closeModal)}
 function route(){
   const h=(location.hash||'#painel').slice(1);let v=VIEWS[h]?h:'painel';if(!ME.pronto)v='semacesso';else if(!permitido(v)||(v==='semacesso'&&meuPerfil()))v=primeiraTela();cur=v;aplicaAcesso();
-  document.querySelectorAll('#nav a').forEach(a=>{const on=a.getAttribute('href')==='#'+(['receber','contas','permutas'].includes(v)?'fluxo':v==='compras'?'estoque':['ingredientes','embalagens'].includes(v)?'receitas':v);a.classList.toggle('on',on);if(on)$('#ttl').textContent=a.textContent.trim()});document.body.classList.remove('nav-open');scrollTo(0,0);
+  document.querySelectorAll('#nav a').forEach(a=>{const on=a.getAttribute('href')==='#'+(['receber','contas','permutas'].includes(v)?'fluxo':v==='compras'?'estoque':['ingredientes','embalagens'].includes(v)?'receitas':v);a.classList.toggle('on',on);if(on)$('#ttl').textContent=a.textContent.trim()});poeTitulo();document.body.classList.remove('nav-open');scrollTo(0,0);
   $('#view').innerHTML=VIEWS[v].shell();poeAjuda(v);VIEWS[v].bind?.();VIEWS[v].fill();
 }
 function refresh(){if(cur==='semacesso'||!permitido(cur)){route();return}aplicaAcesso();VIEWS[cur]?.fill()}
@@ -1630,11 +1630,17 @@ setTema(TEMA);
 /* ================= EMPRESA, TEMA E PDF ================= */
 let EMP={};let empVer=0;let dl=null;
 const CORES=[['Framboesa','#e11d48'],['Morango','#f43f5e'],['Chocolate','#7b4a2e'],['Caramelo','#b45309'],['Lavanda','#7c3aed'],['Menta','#0f766e'],['Céu','#2563eb'],['Grafite','#374151']];
+// título da aba "Tela · Razão social" e o logo da empresa como ícone da aba
+function poeTitulo(e=EMP){const tela=$('#ttl')?.textContent.trim()||'Gestão';const emp=(e.razao||e.nome||'').trim();
+  document.title=(document.getElementById('dg-teste')?'[TESTE] ':'')+tela+(emp?' · '+emp:' · DoceGestão');
+  let ic=document.querySelector('link[rel="icon"]');if(!ic){ic=document.createElement('link');ic.rel='icon';document.head.appendChild(ic)}
+  const lg=e.logo&&/^data:image\/(png|jpeg|webp|svg\+xml)/.test(e.logo)?e.logo:'data:image/svg+xml,'+encodeURIComponent(new XMLSerializer().serializeToString($('#lgsvg')).replace('style="fill:var(--acc)"','fill="'+(/^#[0-9a-f]{6}$/i.test(e.cor||'')?e.cor:'#e11d48')+'"'));
+  if(ic.getAttribute('href')!==lg)ic.setAttribute('href',lg)}
 function aplicaTema(e=EMP){
   document.documentElement.style.setProperty('--acc',/^#[0-9a-f]{6}$/i.test(e.cor||'')?e.cor:'#e11d48');
   document.body.classList.toggle('sclaro',(e.menu||'claro')==='claro');
   $('#lgnm').textContent=e.nome||'DoceGestão';
-  const li=$('#lgimg');if(e.logo&&/^data:image\/(png|jpeg|webp);base64,/.test(e.logo)){li.innerHTML='';const im=new Image();im.src=e.logo;im.alt='';li.append(im);li.hidden=false;$('#lgsvg').style.display='none'}else{li.hidden=true;$('#lgsvg').style.display=''}
+  poeTitulo(e);const li=$('#lgimg');if(e.logo&&/^data:image\/(png|jpeg|webp);base64,/.test(e.logo)){li.innerHTML='';const im=new Image();im.src=e.logo;im.alt='';li.append(im);li.hidden=false;$('#lgsvg').style.display='none'}else{li.hidden=true;$('#lgsvg').style.display=''}
 }
 VIEWS.empresa={
   shell:()=>`<h1>Minha empresa</h1><p class="sub">Esses dados e o logo aparecem no menu, nos orçamentos, recibos, catálogos e relatórios em PDF.</p>
