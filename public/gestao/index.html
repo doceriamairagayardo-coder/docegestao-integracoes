@@ -467,7 +467,7 @@ const AJUDA={
  clientes:['Clientes',['Cadastre pessoa física (CPF) ou jurídica (CNPJ).','O WhatsApp abre a conversa com o cliente.','Em "Pode deixar compras marcadas" você libera compras para pagar depois, com limite e prazo.','Permutas com o cliente aparecem no cadastro dele.']],
  fornecedores:['Fornecedores',['Cadastre quem vende ingredientes, embalagens e serviços.','Use a categoria Entregador para quem faz as entregas: ele aparece nas encomendas.','As contas a pagar do fornecedor e as permutas aparecem no cadastro dele.']],
  produtos:['Produtos',['Cadastre preço, custo, foto e estoque de cada produto.','Estoque vazio = sob encomenda (não controla quantidade).','Ligue uma receita para calcular o custo e dar baixa nos ingredientes.','O sistema sugere o preço a partir da margem de Minha empresa.']],
- catalogos:['Catálogos',['Monte cardápios com os produtos e preços especiais.','Ligue "Usar este catálogo em" para escolher onde ele aparece: Caixa, Mesa ou Encomendas. Sem nenhum ligado, aparecem todos os produtos.','Gere PDF ou copie o texto para mandar no WhatsApp.']],
+ catalogos:['Catálogos',['Monte cardápios com os produtos e preços especiais.','Ligue "Usar este catálogo em" para escolher onde ele aparece: Balcão, Mesa, Encomendas ou Delivery. Sem nenhum ligado, aparecem todos os produtos.','Gere PDF ou copie o texto para mandar no WhatsApp.']],
  empresa:['Minha empresa',['Dados, logo e cores aparecem nos PDFs e cupons.','A capa aparece no topo do cardápio do Delivery.','Configure margem de lucro, taxas do iFood e da Keeta, cidade (para preços de mercado) e a impressora.']],
  acessos:['Usuários e acessos',['Use "Ver como outro perfil" para navegar como Produção, Atendente ou Entregador e conferir o que cada um enxerga. A faixa azul no alto leva de volta.','Mande o endereço do DoceGestão para a pessoa. Ela toca em Criar conta, usa o e-mail dela e depois toca em Pedir acesso.','Aqui você escolhe o perfil: Administrador, Produção, Atendente ou Entregador, e toca em Liberar.','Em Permissões dos perfis você marca quais telas cada perfil pode usar.','Para o entregador, ligue o acesso ao cadastro dele (Fornecedores, categoria Entregador). Ele vê só as entregas dele.','Bloquear tira o acesso sem apagar; o dono é sempre Administrador.']],
  guia:['Guia de vendas',['Escolha o cliente (ou digite o nome de quem não é cadastrado) e o catálogo.','Toque nos produtos que a pessoa gostou: eles entram nas sugestões e no resumo do pedido.','Escolha a etapa da conversa no alto das mensagens. Ajuste o texto se quiser e toque em Copiar ou Enviar no WhatsApp.','Preencha "Encomendas até" para as mensagens falarem do prazo do catálogo.','Criar orçamento com esses itens abre o orçamento já com o cliente e os produtos.']],
@@ -622,7 +622,7 @@ const clienteNome=o=>o.clienteId&&byId('clientes',o.clienteId)?.nome||o.clienteN
 const clienteOpts=sel=>`<option value="">Sem cliente / avulso</option>`+[...S.clientes].sort((a,b)=>a.nome.localeCompare(b.nome)).map(c=>`<option value="${esc(c.id)}" ${c.id===sel?'selected':''}>${esc(c.nome)}</option>`).join('');
 const prodsAtivos=()=>S.produtos.filter(p=>p.ativo!==false).sort((a,b)=>a.nome.localeCompare(b.nome));
 // catálogos ligados para cada lugar: caixa, mesa, encomendas. Sem nenhum ligado = todos os produtos ativos
-const USOS_CAT=[['caixa','Caixa'],['mesa','Mesa'],['encomendas','Encomendas / Orçamentos'],['delivery','Delivery']];
+const USOS_CAT=[['caixa','Balcão'],['mesa','Mesa'],['encomendas','Encomendas / Orçamentos'],['delivery','Delivery']];
 const catsDe=pid=>S.catalogos.filter(c=>c.ativo!==false&&(c.itens||[]).some(i=>i.produtoId===pid)).sort((a,b)=>(b.usos?.caixa?1:0)-(a.usos?.caixa?1:0)||a.nome.localeCompare(b.nome));
 const catsUso=u=>S.catalogos.filter(c=>c.ativo!==false&&c.usos?.[u]);
 function prodsPara(u){const cs=catsUso(u);if(!cs.length)return prodsAtivos();const m=new Map();
@@ -1268,7 +1268,9 @@ VIEWS.relatorios={
    A cada versão que vai para a produção, acrescente um item NO TOPO (id = data + letra).
    tipo: 'novo' | 'melhoria' | 'correcao'; admin:true = só aparece para o administrador. */
 const NOVIDADES=[
-  {id:'2026-12-15c',dia:'2026-12-15',titulo:'Indicadores mais fáceis de ler',itens:[
+  {id:'2026-12-15c',dia:'2026-12-15',titulo:'Telas mais limpas e fáceis de ler',itens:[
+    ['melhoria','Catálogos: as etiquetas de uso ficam numa linha só e "Caixa" passou a se chamar "Balcão", como no botão Nova venda.'],
+    ['melhoria','Saiu o botão Novo pedido da Produção e de Pedidos: os pedidos entram pelo Balcão, pelas Mesas e pelas Encomendas.'],
     ['melhoria','Todos os indicadores seguem o mesmo padrão: o valor principal em letra grande, numa linha só, e o detalhe (quantidade, comparação) em letra menor embaixo.']]},
   {id:'2026-12-15b',dia:'2026-12-15',titulo:'Notas dos fornecedores e painel à vista',itens:[
     ['novo','Notas fiscais tem agora a aba Fornecedores (entrada): leia o XML da nota ou digite a chave e fornecedor, valores, impostos, itens e parcelas se preenchem sozinhos.',true],
@@ -2356,14 +2358,14 @@ function ajudaPed(){openModal(`<h2>Como usar Pedidos</h2><ul class="help">
   <li>Em <b>Pedidos do período</b> você filtra por datas, cliente, status e pagamento.</li>
   <li>Pedidos de mesa ficam na tela Mesas; aqui aparecem loja, encomendas, iFood e Keeta.</li></ul><div class="acts"><button class="btn" id="hok">Entendi</button></div>`,()=>$('#hok').onclick=closeModal)}
 VIEWS.pedidos={
-  shell:()=>`<div class="bar"><div class="grow"><h1 style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">Pedidos <button class="btn l s" id="pdhelp"><svg class="i"><use href="#i-ajuda"/></svg>Como usar</button></h1><p class="sub" style="margin:0">Calendário e lista de pedidos.</p></div><button class="btn" id="pdnv"><svg class="i"><use href="#i-plus"/></svg>Novo pedido</button></div>
+  shell:()=>`<div class="bar"><div class="grow"><h1 style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">Pedidos <button class="btn l s" id="pdhelp"><svg class="i"><use href="#i-ajuda"/></svg>Como usar</button></h1><p class="sub" style="margin:0">Calendário e lista de pedidos.</p></div></div>
    <div class="pdtop"><div class="card cal" id="pdcal"></div><div class="card pdia" id="pddia"></div></div>
    <h2 style="font-size:14px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)">Pedidos do período</h2>
    <div class="fbar"><select id="pdper" aria-label="Período">${PER_PED.map(([k,n])=>`<option value="${k}" ${pdv.per===k?'selected':''}>${n}</option>`).join('')}</select><input id="pdq" type="search" placeholder="Buscar por cliente ou nº…" value="${esc(pdv.q)}">
     <select id="pdst" aria-label="Status"><option value="">Todos status</option><option value="pend" ${pdv.st==='pend'?'selected':''}>Pendentes</option><option value="atras" ${pdv.st==='atras'?'selected':''}>Atrasados</option><option value="entr" ${pdv.st==='entr'?'selected':''}>Entregues</option></select>
     <select id="pdpg" aria-label="Pagamento"><option value="">Pgto: todos</option><option value="sim" ${pdv.pago==='sim'?'selected':''}>Pagos</option><option value="nao" ${pdv.pago==='nao'?'selected':''}>Não pagos</option></select></div>
    <div class="card" id="pdlst"></div>`,
-  bind(){$('#pdhelp').onclick=ajudaPed;$('#pdnv').onclick=()=>editPedido({origem:'encomenda',entrega:pdv.dia,etapa:'fila'});
+  bind(){$('#pdhelp').onclick=ajudaPed;
     $('#pdper').onchange=e=>{pdv.per=e.target.value;pdv.lp=0;this.fill()};$('#pdq').oninput=e=>{pdv.q=e.target.value;pdv.lp=0;this.fill()};
     $('#pdst').onchange=e=>{pdv.st=e.target.value;pdv.lp=0;this.fill()};$('#pdpg').onchange=e=>{pdv.pago=e.target.value;pdv.lp=0;this.fill()}},
   fill(){const t=today();const ps=pedsGestao();const porDia={};ps.forEach(p=>{const d=diaPed(p);(porDia[d]??=[]).push(p)});
@@ -2387,7 +2389,7 @@ VIEWS.pedidos={
         <span class="tag ${pedPago(p)?'ok':'warn'}">${pedPago(p)?'Pago':num(p.pago)>0?'Falta '+brl(num(p.valor)-num(p.pago)):'A pagar'}</span><input type="checkbox" class="ck" data-pg ${pedPago(p)?'checked':''} aria-label="Pago"><button class="ic-b" data-xp aria-expanded="${pdv.abre===p.id}" aria-label="Detalhes">${pdv.abre===p.id?'▴':'▾'}</button></div>
        ${pdv.abre===p.id?`<div class="xp">${(p.itens||[]).length?`<ul>${p.itens.map(i=>`<li>${esc(fmtQ(i.qtd))}× ${esc(i.nome)}${i.preco?' · '+brl(num(i.qtd)*num(i.preco)):''}</li>`).join('')}</ul>`:''}${p.obs?`<p class="small" style="margin:0 0 8px">${esc(p.obs)}</p>`:''}<div class="bar" style="margin:0;gap:8px"><button class="btn l s" data-ab>Abrir</button><button class="btn l s" data-im>Imprimir</button>${tel?waIco(tel,ola(clienteNome(p))):''}</div></div>`:''}</div>`}).join('')
        +(np>1?`<div class="bar" style="justify-content:center;margin:4px 0 0"><button class="ic-b" id="pdda" ${pdv.pg?'':'disabled'} aria-label="Anterior">‹</button><span class="small">${pdv.pg+1} / ${np}</span><button class="ic-b" id="pddn" ${pdv.pg<np-1?'':'disabled'} aria-label="Próxima">›</button></div>`:'')
-      :vazio('cal','Nenhum pedido neste dia','Use Novo pedido para agendar.')}`;
+      :vazio('cal','Nenhum pedido neste dia','Os pedidos vêm do Balcão, das Mesas e das Encomendas.')}`;
     if($('#pdda')){$('#pdda').onclick=()=>{pdv.pg--;this.fill()};$('#pddn').onclick=()=>{pdv.pg++;this.fill()}}
     this.acoes($('#pddia'));
     // lista do período
@@ -2402,7 +2404,7 @@ VIEWS.pedidos={
       <td style="text-align:center"><input type="checkbox" class="ck" data-en ${pedEntregue(p)?'checked':''} aria-label="Entregue"></td><td class="num">${p.valor?brl(p.valor):'-'}</td><td style="text-align:center"><input type="checkbox" class="ck" data-pg ${pedPago(p)?'checked':''} aria-label="Pago"></td>
       <td class="num" style="white-space:nowrap"><button class="ic-b" data-im title="Imprimir" aria-label="Imprimir"><svg class="i"><use href="#i-pdf"/></svg></button><button class="ic-b" data-ab title="Editar" aria-label="Editar"><svg class="i"><use href="#i-lapis"/></svg></button><button class="ic-b" data-dl title="Apagar" aria-label="Apagar">✕</button></td></tr>`).join('')}</tbody></table></div>
       ${lp>1?`<div class="bar" style="justify-content:center;margin:10px 0 0"><button class="ic-b" id="pdla" ${pdv.lp?'':'disabled'} aria-label="Anterior">‹</button><span class="small">${pdv.lp+1} / ${lp} · ${ls.length} pedidos</span><button class="ic-b" id="pdln" ${pdv.lp<lp-1?'':'disabled'} aria-label="Próxima">›</button></div>`:''}`
-      :`<div class="empty"><b>Nenhum pedido no período</b>Mude os filtros ou crie um Novo pedido.</div>`;
+      :`<div class="empty"><b>Nenhum pedido no período</b>Mude os filtros. Os pedidos vêm do Balcão, das Mesas e das Encomendas.</div>`;
     if($('#pdla')){$('#pdla').onclick=()=>{pdv.lp--;this.fill()};$('#pdln').onclick=()=>{pdv.lp++;this.fill()}}
     this.acoes($('#pdlst'));
   },
@@ -2455,8 +2457,8 @@ async function moverPedido(id,e,extra={}){const p=byId('pedidos',id);if(!p||p.et
   await save('pedidos',{...p,etapa:e,etapaEm:Date.now(),entregueEm:e==='entregue'?today():'',...(e==='entregue'&&p.tipoEntrega==='entrega'&&!num(p.taxaEntrega)&&taxaEnt(p)?{taxaEntrega:taxaEnt(p)}:{}),...extra,...(bx?{baixaEstoque:true}:{})});if(bx){await baixaPedido(p);toast('Ingredientes do pedido baixados do estoque')}
   if(p.externo){const pl=p.externo.plataforma==='keeta'?'Keeta':'iFood';const msg={preparo:'pedido aceito',decoracao:'',pronto:'pronto para retirada',entregue:'pedido despachado'}[e];if(msg)toast(pl+' avisado do status: '+msg+(p.externo.simulado?' (simulação)':''))}}
 VIEWS.producao={
-  shell:()=>`<div class="bar"><div class="grow"><h1>Produção</h1><p class="sub" style="margin:0">Pedidos da loja, mesas, encomendas, iFood e Keeta. No quadro, arraste os cartões entre as etapas ou use as setas.</p></div><button class="btn g" id="ktp"><svg class="i"><use href="#i-relogio"/></svg>Tempos de produção</button><button class="btn" id="knp"><svg class="i"><use href="#i-plus"/></svg>Novo pedido</button></div><div id="kal"></div><div class="card" style="margin-bottom:14px;padding:12px 16px;display:flex;gap:10px;flex-wrap:wrap;align-items:center"><b style="margin-right:auto">Simular integração</b><button class="btn s" id="ksi" style="background:#ea1d2c">Chegou pedido iFood</button><button class="btn s" id="ksk" style="background:#ffd100;color:#1f1416">Chegou pedido Keeta</button><button class="btn l s" id="ksl">Limpar simulações</button></div><div class="bar" style="margin-bottom:14px"><div class="chips" id="kvw" style="padding:0 12px 0 0;margin-right:4px;border-right:1px solid var(--line)"></div><div class="chips" id="kfc" style="padding:0"></div></div><div class="kb" id="kb" style="grid-template-columns:repeat(4,minmax(250px,1fr))"></div><div class="card" id="kl" hidden></div>`,
-  bind(){$('#knp').onclick=()=>editPedido({});$('#ktp').onclick=temposModal;$('#ksi').onclick=()=>simularPedido('ifood');$('#ksk').onclick=()=>simularPedido('keeta');$('#ksl').onclick=()=>{const sims=S.pedidos.filter(p=>p.externo?.simulado);if(!sims.length){toast('Nenhuma simulação no quadro.');return}confirmar('Apagar '+sims.length+' pedido(s) simulado(s)?',async()=>{for(const p of sims)await del('pedidos',p.id);toast('Simulações apagadas')})}},
+  shell:()=>`<div class="bar"><div class="grow"><h1>Produção</h1><p class="sub" style="margin:0">Pedidos da loja, mesas, encomendas, iFood e Keeta. No quadro, arraste os cartões entre as etapas ou use as setas.</p></div><button class="btn g" id="ktp"><svg class="i"><use href="#i-relogio"/></svg>Tempos de produção</button></div><div id="kal"></div><div class="card" style="margin-bottom:14px;padding:12px 16px;display:flex;gap:10px;flex-wrap:wrap;align-items:center"><b style="margin-right:auto">Simular integração</b><button class="btn s" id="ksi" style="background:#ea1d2c">Chegou pedido iFood</button><button class="btn s" id="ksk" style="background:#ffd100;color:#1f1416">Chegou pedido Keeta</button><button class="btn l s" id="ksl">Limpar simulações</button></div><div class="bar" style="margin-bottom:14px"><div class="chips" id="kvw" style="padding:0 12px 0 0;margin-right:4px;border-right:1px solid var(--line)"></div><div class="chips" id="kfc" style="padding:0"></div></div><div class="kb" id="kb" style="grid-template-columns:repeat(4,minmax(250px,1fr))"></div><div class="card" id="kl" hidden></div>`,
+  bind(){$('#ktp').onclick=temposModal;$('#ksi').onclick=()=>simularPedido('ifood');$('#ksk').onclick=()=>simularPedido('keeta');$('#ksl').onclick=()=>{const sims=S.pedidos.filter(p=>p.externo?.simulado);if(!sims.length){toast('Nenhuma simulação no quadro.');return}confirmar('Apagar '+sims.length+' pedido(s) simulado(s)?',async()=>{for(const p of sims)await del('pedidos',p.id);toast('Simulações apagadas')})}},
   fill(){
     const t=today();const lim=addDays(t,-7);const ativos=S.pedidos.filter(p=>p.etapa!=='entregue');
     const pz=new Map();S.pedidos.forEach(p=>{const z=prazoPed(p);if(z)pz.set(p.id,z)});const nAtr=[...pz.values()].filter(z=>z.nivel==='atr').length,nAtn=[...pz.values()].filter(z=>z.nivel==='atn').length;
@@ -2487,7 +2489,7 @@ VIEWS.producao={
         <td>${integ(p)?`<b>${esc(ETAPAS[ix]?.[1]||'')}</b><br>${integTag(p)}`:`<select data-et="${esc(p.id)}" aria-label="Etapa" style="min-width:140px;border-left:4px solid ${ETQ[ix]||ETQ[0]}">${ETAPAS.map(([e,n])=>`<option value="${e}" ${e===k?'selected':''}>${n}</option>`).join('')}</select>`}</td>
         <td class="num">${p.valor?`<b>${brl(p.valor)}</b><br>${num(p.pago)>=num(p.valor)?'<span class="tag ok">Pago</span>':'<span class="small muted">falta '+brl(num(p.valor)-num(p.pago))+'</span>'}`:'-'}</td>
         <td style="white-space:nowrap"><button class="btn l s" data-pi="${esc(p.id)}">Imprimir</button> <button class="btn l s" data-ab="${esc(p.id)}">Abrir</button></td></tr>`}).join('')}</tbody></table></div>`
-        :`<div class="empty"><b>Nenhum pedido</b>Use o botão Novo pedido.</div>`;
+        :`<div class="empty"><b>Nenhum pedido</b>Os pedidos vêm do Balcão, das Mesas e das Encomendas.</div>`;
       $('#kl').querySelectorAll('[data-et]').forEach(sl=>sl.onchange=()=>mover(sl.dataset.et,sl.value));
       $('#kl').querySelectorAll('[data-pi]').forEach(b=>b.onclick=()=>{const p=byId('pedidos',b.dataset.pi);imprimir([cupomPedido(p,impCfg(),false)],'pedido-'+nomeArq(p.titulo||'pedido')+'.pdf')});
       $('#kl').querySelectorAll('[data-ab]').forEach(b=>b.onclick=()=>editPedido(byId('pedidos',b.dataset.ab)));
