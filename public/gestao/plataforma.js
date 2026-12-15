@@ -12,6 +12,8 @@
   const $ = (s, r = document) => r.querySelector(s);
   let sb = null;          // cliente do Supabase
   let sessao = null;      // sessão atual
+  // cor da última abertura já na primeira pintura (a Gestão guarda em 'dg-marca')
+  try { const m = JSON.parse(localStorage.getItem('dg-marca') || 'null'); if (m && /^#[0-9a-f]{6}$/i.test(m.cor || '')) document.documentElement.style.setProperty('--acc', m.cor); } catch {}
   let resolverLogin;
   const logado = new Promise((r) => { resolverLogin = r; });
 
@@ -45,7 +47,8 @@
   function poeMarca(w) {
     marca().then((m) => {
       const nome = m.razao || m.nome || '';
-      if (m.cor) w.style.setProperty('--acc', m.cor);
+      if (m.cor) { w.style.setProperty('--acc', m.cor); document.documentElement.style.setProperty('--acc', m.cor); }
+      try { const v = JSON.parse(localStorage.getItem('dg-marca') || '{}') || {}; localStorage.setItem('dg-marca', JSON.stringify({ ...v, cor: m.cor || v.cor || '', nome: m.nome || v.nome || '', razao: m.razao || v.razao || '' })); } catch {}
       const mc = $('.mc', w);
       if (mc && (m.logo || nome)) {
         mc.innerHTML = (m.logo ? '<img alt="">' : '') + (nome ? '<b></b>' : '');
