@@ -324,6 +324,7 @@ input.ck{width:20px;height:20px;min-height:0;padding:0;accent-color:var(--ok);cu
  <symbol id="i-ajuda" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01"/></symbol>
  <symbol id="i-estoque" viewBox="0 0 24 24"><path d="M12 3 3.5 7.5v9L12 21l8.5-4.5v-9z"/><path d="M3.5 7.5 12 12l8.5-4.5M12 12v9"/></symbol>
  <symbol id="i-lapis" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></symbol>
+ <symbol id="i-funil" viewBox="0 0 24 24"><path d="M3 4.5h18l-7 8.5v6l-4 1.5V13z"/></symbol>
  <symbol id="i-sino" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></symbol>
  <symbol id="i-relogio" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
 </svg>
@@ -342,7 +343,7 @@ input.ck{width:20px;height:20px;min-height:0;padding:0;accent-color:var(--ok);cu
    <a href="#pedidos"><svg class="i"><use href="#i-cal"/></svg>Pedidos</a>
    <a href="#orcamentos"><svg class="i"><use href="#i-orcamentos"/></svg>Encomendas</a>
    <a href="#entregas"><svg class="i"><use href="#i-forn"/></svg>Entregas</a>
-   <a href="#guia"><svg class="i"><use href="#i-wa"/></svg>Guia de vendas</a>
+   <a href="#funil"><svg class="i"><use href="#i-funil"/></svg>Funil de vendas</a>
    <div class="navl">Cadastros</div>
    <a href="#clientes"><svg class="i"><use href="#i-clientes"/></svg>Clientes</a>
    <a href="#receitas"><svg class="i"><use href="#i-receita"/></svg>Receitas</a>
@@ -472,7 +473,8 @@ const AJUDA={
  catalogos:['Catálogos',['Monte cardápios com os produtos e preços especiais.','Ligue "Usar este catálogo em" para escolher onde ele aparece: Balcão, Mesa, Encomendas ou Delivery. Sem nenhum ligado, aparecem todos os produtos.','Gere PDF ou copie o texto para mandar no WhatsApp.']],
  empresa:['Minha empresa',['Dados, logo e cores aparecem nos PDFs e cupons.','A capa aparece no topo do cardápio do Delivery.','Configure margem de lucro, taxas do iFood e da Keeta, cidade (para preços de mercado) e a impressora.']],
  acessos:['Usuários e acessos',['Use "Ver como outro perfil" para navegar como Produção, Atendente ou Entregador e conferir o que cada um enxerga. A faixa azul no alto leva de volta.','Mande o endereço do DoceGestão para a pessoa. Ela toca em Criar conta, usa o e-mail dela e depois toca em Pedir acesso.','Aqui você escolhe o perfil: Administrador, Produção, Atendente ou Entregador, e toca em Liberar.','Em Permissões dos perfis você marca quais telas cada perfil pode usar.','Para o entregador, ligue o acesso ao cadastro dele (Fornecedores, categoria Entregador). Ele vê só as entregas dele.','Bloquear tira o acesso sem apagar; o dono é sempre Administrador.']],
- guia:['Guia de vendas',['Escolha o cliente (ou digite o nome de quem não é cadastrado) e o catálogo.','Toque nos produtos que a pessoa gostou: eles entram nas sugestões e no resumo do pedido.','Escolha a etapa da conversa no alto das mensagens. Ajuste o texto se quiser e toque em Copiar ou Enviar no WhatsApp.','Preencha "Encomendas até" para as mensagens falarem do prazo do catálogo.','Criar orçamento com esses itens abre o orçamento já com o cliente e os produtos.']],
+ funil:['Funil de vendas',['Contatos para fazer mostra com quem falar hoje: primeiro contato de quem chamou, lembretes de orçamento (no máximo 2), confirmação, véspera da entrega e agradecimento.','Toque em WhatsApp ou Copiar para mandar a mensagem sugerida. Ajuste o texto se quiser.','Depois de mandar, toque em Feito. Se não der hoje, toque em Amanhã.','Na aba Mensagens você monta a conversa com o catálogo e cria o orçamento com os produtos escolhidos.']],
+ guia:['Funil de vendas · Mensagens',['Escolha o cliente (ou digite o nome de quem não é cadastrado) e o catálogo.','Toque nos produtos que a pessoa gostou: eles entram nas sugestões e no resumo do pedido.','Escolha a etapa da conversa no alto das mensagens. Ajuste o texto se quiser e toque em Copiar ou Enviar no WhatsApp.','Preencha "Encomendas até" para as mensagens falarem do prazo do catálogo.','Criar orçamento com esses itens abre o orçamento já com o cliente e os produtos.']],
  entregas:['Entregas',['Para pegar: encomendas com entrega que ainda não têm entregador. O entregador toca em Pegar esta entrega e ela fica com ele.','Comigo: as entregas dele, com endereço, bairro, itens, se precisa cobrar, mapa e WhatsApp do cliente. Soltar devolve a entrega; Entregue finaliza.','O valor de cada entrega vem da tabela de taxas por bairro (botão Taxas por bairro, só para o Administrador).','O relatório por entregador fica em Relatórios → Entregas.']],
  relatorios:['Relatórios',['Escolha a aba (Financeiro, Pedidos, Catálogos, Mesas, Receitas, Insumos, Clientes, Fornecedores) e o período no alto.','Catálogos mostra quanto cada catálogo vendeu e os mais vendidos de cada um. Um produto que está em dois catálogos conta nos dois.','Mesas mostra os dias e horários de mais movimento. Use "Mesas e balcão" para somar as vendas do caixa.','Lucro e custo são estimativas com o custo de hoje das receitas e produtos.','Exportar PDF gera o relatório da aba aberta, com o período escolhido.']],
  notas:['Notas fiscais',['Aqui aparecem vendas do caixa, mesas, encomendas, iFood e Keeta para controlar a nota de cada uma.','Emita a nota no seu emissor (o DoceGestão não envia para a SEFAZ). Use "Copiar dados" para colar cliente, itens, NCM e valores.','Depois toque em "Registrar nota" e informe número e chave. Se não precisar de nota, escolha "Não precisa" e o motivo.','Cliente PJ sugere NF-e; os demais, NFC-e. Preencha NCM e CFOP em Produtos → Dados fiscais.','O relatório em PDF resume o período para o contador.']],
@@ -486,7 +488,7 @@ function poeAjuda(v){const a=AJUDA[v];const h1=$('#view h1');if(!a||!h1||$('#vie
   b.onclick=()=>openModal(`<h2>Como usar: ${esc(a[0])}</h2><ul class="help">${a[1].map(x=>`<li>${esc(x)}</li>`).join('')}</ul><div class="acts"><button class="btn" id="hok">Entendi</button></div>`,()=>$('#hok').onclick=closeModal)}
 function route(){
   const h=(location.hash||'#painel').slice(1);let v=VIEWS[h]?h:'painel';if(!ME.pronto)v='semacesso';else if(!permitido(v)||(v==='semacesso'&&meuPerfil()))v=primeiraTela();cur=v;aplicaAcesso();
-  document.querySelectorAll('#nav a').forEach(a=>{const on=a.getAttribute('href')==='#'+(['receber','contas','permutas'].includes(v)?'fluxo':v==='compras'?'estoque':['notasent','notaspainel'].includes(v)?'notas':['ingredientes','embalagens'].includes(v)?'receitas':v);a.classList.toggle('on',on);if(on)$('#ttl').textContent=a.textContent.trim()});poeTitulo();document.body.classList.remove('nav-open');scrollTo(0,0);
+  document.querySelectorAll('#nav a').forEach(a=>{const on=a.getAttribute('href')==='#'+(['receber','contas','permutas'].includes(v)?'fluxo':v==='compras'?'estoque':['notasent','notaspainel'].includes(v)?'notas':v==='guia'?'funil':['ingredientes','embalagens'].includes(v)?'receitas':v);a.classList.toggle('on',on);if(on)$('#ttl').textContent=a.textContent.trim()});poeTitulo();document.body.classList.remove('nav-open');scrollTo(0,0);
   $('#view').innerHTML=VIEWS[v].shell();poeAjuda(v);VIEWS[v].bind?.();VIEWS[v].fill();
 }
 // valor do indicador sempre em uma linha: diminui a letra só o necessário para caber no cartão
@@ -681,9 +683,9 @@ const quando=d=>{const t=today();if(!d)return ['Sem data',''];if(d<t)return ['Ve
 /* ================= ACESSOS ================= */
 const PERFIS=[['admin','Administrador','Tudo, inclusive usuários, acessos e configurações.'],['producao','Produção','Cozinha: produção, pedidos, receitas e estoque.'],['atendente','Atendente','Loja: caixa, mesas, encomendas, pedidos e clientes.'],['entregador','Entregador','Só as entregas que são dele.']];
 const perfilNome=k=>PERFIS.find(p=>p[0]===k)?.[1]||'Sem acesso';
-const TELAS=[['painel','Painel'],['caixa','Balcão'],['mesas','Mesas'],['producao','Produção'],['pedidos','Pedidos'],['orcamentos','Encomendas'],['entregas','Entregas'],['guia','Guia de vendas'],['clientes','Clientes'],['receitas','Receitas'],['fornecedores','Fornecedores'],['produtos','Produtos'],['catalogos','Catálogos'],['estoque','Estoque'],['fluxo','Financeiro'],['notas','Notas fiscais'],['relatorios','Relatórios'],['empresa','Minha empresa']];
+const TELAS=[['painel','Painel'],['caixa','Balcão'],['mesas','Mesas'],['producao','Produção'],['pedidos','Pedidos'],['orcamentos','Encomendas'],['entregas','Entregas'],['guia','Funil de vendas'],['clientes','Clientes'],['receitas','Receitas'],['fornecedores','Fornecedores'],['produtos','Produtos'],['catalogos','Catálogos'],['estoque','Estoque'],['fluxo','Financeiro'],['notas','Notas fiscais'],['relatorios','Relatórios'],['empresa','Minha empresa']];
 const PERM_PAD={producao:['producao','pedidos','receitas','produtos','estoque'],atendente:['caixa','mesas','producao','pedidos','orcamentos','entregas','guia','clientes'],entregador:['entregas']};
-const TELA_DE={notasent:'notas',notaspainel:'notas',receber:'fluxo',contas:'fluxo',permutas:'fluxo',compras:'estoque',ingredientes:'receitas',embalagens:'receitas'};
+const TELA_DE={funil:'guia',notasent:'notas',notaspainel:'notas',receber:'fluxo',contas:'fluxo',permutas:'fluxo',compras:'estoque',ingredientes:'receitas',embalagens:'receitas'};
 const ME={user:null,id:null,dono:false,pronto:false};
 const permsDe=p=>p==='admin'?TELAS.map(t=>t[0]):(EMP.perfis?.[p]||PERM_PAD[p]||[]);
 // "Ver como": o administrador navega com outro perfil (só na tela, guardado nesta aba do navegador)
@@ -811,8 +813,21 @@ function gvMsgs(){
       ['Últimos dias',`${nome}, últimos dias pra encomendar do catálogo ${cat}: a agenda fecha ${prazo||'[dia]'}. Se ainda quiser alguma coisa, me chama que eu te encaixo!`]],
     depois:[['Agradecimento (1 dia depois da entrega)',`Oi, ${nome}! Queria saber: o que acharam ${sel.length?'do '+sel[0].nome:'[do produto]'}? Se tiver foto, vou amar ver. E se postar, marca a gente que eu compartilho 💚`]],
   };return M}
+const funilHead=(v,sub)=>`<div class="bar"><div class="grow"><h1>Funil de vendas</h1><p class="sub" style="margin:0">${sub}</p></div><button class="btn" id="fnno"><svg class="i"><use href="#i-plus"/></svg>Novo orçamento</button></div>
+  <nav class="ftabs" aria-label="Funil de vendas">${[['funil','Contatos para fazer','wa'],['guia','Mensagens','orcamentos']].map(([k,n,ic])=>`<a href="#${k}" class="${v===k?'on':''}"><svg class="i"><use href="#i-${ic}"/></svg>${n}</a>`).join('')}</nav>`;
+VIEWS.funil={
+  shell:()=>funilHead('funil','Com quem falar hoje e o que dizer, para nenhum orçamento ou encomenda ficar sem retorno.')+`<div class="grid g4" id="fnk" style="margin-bottom:16px"></div><div id="ocrm"></div>`,
+  bind(){$('#fnno').onclick=()=>editOrc({})},
+  fill(){const L=crmTarefas();const t=today();const atr=L.filter(x=>x.dia<t),hj=L.filter(x=>x.dia===t),pr=L.filter(x=>x.dia>t&&x.dia<=addDays(t,7));
+    const ab=S.orcamentos.filter(o=>['rascunho','enviado','negociacao'].includes(o.status)&&!arqOrc(o));
+    $('#fnk').innerHTML=kpiCard('Para hoje',String(hj.length+atr.length),atr.length?qtdTxt(atr.length,'atrasado','atrasados'):'nenhum atrasado','wa',hj.length+atr.length?'hot':'')
+      +kpiCard('Próximos 7 dias',String(pr.length),'contatos previstos','cal')
+      +kpiCard('Orçamentos em aberto',brl(ab.reduce((s,o)=>s+totalOrc(o),0)),qtdTxt(ab.length,'orçamento','orçamentos'),'orcamentos')
+      +kpiCard('Novos contatos',String(ab.filter(o=>o.status==='rascunho').length),'falta o 1º contato','clientes');
+    $('#ocrm').innerHTML=crmCard();crmBind(this)}
+};
 VIEWS.guia={
-  shell:()=>`<div class="bar"><div class="grow"><h1>Guia de vendas</h1><p class="sub" style="margin:0">Escolha o cliente e o catálogo: as mensagens ficam prontas para copiar ou mandar no WhatsApp.</p></div></div>
+  shell:()=>funilHead('guia','Escolha o cliente e o catálogo: as mensagens ficam prontas para copiar ou mandar no WhatsApp.')+`
    <div class="card" style="margin-bottom:14px"><div class="fg">
     <div><label for="gvc">Cliente</label><select id="gvc" data-cli>${clienteOpts(gv.cli).replace('Sem cliente / avulso','Cliente não cadastrado')}</select></div>
     <div id="gvnw" ${gv.cli?'hidden':''}>${field('gvn','Nome (se não for cadastrado)',gv.nome,'text','placeholder="Ex.: Ana" autocomplete="off"')}</div>
@@ -823,7 +838,7 @@ VIEWS.guia={
     <li>Mande a primeira mensagem 1 a 2 dias depois que a pessoa recebeu o catálogo, no mesmo lugar em que ela pediu.</li><li>Um áudio de 20 segundos aproxima mais do que qualquer texto.</li><li>Pergunte antes se é presente ou para a mesa e sugira no máximo duas opções.</li><li>Uma mensagem por vez: espere a resposta. No máximo dois lembretes para quem não respondeu.</li><li>Mude pelo menos a primeira frase. Se passar de cinco linhas, vire áudio.</li><li>Evite mandar o catálogo de novo sem a pessoa pedir e não pressione com "última chance" no primeiro contato.</li></ul></details>
    <div class="chips" id="gvet" style="margin-bottom:14px">${GV_ETAPAS.map(([k,n])=>`<button class="chip ${gv.etapa===k?'on':''}" data-k="${k}">${n}</button>`).join('')}</div>
    <div class="grid g2" id="gvm"></div>`,
-  bind(){const self=this;
+  bind(){const self=this;$('#fnno').onclick=()=>editOrc({});
     $('#gvc').onchange=e=>{gv.cli=e.target.value;$('#gvnw').hidden=!!gv.cli;self.fill()};$('#gvn').oninput=e=>{gv.nome=e.target.value;self.msgs()};
     $('#gvk').onchange=e=>{gv.cat=e.target.value;gv.sel=[];$('#gvp').value=byId('catalogos',gv.cat)?.prazo||'';self.fill()};
     $('#gvp').onchange=async e=>{const c=byId('catalogos',gv.cat);if(!c){toast('Escolha o catálogo primeiro.');e.target.value='';return}try{await save('catalogos',{...c,prazo:e.target.value})}catch{}self.msgs()};
@@ -1273,6 +1288,7 @@ const NOVIDADES=[
   {id:'2026-12-15c',dia:'2026-12-15',titulo:'Telas mais limpas e fáceis de ler',itens:[
     ['melhoria','Catálogos: as etiquetas de uso ficam numa linha só e "Caixa" passou a se chamar "Balcão", como no botão Nova venda. O Caixa do menu também virou Balcão.'],
     ['melhoria','Encomenda e orçamento: Catálogo ao lado da Etapa, entrega antes do desconto e bairro ao lado do endereço.'],
+    ['novo','Guia de vendas virou Funil de vendas (ícone de funil), com as abas Contatos para fazer e Mensagens. Os contatos saíram da tela de Encomendas.'],
     ['melhoria','Botões de Apagar, Remover e Estornar agora são vermelhos, para chamar atenção antes de apagar algo.'],
     ['correcao','A taxa de entrega do bairro entra com o valor certo (R$ 10,00, e não R$ 0,10).'],
     ['melhoria','Saiu o botão Novo pedido da Produção e de Pedidos: os pedidos entram pelo Balcão, pelas Mesas e pelas Encomendas.'],
@@ -2700,7 +2716,7 @@ function crmBind(view){const L=crmTarefas();$('#crmv')?.querySelectorAll('button
 
 VIEWS.orcamentos={
   shell:()=>`<div class="bar"><div class="grow"><h1>Encomendas</h1><p class="sub" style="margin:0">Orçamentos do primeiro contato até virar encomenda. Arraste os cartões entre as etapas.</p></div><button class="btn g" id="on"><svg class="i"><use href="#i-plus"/></svg>Novo orçamento</button><button class="btn" id="oen"><svg class="i"><use href="#i-plus"/></svg>Nova encomenda</button></div>
-   <div class="grid g4" id="okp" style="margin-bottom:16px"></div><div id="ocrm"></div>
+   <div class="grid g4" id="okp" style="margin-bottom:16px"></div>
    <div class="bar"><div class="chips" id="ovw" style="padding:0"></div><input class="grow" id="oq" type="search" placeholder="Buscar por cliente ou número…" value="${esc(orcF.q)}"><select id="os" style="flex:0 1 200px"><option value="">Todas as etapas</option>${Object.entries(STATUS_ORC).map(([k,[n]])=>`<option value="${k}" ${orcF.st===k?'selected':''}>${n}</option>`).join('')}</select></div>
    <div id="ol"></div>`,
   bind(){$('#on').onclick=()=>editOrc({});$('#oen').onclick=novaEncomenda;$('#oq').oninput=e=>{orcF.q=e.target.value;this.fill()};$('#os').onchange=e=>{orcF.st=e.target.value;this.fill()}},
@@ -2709,8 +2725,8 @@ VIEWS.orcamentos={
     const all=S.orcamentos;const ab=all.filter(o=>abertoOrc(o)&&!arqOrc(o));const nArq=all.filter(arqOrc).length;
     const ganhosMes=all.filter(o=>o.status==='aprovado'&&(o.fechadoEm||'').slice(0,7)===mes);const perdMes=all.filter(o=>o.status==='recusado'&&(o.fechadoEm||'').slice(0,7)===mes);
     const conv=ganhosMes.length+perdMes.length?Math.round(ganhosMes.length/(ganhosMes.length+perdMes.length)*100)+'%':'—';
-    const atras=crmHoje().length;$('#ocrm').innerHTML=crmCard();crmBind(this);
-    $('#okp').innerHTML=[['Em aberto',brl(ab.reduce((s,o)=>s+totalOrc(o),0)),'hot','orcamentos',qtdTxt(ab.length,'orçamento','orçamentos')],['Aprovados este mês',brl(ganhosMes.reduce((s,o)=>s+totalOrc(o),0)),'','dinheiro',qtdTxt(ganhosMes.length,'encomenda','encomendas')],['Taxa de aprovação do mês',conv,'','producao',ganhosMes.length+perdMes.length?ganhosMes.length+' de '+(ganhosMes.length+perdMes.length)+' fechados':'nenhum fechado no mês'],['Contatos para hoje',String(atras),'','wa',atras?'veja a lista abaixo':'nada para hoje']]
+    const atras=crmHoje().length;
+    $('#okp').innerHTML=[['Em aberto',brl(ab.reduce((s,o)=>s+totalOrc(o),0)),'hot','orcamentos',qtdTxt(ab.length,'orçamento','orçamentos')],['Aprovados este mês',brl(ganhosMes.reduce((s,o)=>s+totalOrc(o),0)),'','dinheiro',qtdTxt(ganhosMes.length,'encomenda','encomendas')],['Taxa de aprovação do mês',conv,'','producao',ganhosMes.length+perdMes.length?ganhosMes.length+' de '+(ganhosMes.length+perdMes.length)+' fechados':'nenhum fechado no mês'],['Contatos para hoje',String(atras),'','wa',atras?'veja no Funil de vendas':'nada para hoje']]
       .map(([tt,n,c,ic,sub])=>kpiCard(tt,n,sub,ic,c)).join('');
     $('#ovw').innerHTML=[['funil','Quadro'],['lista','Lista']].map(([k,n])=>`<button class="chip ${orcF.v===k&&!orcF.arq?'on':''}" data-v="${k}">${n}</button>`).join('')+`<button class="chip ${orcF.arq?'on':''}" data-arq="1">Arquivados <span class="muted small">${nArq}</span></button>`;
     $('#ovw').querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{orcF.v=b.dataset.v;orcF.arq=false;this.fill()});$('#ovw').querySelector('[data-arq]').onclick=()=>{orcF.arq=!orcF.arq;this.fill()};
