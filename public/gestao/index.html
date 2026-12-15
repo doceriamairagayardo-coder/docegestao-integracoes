@@ -946,11 +946,11 @@ VIEWS.integracoes={
 async function integExec(b,id,acao){const api=integApi();if(!api)return;const t=b.innerHTML;b.disabled=true;b.textContent=acao==='testar'?'Testando…':'Buscando…';
   try{const r=await api.executar(id,acao);const cs=r.contas||[];
     if(!cs.length)toast('Nenhuma conta ligada.');
-    else if(acao==='testar'){if(!cs[0].ok)toast('Falhou: '+(cs[0].erro||''));else if(cs[0].lojas?.length)integLojas(id,cs[0].lojas);else toast('Conexão com o '+(PLAT_TAG[cs[0].plataforma]?.[0]||'iFood')+' funcionando'+(cs[0].avisos?.length?'. '+cs[0].avisos[0]:''))}
+    else if(acao==='testar'){if(!cs[0].ok)toast('Falhou: '+(cs[0].erro||''));else if(cs[0].lojas?.length)integLojas(id,cs[0].lojas,cs[0].avisos,cs[0].plataforma);else toast('Conexão com o '+(PLAT_TAG[cs[0].plataforma]?.[0]||'iFood')+' funcionando'+(cs[0].avisos?.length?'. '+cs[0].avisos[0]:''))}
     else{const n=cs.reduce((s,c)=>s+c.novos,0),u=cs.reduce((s,c)=>s+c.atualizados,0),er=cs.filter(c=>!c.ok);toast(er.length?'Erro em '+er.map(c=>c.nome).join(', ')+': '+(er[0].erro||''):n||u?`${n} pedido(s) novo(s), ${u} atualizado(s)`:'Nenhuma novidade nas plataformas')}
   }catch(e){toast(e.message||'Erro')}b.disabled=false;b.innerHTML=t;integCarrega()}
-function integLojas(id,lojas){const c=(itg.lista||[]).find(x=>x.id===id);
-  openModal(`<h2>Conexão funcionando</h2><p class="muted">Aplicativo autenticado na API do iFood. Estas são as lojas que ele enxerga, com o status que o cliente vê no iFood. Marque as que esta conta deve receber.</p>
+function integLojas(id,lojas,avisos=[],plat='ifood'){const c=(itg.lista||[]).find(x=>x.id===id);const pn=PLAT_TAG[plat]?.[0]||'iFood';
+  openModal(`<h2>Conexão funcionando</h2><p class="muted">Aplicativo autenticado na API do ${pn}. Estas são as lojas que ele enxerga, com o status que o cliente vê no ${pn}. Marque as que esta conta deve receber.</p>${(avisos||[]).map(a=>`<p class="small" style="margin:6px 0 0">${esc(a)}</p>`).join('')}
    <div style="display:grid;gap:8px;margin:12px 0">${lojas.map(l=>`<label style="display:flex;gap:10px;align-items:center;cursor:pointer"><input type="checkbox" data-lj="${esc(l.id)}" ${!c?.merchant_id||c.merchant_id.includes(l.id)?'checked':''} style="width:auto;min-height:0"><span><b>${esc(l.nome||'Loja')}</b>${l.status?` <span class="tag ${l.aberta?'ok':'warn'}">${esc(l.status)}</span>`:''}<br><span class="small muted">${esc(l.id)}</span></span></label>`).join('')}</div>
    <div class="acts"><button class="btn g" id="iljx">Fechar</button><button class="btn" id="iljs">Usar estas lojas</button></div>`,()=>{
     $('#iljx').onclick=closeModal;
@@ -983,8 +983,8 @@ function integModal(c){const novo=!c.id;const pl=c.plataforma||'ifood';const r=c
     const ajusta=()=>{const p=$('#igp').value;const m=ehMeta(p);
       $('#iglw').hidden=p!=='keeta';$('#igciw').hidden=m;$('#igapw').hidden=!m;$('#igvtw').hidden=!m;$('#ighk').hidden=!m;$('#igasw').hidden=m;$('#igadv').hidden=m;
       $('#ighkf').textContent=p==='instagram'?'messages (Instagram)':'messages';
-      lab('igm',p==='whatsapp'?'ID do número de telefone (Phone number ID)':p==='instagram'?'ID da conta do Instagram':'ID da loja na plataforma (merchant ID)');
-      $('#igm').placeholder=p==='ifood'?'iFood: deixe vazio e use Testar conexão':p==='whatsapp'?'Ex.: 123456789012345':p==='instagram'?'Ex.: 17841400000000000':'';
+      $('#iglw').hidden=true;lab('igm',p==='keeta'?'ID da loja na Keeta (número que aparece no portal)':p==='whatsapp'?'ID do número de telefone (Phone number ID)':p==='instagram'?'ID da conta do Instagram':'ID da loja na plataforma (merchant ID)');
+      $('#igm').placeholder=p==='ifood'?'iFood: deixe vazio e use Testar conexão':p==='keeta'?'Ex.: 159416882':p==='whatsapp'?'Ex.: 123456789012345':p==='instagram'?'Ex.: 17841400000000000':'';
       lab('igcs',m?'Token de acesso':'Client Secret');
       $('#igcat').textContent=m?'Criar cliente e orçamento (Novo contato) sozinho quando chegar mensagem nova':'Aceitar os pedidos sozinho assim que chegarem';
       if(!m){$('#igu').placeholder=INTEG_PAD[p].url;INTEG_ROTAS.forEach(([k])=>$('#igr_'+k).placeholder=INTEG_PAD[p][k])}};

@@ -64,8 +64,8 @@ export const PADRAO: Record<'ifood' | 'keeta', { url: string; rotas: Rotas }> = 
       pronto: '/v1/orders/{id}/readyForPickup',
       motivos: '',
       cancelar: '/v1/orders/{id}/requestCancellation',
-      disputaAceitar: '/v1/orders/{id}/acceptCancellation',
-      disputaRecusar: '/v1/orders/{id}/denyCancellation',
+      disputaAceitar: '/v1/orders/{id}/acceptRefund',
+      disputaRecusar: '/v1/orders/{id}/rejectRefund',
       grantType: 'app_level_token',
     },
   },
@@ -84,7 +84,25 @@ export function rotasDe(c: Pick<Conta, 'plataforma' | 'url_base' | 'rotas'>): { 
 export const caminho = (rota: string, id = '') => rota.replace('{id}', encodeURIComponent(id));
 
 /** Keeta (Open Delivery): X-App-Signature = HMAC-SHA256 do corpo com o client secret, em hexadecimal. */
-export const assinaturaKeeta = (corpo: string, segredo: string) => createHmac('sha256', segredo).update(corpo).digest('hex');
+/** JSON compacto com as chaves em ordem (RFC 8785, o que a Keeta usa para assinar). */
+export function jsonCanonico(v: unknown): string {
+  if (v === null || typeof v !== 'object') return JSON.stringify(v ?? null);
+  if (Array.isArray(v)) return '[' + v.map((x) => jsonCanonico(x === undefined ? null : x)).join(',') + ']';
+  const o = v as Record<string, unknown>;
+  return '{' + Object.keys(o).filter((k) => o[k] !== undefined).sort().map((k) => JSON.stringify(k) + ':' + jsonCanonico(o[k])).join(',') + '}';
+}
+
+/**
+ * Keeta (Open Delivery): X-App-Signature = Base64(HMAC-SHA256(URL & query ordenada & corpo, client_secret)).
+ * URL sem query; corpo vazio ou {} fica de fora (e o & dele também).
+ */
+export function assinaturaKeeta(url: string, query: Record<string, string>, corpo: string, segredo: string): string {
+  const q = Object.keys(query).sort().map((k) => `${k}=${query[k] ?? ''}`).join('&');
+  const partes = [url];
+  if (q) partes.push(q);
+  if (corpo && corpo !== '{}') partes.push(corpo);
+  return createHmac('sha256', segredo).update(partes.join('&'), 'utf8').digest('base64');
+}
 
 // ---------- Status ----------
 export type Etapa = 'fila' | 'preparo' | 'pronto' | 'entregue';
@@ -119,9 +137,7 @@ const KEETA: Record<string, Situacao> = {
   DELIVERED: { etapa: 'entregue', rotulo: 'Entregue' },
   CONCLUDED: { etapa: 'entregue', rotulo: 'Concluído' },
   CANCELLED: { cancelado: true, rotulo: 'Cancelado' },
-  CANCELLATION_REQUESTED: { rotulo: 'Cancelamento pedido' },
-  CANCELLATION_REQUEST_DENIED: { rotulo: 'Cancelamento recusado' },
-  CANCELLATION_DENIED: { rotulo: 'Cancelamento recusado' },
+  CANCELLATION_REQUESTED: { rotulo: 'Cancelamento pedido pela loja' },
 };
 
 export function situacao(plataforma: Plataforma, codigo: string): Situacao | null {
@@ -146,29 +162,32 @@ export function aplicarEvento(dados: Record<string, any>, plataforma: Plataforma
 }
 
 // ---------- Cliente pede cancelamento (iFood: plataforma de negociação, eventos HSD/HSS) ----------
-const DISPUTA_ABRE = new Set(['HSD', 'HANDSHAKE_DISPUTE', 'ORDER_CANCELLATION_REQUEST', 'CONSUMER_CANCELLATION_REQUESTED']);
-const DISPUTA_FECHA = new Set(['HSS', 'HANDSHAKE_SETTLEMENT', 'CONSUMER_CANCELLATION_ACCEPTED', 'CONSUMER_CANCELLATION_DENIED']);
+const DISPUTA_ABRE = new Set(['HSD', 'HANDSHAKE_DISPUTE', 'USER_REFUND_REQUEST']);
+const DISPUTA_FECHA = new Set(['HSS', 'HANDSHAKE_SETTLEMENT', 'REFUNDED', 'REFUND_FAILED']);
 export const ehDisputa = (codigo: string) => DISPUTA_ABRE.has(codigo) || DISPUTA_FECHA.has(codigo);
 
 const TIPO_DISPUTA: Record<string, string> = {
   CANCELLATION: 'O cliente pediu para cancelar o pedido',
   TOTAL_CANCELLATION: 'O cliente pediu para cancelar o pedido',
   PARTIAL_CANCELLATION: 'O cliente pediu para cancelar parte do pedido',
+  REEMBOLSO: 'O cliente pediu reembolso (cancelamento) do pedido',
   PROPOSED_AMOUNT_REFUND: 'O cliente pediu reembolso de parte do valor',
 };
 
 /** Abre ou fecha o pedido de cancelamento do cliente no pedido gravado. */
 export function aplicarDisputa(dados: Record<string, any>, plataforma: Plataforma, ev: { codigo: string; quando: number; bruto: any }): Record<string, any> {
-  const md = ev.bruto?.metadata ?? {};
+  let md: any = ev.bruto?.metadata ?? {};
+  if (typeof md === 'string') { try { md = JSON.parse(md); } catch { md = {}; } }
   const ext = { ...(dados.externo ?? {}) };
   if (DISPUTA_ABRE.has(ev.codigo)) {
     const acao = String(md.action ?? md.type ?? '').toUpperCase();
     ext.disputa = {
       id: txt(md.disputeId ?? md.id ?? ev.bruto?.disputeId) || (plataforma === 'keeta' ? txt(ev.bruto?.orderId) : ''),
-      tipo: acao, texto: TIPO_DISPUTA[acao] || 'O cliente pediu para cancelar o pedido',
-      mensagem: txt(md.message ?? md.reason ?? md.customerMessage),
+      tipo: acao, texto: TIPO_DISPUTA[ev.codigo === 'USER_REFUND_REQUEST' ? 'REEMBOLSO' : acao] || 'O cliente pediu para cancelar o pedido',
+      mensagem: txt(md.message ?? md.reason ?? md.applyReason ?? md.customerMessage),
       expira: ms(md.expiresAt), seExpirar: String(md.timeoutAction ?? '').toUpperCase(),
-      itens: (Array.isArray(md.items) ? md.items : []).map((i: any) => `${n(i?.quantity) || 1}x ${txt(i?.name ?? i?.description)}`).filter((x: string) => !/x $/.test(x)),
+      ...(md.money ? { valor: n(md.money) / 100 } : {}),
+      itens: (Array.isArray(md.items) ? md.items : Array.isArray(md.refundProducts) ? md.refundProducts : []).map((i: any) => `${n(i?.quantity) || 1}x ${txt(i?.name ?? i?.description)}`).filter((x: string) => !/x $/.test(x)),
       em: ev.quando,
     };
     ext.statusTexto = 'Cliente pediu cancelamento';

@@ -2,7 +2,7 @@
 import { db } from './db.js';
 import { proximoNumero } from './delivery-db.js';
 import { acharClienteDaPlataforma, aplicarDisputa, aplicarEvento, converter, ehDisputa, ehNovo, foneReal, idPedido, lerEvento, precisaDespachar, type Conta, type Evento } from './integracoes.js';
-import { buscarEventos, confirmarEventos, confirmarPedido, despacharPedido, detalhesPedido, ErroPlataforma, listarLojas, pedirToken, statusLoja } from './integ-api.js';
+import { buscarEventos, confirmarEventos, confirmarPedido, despacharPedido, detalhesPedido, ErroPlataforma, listarLojas, pedirToken, registrarLojaKeeta, statusLoja, statusLojaKeeta } from './integ-api.js';
 
 export interface Resumo { conta: string; nome: string; plataforma: string; ok: boolean; eventos: number; novos: number; atualizados: number; despachados: number; erro?: string; avisos: string[]; lojas?: { id: string; nome: string; status?: string; aberta?: boolean }[] }
 
@@ -105,11 +105,15 @@ export async function sincronizarConta(c: Conta, testar = false): Promise<Resumo
     let tk = await token(c, testar);
     if (testar) {
       try { res.lojas = await listarLojas(c, tk); } catch (e: any) { res.avisos.push(`Não deu para listar as lojas: ${e.message}`); }
-      if (!res.lojas?.length && c.plataforma === 'ifood' && c.merchant_id) {
+      if (c.plataforma === 'keeta') {
+        try { await registrarLojaKeeta(c, tk); res.avisos.push('Loja registrada na Keeta (onboarding feito).'); }
+        catch (e: any) { res.avisos.push(`Não deu para registrar a loja na Keeta: ${e.message}`); }
+      }
+      if (!res.lojas?.length && c.merchant_id) {
         res.lojas = String(c.merchant_id).split(/[\s,;]+/).filter(Boolean).map((id) => ({ id, nome: c.nome || 'Loja' }));
       }
       for (const l of res.lojas ?? []) {
-        try { const st = await statusLoja(c, tk, l.id); l.status = st.texto; l.aberta = st.aberta; } catch (e: any) { l.status = `Status indisponível: ${e.message}`; }
+        try { const st = c.plataforma === 'keeta' ? await statusLojaKeeta(c, tk, l.id) : await statusLoja(c, tk, l.id); l.status = st.texto; l.aberta = st.aberta; } catch (e: any) { l.status = `Status indisponível: ${e.message}`; }
       }
       res.ok = true; await gravaEstado(c.id, { ultimo_ok: new Date().toISOString(), ultimo_erro: null }); return res;
     }
@@ -140,7 +144,7 @@ export async function sincronizarConta(c: Conta, testar = false): Promise<Resumo
         await gravarPedido(id, dados!, novo);
         if (novo) res.novos++; else res.atualizados++;
         if (c.confirmar_auto && !dados!.cancelado && evs.some((e) => ehNovo(c.plataforma, e.codigo))) {
-          try { await confirmarPedido(c, tk, orderId); } catch (e: any) { res.avisos.push(`Não deu para aceitar o pedido ${dados!.codigo}: ${e.message}`); }
+          try { await confirmarPedido(c, tk, orderId, dados!); } catch (e: any) { res.avisos.push(`Não deu para aceitar o pedido ${dados!.codigo}: ${e.message}`); }
         }
         processados.push(...evs);
       } catch (e: any) {

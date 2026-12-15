@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { acharClienteDaPlataforma, foneReal, aplicarDisputa, aplicarEvento, assinaturaKeeta, ehDisputa, converterIfood, converterKeeta, ehNovo, idPedido, lerEvento, precisaDespachar, rotasDe, situacao, type Conta } from '../lib/integracoes.js';
+import { jsonCanonico, acharClienteDaPlataforma, foneReal, aplicarDisputa, aplicarEvento, assinaturaKeeta, ehDisputa, converterIfood, converterKeeta, ehNovo, idPedido, lerEvento, precisaDespachar, rotasDe, situacao, type Conta } from '../lib/integracoes.js';
 import { buscarEventos, confirmarEventos, pedirToken } from '../lib/integ-api.js';
 
 const conta = (p: 'ifood' | 'keeta', extra: Partial<Conta> = {}): Conta => ({
@@ -73,13 +73,18 @@ test('eventos, pedido novo e despacho', () => {
   assert.equal(idPedido('keeta', 'a/b c'), 'keeta-abc');
 });
 
-test('rotas avançadas e assinatura', () => {
+test('rotas avançadas e assinatura', async () => {
   assert.equal(rotasDe(conta('ifood')).url, 'https://merchant-api.ifood.com.br');
   const r = rotasDe(conta('keeta', { url_base: 'https://x.test/', rotas: { polling: '/ev' } as any }));
   assert.equal(r.url, 'https://x.test');
   assert.equal(r.rotas.polling, '/ev');
 
-  assert.equal(assinaturaKeeta('{}', 'k').length, 64);
+  // Exemplos da documentação da Keeta (string de assinatura) + HMAC-SHA256 em Base64
+  const { createHmac } = await import('node:crypto');
+  const b64 = (t: string) => createHmac('sha256', 'k').update(t).digest('base64');
+  assert.equal(assinaturaKeeta('https://api.exemplo.com.br/v1/pedidos', { pagina: '2', limite: '10', ordem: 'data' }, '', 'k'), b64('https://api.exemplo.com.br/v1/pedidos&limite=10&ordem=data&pagina=2'));
+  assert.equal(assinaturaKeeta('https://api.exemplo.com.br/v1/pedidos', {}, jsonCanonico({ quantidade: 6, produto: 'Coxinha' }), 'k'), b64('https://api.exemplo.com.br/v1/pedidos&{"produto":"Coxinha","quantidade":6}'));
+  assert.equal(assinaturaKeeta('https://x/v1/orders/1/readyForPickup', {}, '{}', 'k'), b64('https://x/v1/orders/1/readyForPickup'));
 });
 
 test('chamadas HTTP (fetch simulado)', async () => {
@@ -98,8 +103,8 @@ test('chamadas HTTP (fetch simulado)', async () => {
     assert.deepEqual(await buscarEventos(conta('ifood'), 'T'), []);
     assert.equal(vistos[1].init.headers['x-polling-merchants'], '3fa85f64-5717-4562-b3fc-2c963f66afa6,4fa85f64-5717-4562-b3fc-2c963f66afa6');
     await confirmarEventos(conta('keeta'), 'T', [{ id: 'e', orderId: 'o', codigo: 'CREATED' }]);
-    assert.equal(vistos[2].init.body, JSON.stringify([{ id: 'e', orderId: 'o', eventType: 'CREATED' }]));
-    assert.equal(vistos[2].init.headers['X-App-Signature'], assinaturaKeeta(vistos[2].init.body, 'seg'));
+    assert.equal(vistos[2].init.body, '[{"eventType":"CREATED","id":"e","orderId":"o"}]');
+    assert.equal(vistos[2].init.headers['X-App-Signature'], assinaturaKeeta('https://open.mykeeta.com/api/open/opendelivery/v1/events/acknowledgment', {}, vistos[2].init.body, 'seg'));
     globalThis.fetch = (async () => new Response(JSON.stringify({ message: 'invalid client' }), { status: 401 })) as any;
     await assert.rejects(pedirToken(conta('keeta')), /Keeta respondeu 401: invalid client/);
   } finally { globalThis.fetch = orig; }
@@ -208,4 +213,34 @@ test('cliente do pedido: acha pelo id do iFood, CPF ou telefone real; 0800 do iF
   assert.equal(foneReal('keeta', '0800 123 4567'), '');
   const r = converterIfood({ ...ifood, customer: { id: 'cust-9', name: 'Ana', documentNumber: '1', phone: { number: '0800 123' } } }, { id: 'c1', nome: 'L' }, 0);
   assert.equal(r.cliente.idPlataforma, 'cust-9');
+});
+
+test('Keeta: confirmar manda createdAt e código; onboarding usa merchantId na query', async () => {
+  const { confirmarPedido, registrarLojaKeeta, responderDisputa } = await import('../lib/integ-api.js');
+  const vistos: any[] = [];
+  const orig = globalThis.fetch;
+  globalThis.fetch = (async (url: string, init: any) => { vistos.push({ url, init }); return new Response('{}', { status: 201 }); }) as any;
+  try {
+    await confirmarPedido(conta('keeta'), 'T', 'o1', { numero: 57, criadoEm: Date.parse('2026-12-15T15:00:00Z') });
+    await registrarLojaKeeta(conta('keeta', { merchant_id: 'mg-centro', loja_plataforma: '159416882' }), 'T');
+    await responderDisputa(conta('keeta'), 'T', 'o1', false, 'Já saiu');
+    await responderDisputa(conta('keeta'), 'T', 'o1', true);
+  } finally { globalThis.fetch = orig; }
+  assert.equal(vistos[0].init.body, '{"createdAt":"2026-12-15T15:00:00Z","orderExternalCode":"57","reason":"Aceito pelo DoceGestão"}');
+  assert.equal(vistos[1].url, 'https://open.mykeeta.com/api/open/opendelivery/v1/merchantOnboarding?merchantId=mg-centro');
+  assert.equal(vistos[1].init.method, 'PUT');
+  assert.equal(vistos[1].init.body, '{"keetaMerchantId":159416882}');
+  assert.match(vistos[2].url, /rejectRefund$/);
+  assert.equal(vistos[2].init.body, '{"code":"OTHER","reason":"Já saiu"}');
+  assert.match(vistos[3].url, /acceptRefund$/);
+  assert.equal(vistos[3].init.body, undefined);
+});
+
+test('Keeta: pedido de reembolso do cliente (metadata em texto) vira aviso', () => {
+  const base = converterKeeta({ id: 'k1', type: 'DELIVERY', total: { orderAmount: 30 } }, { id: 'c1', nome: 'L' }, 0).dados;
+  const ev = lerEvento('keeta', { eventId: 'e1', eventType: 'USER_REFUND_REQUEST', orderId: 'k1', createdAt: '2026-12-15T15:00:00Z', metadata: '{"money":8500,"applyReason":"Ordem errada"}' })!;
+  const a = aplicarDisputa(base, 'keeta', ev);
+  assert.equal(a.externo.disputa.id, 'k1');
+  assert.equal(a.externo.disputa.mensagem, 'Ordem errada');
+  assert.equal(a.externo.disputa.valor, 85);
 });

@@ -1,5 +1,5 @@
 // Chamadas HTTP ao iFood e à Keeta. Os endereços vêm da conta (Integrações > Avançado) ou do padrão.
-import { assinaturaKeeta, caminho, rotasDe, type Conta } from './integracoes.js';
+import { assinaturaKeeta, caminho, jsonCanonico, rotasDe, type Conta } from './integracoes.js';
 
 export class ErroPlataforma extends Error {
   constructor(msg: string, public status = 0) { super(msg); }
@@ -7,18 +7,20 @@ export class ErroPlataforma extends Error {
 
 const TEMPO = 12_000;
 
-async function chamar(conta: Conta, metodo: 'GET' | 'POST', rota: string, op: { token?: string; corpo?: unknown; form?: Record<string, string>; cabecalhos?: Record<string, string> } = {}) {
+async function chamar(conta: Conta, metodo: 'GET' | 'POST' | 'PUT', rota: string, op: { token?: string; corpo?: unknown; form?: Record<string, string>; cabecalhos?: Record<string, string>; query?: Record<string, string> } = {}) {
   const { url } = rotasDe(conta);
   const h: Record<string, string> = { Accept: 'application/json', ...(op.cabecalhos ?? {}) };
   let corpo: string | undefined;
   if (op.form) { corpo = new URLSearchParams(op.form).toString(); h['Content-Type'] = 'application/x-www-form-urlencoded'; }
-  else if (op.corpo !== undefined) { corpo = JSON.stringify(op.corpo); h['Content-Type'] = 'application/json'; }
+  else if (op.corpo !== undefined) { corpo = conta.plataforma === 'keeta' ? jsonCanonico(op.corpo) : JSON.stringify(op.corpo); h['Content-Type'] = 'application/json'; }
   if (op.token) h.Authorization = `Bearer ${op.token}`;
-  if (conta.plataforma === 'keeta') h['X-App-Signature'] = assinaturaKeeta(corpo ?? '', conta.client_secret);
+  const query = op.query ?? {};
+  const qs = Object.keys(query).length ? '?' + new URLSearchParams(query).toString() : '';
+  if (conta.plataforma === 'keeta') h['X-App-Signature'] = assinaturaKeeta(url + rota, query, corpo ?? '', conta.client_secret);
   const ctrl = new AbortController();
   const t = setTimeout(() => ctrl.abort(), TEMPO);
   try {
-    const r = await fetch(url + rota, { method: metodo, headers: h, body: corpo, signal: ctrl.signal });
+    const r = await fetch(url + rota + qs, { method: metodo, headers: h, body: corpo, signal: ctrl.signal });
     const texto = await r.text();
     let json: any = null;
     try { json = texto ? JSON.parse(texto) : null; } catch { /* resposta sem JSON */ }
@@ -88,22 +90,24 @@ export async function detalhesPedido(conta: Conta, token: string, orderId: strin
   return (await chamar(conta, 'GET', caminho(rotas.pedido, orderId), { token })).json;
 }
 
-export async function confirmarPedido(conta: Conta, token: string, orderId: string): Promise<void> {
+export async function confirmarPedido(conta: Conta, token: string, orderId: string, ped?: { codigo?: string; numero?: unknown; criadoEm?: number }): Promise<void> {
   const { rotas } = rotasDe(conta);
-  await chamar(conta, 'POST', caminho(rotas.confirmar, orderId), { token, ...(conta.plataforma === 'keeta' ? { corpo: {} } : {}) });
+  const corpo = conta.plataforma === 'keeta'
+    ? { createdAt: new Date(ped?.criadoEm || Date.now()).toISOString().replace(/\.\d{3}Z$/, 'Z'), orderExternalCode: String(ped?.numero ?? ped?.codigo ?? orderId), reason: 'Aceito pelo DoceGestão' }
+    : undefined;
+  await chamar(conta, 'POST', caminho(rotas.confirmar, orderId), { token, ...(corpo ? { corpo } : {}) });
 }
 
 export async function despacharPedido(conta: Conta, token: string, orderId: string): Promise<void> {
   const { rotas } = rotasDe(conta);
-  await chamar(conta, 'POST', caminho(rotas.despachar, orderId), { token, ...(conta.plataforma === 'keeta' ? { corpo: {} } : {}) });
+  await chamar(conta, 'POST', caminho(rotas.despachar, orderId), { token });
 }
 
-const corpoKeeta = (conta: Conta) => (conta.plataforma === 'keeta' ? { corpo: {} } : {});
 
 /** Pedido de retirada pronto no balcão. */
 export async function avisarPronto(conta: Conta, token: string, orderId: string): Promise<void> {
   const { rotas } = rotasDe(conta);
-  await chamar(conta, 'POST', caminho(rotas.pronto, orderId), { token, ...corpoKeeta(conta) });
+  await chamar(conta, 'POST', caminho(rotas.pronto, orderId), { token });
 }
 
 /** Motivos de cancelamento que a plataforma aceita para este pedido. */
@@ -117,12 +121,17 @@ export async function motivosCancelamento(conta: Conta, token: string, orderId: 
 
 /** Open Delivery (Keeta): códigos padrão de cancelamento pela loja. */
 export const MOTIVOS_PADRAO = [
-  { codigo: 'PRODUCT_UNAVAILABLE', texto: 'Produto indisponível' },
-  { codigo: 'OUT_OF_DELIVERY_AREA', texto: 'Endereço fora da área de entrega' },
-  { codigo: 'STORE_CLOSED', texto: 'Loja fechada' },
-  { codigo: 'HIGH_DEMAND', texto: 'Muitos pedidos no momento' },
-  { codigo: 'CUSTOMER_REQUEST', texto: 'O cliente pediu' },
-  { codigo: 'OTHER', texto: 'Outro motivo' },
+  { codigo: 'UNAVAILABLE_ITEM', texto: 'Item indisponível' },
+  { codigo: 'OUTDATED_MENU', texto: 'Cardápio desatualizado' },
+  { codigo: 'SYSTEMIC_ISSUES', texto: 'Problemas de sistema na loja' },
+  { codigo: 'DUPLICATE_APPLICATION', texto: 'O pedido está duplicado' },
+  { codigo: 'RESTAURANT_WITHOUT_DELIVERY_PERSON', texto: 'A loja está sem entregadores' },
+  { codigo: 'ORDER_OUTSIDE_THE_DELIVERY_AREA', texto: 'Fora da área de entrega' },
+  { codigo: 'BLOCKED_CUSTOMER', texto: 'Cliente bloqueado (golpe ou trote)' },
+  { codigo: 'OUTSIDE_DELIVERY_HOURS', texto: 'Fora do horário de funcionamento' },
+  { codigo: 'INTERNAL_DIFFICULTIES_OF_THE_RESTAURANT', texto: 'Dificuldades internas da loja' },
+  { codigo: 'RISK_AREA', texto: 'Entrega em área de risco' },
+  { codigo: 'DELIVERY_PROBLEM', texto: 'Problema na entrega' },
 ];
 
 /** A loja pede o cancelamento. A confirmação chega depois pelo polling (CAN, ou CARF se for recusado). */
@@ -136,8 +145,10 @@ export async function pedirCancelamento(conta: Conta, token: string, orderId: st
 export async function responderDisputa(conta: Conta, token: string, id: string, aceitar: boolean, motivo = ''): Promise<void> {
   const { rotas } = rotasDe(conta);
   const rota = caminho(aceitar ? rotas.disputaAceitar : rotas.disputaRecusar, id);
-  const corpo = aceitar ? (motivo ? { reason: motivo } : {}) : conta.plataforma === 'ifood' ? { reason: motivo } : { reason: motivo, code: 'OTHER' };
-  await chamar(conta, 'POST', rota, { token, corpo });
+  const corpo = conta.plataforma === 'keeta'
+    ? (aceitar ? undefined : { reason: motivo, code: 'OTHER' })
+    : aceitar ? (motivo ? { reason: motivo } : {}) : { reason: motivo };
+  await chamar(conta, 'POST', rota, { token, ...(corpo ? { corpo } : {}) });
 }
 
 /** iFood: a loja está aberta para os clientes? (GET /merchant/v1.0/merchants/{id}/status) */
@@ -147,4 +158,26 @@ export async function statusLoja(conta: Conta, token: string, merchantId: string
   const aberta = l.some((o) => o?.available === true || String(o?.state || '').toUpperCase() === 'OK');
   const msg = l.map((o) => [o?.message?.title, o?.message?.subtitle].filter(Boolean).join(' - ')).filter(Boolean)[0] || '';
   return { aberta, texto: (aberta ? 'Aberta no iFood' : 'Fechada no iFood') + (msg ? `: ${msg}` : '') };
+}
+
+/** Keeta: vincula o ID da loja no nosso sistema (merchant_id) ao ID numérico da Keeta. Sem isso não chegam pedidos. */
+export async function registrarLojaKeeta(conta: Conta, token: string): Promise<string[]> {
+  const nossos = String(conta.merchant_id || '').split(/[\s,;]+/).filter(Boolean);
+  const keeta = String(conta.loja_plataforma || '').split(/[\s,;]+/).filter(Boolean);
+  if (!nossos.length) throw new ErroPlataforma('Preencha o ID da loja na Keeta.');
+  const feitos: string[] = [];
+  for (let i = 0; i < nossos.length; i++) {
+    const k = Number(keeta[i] ?? nossos[i]);
+    if (!Number.isFinite(k) || k <= 0) throw new ErroPlataforma(`"${keeta[i] ?? nossos[i]}" não é um ID de loja da Keeta (é um número, ex.: 159416882).`);
+    await chamar(conta, 'PUT', '/v1/merchantOnboarding', { token, query: { merchantId: nossos[i] }, corpo: { keetaMerchantId: k } });
+    feitos.push(nossos[i]);
+  }
+  return feitos;
+}
+
+/** Keeta: a loja está aberta? (GET /v1/merchant/{id}/status, id = ID no nosso sistema) */
+export async function statusLojaKeeta(conta: Conta, token: string, merchantId: string): Promise<{ aberta: boolean; texto: string }> {
+  const r = await chamar(conta, 'GET', `/v1/merchant/${encodeURIComponent(merchantId)}/status`, { token });
+  const aberta = String(r.json?.status || '').toUpperCase() === 'AVAILABLE';
+  return { aberta, texto: aberta ? 'Aberta na Keeta' : 'Fechada na Keeta' };
 }
