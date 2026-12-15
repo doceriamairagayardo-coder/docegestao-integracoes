@@ -111,6 +111,7 @@ input.fill{background:color-mix(in srgb,var(--acc) 10%,transparent);transition:b
 .egrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}.egrid .c2{grid-column:span 2}.egrid .c3{grid-column:span 3}.egrid .c4{grid-column:span 4}@media(max-width:640px){.egrid{grid-template-columns:repeat(2,minmax(0,1fr))}.egrid .c3,.egrid .c4{grid-column:span 2}.egrid .c2{grid-column:span 1}}
 .hdia{display:grid;grid-template-columns:140px minmax(0,1fr);gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.hdia:last-child{border-bottom:0}.hdia .sw2{display:flex;gap:8px;align-items:center;font-weight:700;color:var(--ink);margin:0;font-size:15px}.hdia .sw2 input{flex:none}
 .hfx{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.hfx input[type=time]{width:auto;min-width:108px}.hfx .x{min-height:36px;padding:4px 10px}.hfec{color:var(--mute);font-size:14px}
+.ctbox{min-width:0}.ctnovo{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:10px;margin-top:8px;padding:10px;border:1px dashed var(--line);border-radius:12px}.ctl{display:grid;gap:8px}.ctl .ctr{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) auto;gap:8px;align-items:end}@media(max-width:640px){.ctl .ctr{grid-template-columns:1fr 1fr}}
 .rcd .ch{margin-bottom:12px;flex-wrap:wrap;row-gap:2px}.rcd .ch h2{white-space:nowrap}.rcd table th,.rcd table td{white-space:nowrap}.rk{margin:0;padding:0;list-style:none}.rk li{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--line)}.rk li:last-child{border-bottom:0}
 .rkn{width:20px;color:var(--mute);font-weight:700;flex:none;padding-top:1px}.rkb{flex:1;min-width:0}.rkt{display:flex;justify-content:space-between;gap:10px}
 .rkbar{display:block;height:7px;background:var(--soft);border-radius:9px;margin-top:7px;overflow:hidden}.rkbar i{display:block;height:100%;border-radius:9px}
@@ -316,6 +317,7 @@ input.ck{width:20px;height:20px;min-height:0;padding:0;accent-color:var(--ok);cu
  <symbol id="i-contas" viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9.5 8h5M9.5 12h5M9.5 16h3"/></symbol>
  <symbol id="i-alerta" viewBox="0 0 24 24"><path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h.01"/></symbol>
  <symbol id="i-agenda" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2.8h6V4M8.5 12.5l2.2 2.2 4.8-4.8"/></symbol>
+ <symbol id="i-integ" viewBox="0 0 24 24"><path d="M9 7V3M15 7V3M7 7h10v4a5 5 0 0 1-10 0z"/><path d="M12 16v5"/></symbol>
  <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></symbol>
  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4M8 14h.01M12 14h.01M16 14h.01M8 17h.01M12 17h.01"/></symbol>
  <symbol id="i-carteira" viewBox="0 0 24 24"><path d="M4 7h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a1 1 0 0 1-1-1z"/><path d="M4 7V6a2 2 0 0 1 2-2h10v3M16 13.5h.01"/></symbol>
@@ -365,7 +367,7 @@ input.ck{width:20px;height:20px;min-height:0;padding:0;accent-color:var(--ok);cu
    <div class="navl">Configurações</div>
    <a href="#empresa"><svg class="i"><use href="#i-empresa"/></svg>Minha empresa</a>
    <a href="#acessos"><svg class="i"><use href="#i-clientes"/></svg>Usuários e acessos</a>
-   <a href="#integracoes"><svg class="i"><use href="#i-producao"/></svg>Integrações</a>
+   <a href="#integracoes"><svg class="i"><use href="#i-integ"/></svg>Integrações</a>
   </nav>
   <div class="quem small muted" id="quem" hidden style="padding:0 12px 6px"></div>
   <div class="sfoot"><span class="dot" id="dot"></span><span id="st">Conectando ao banco…</span></div>
@@ -376,7 +378,7 @@ input.ck{width:20px;height:20px;min-height:0;padding:0;accent-color:var(--ok);cu
    <button id="hb" aria-label="Abrir menu"><svg class="i"><use href="#i-menu"/></svg></button>
    <span class="ttl" id="ttl">Painel</span><span class="dt" id="dt"></span>
    <div class="nvw sp"><button class="btn s" id="nvb" aria-haspopup="true" aria-expanded="false"><svg class="i"><use href="#i-plus"/></svg>Nova venda</button>
-    <div class="nvm" id="nvm" hidden><button data-nv="mesa"><svg class="i"><use href="#i-mesas"/></svg><span><b>Mesa</b><small>Abrir ou lançar numa mesa</small></span></button><button data-nv="encomenda"><svg class="i"><use href="#i-orcamentos"/></svg><span><b>Encomenda</b><small>Pedido já aprovado, com data de entrega</small></span></button><button data-nv="caixa"><svg class="i"><use href="#i-caixa"/></svg><span><b>Balcão</b><small>Venda rápida no caixa</small></span></button></div></div>
+    <div class="nvm" id="nvm" hidden><button data-nv="caixa"><svg class="i"><use href="#i-caixa"/></svg><span><b>Balcão</b><small>Venda rápida no caixa</small></span></button><button data-nv="mesa"><svg class="i"><use href="#i-mesas"/></svg><span><b>Mesa</b><small>Abrir ou lançar numa mesa</small></span></button><button data-nv="encomenda"><svg class="i"><use href="#i-orcamentos"/></svg><span><b>Encomenda</b><small>Pedido já aprovado, com data de entrega</small></span></button></div></div>
     <button type="button" class="novb" id="novb" title="Novidades" aria-label="Novidades"><svg class="i"><use href="#i-sino"/></svg></button>
     <div class="tema" role="group" aria-label="Tema">
      <button type="button" data-tema="light" title="Tema claro"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><span>Claro</span></button>
@@ -667,6 +669,27 @@ const ola=n=>'Olá'+(n?', '+String(n).trim().split(/\s+/)[0]:'')+'! ';
 /* ---------- helpers de itens ---------- */
 const totalItens=it=>(it||[]).reduce((s,i)=>s+num(i.qtd)*num(i.preco),0);
 const totalOrc=o=>Math.max(0,totalItens(o.itens)-num(o.desconto)+num(o.frete));
+/* Contatos de cliente Pessoa Jurídica: vários por empresa; escolhe ou inclui no próprio lançamento */
+const novoIdCt=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const contatosDe=c=>c?.contatos?.length?c.contatos:(c?.responsavel?[{id:'resp',nome:c.responsavel,telefone:'',email:'',cargo:''}]:[]);
+const contatoDoc=o=>{const c=o?.clienteId&&byId('clientes',o.clienteId);const x=c&&o.contatoId&&contatosDe(c).find(k=>k.id===o.contatoId);return x||(o?.contatoNome?{nome:o.contatoNome,telefone:o.contatoTel||''}:null)};
+function contatoCampo(selId,atualId){const sel=document.getElementById(selId);if(!sel)return;const wrap=sel.closest('div');let box=document.getElementById(selId+'-ct');
+  if(!box){box=document.createElement('div');box.id=selId+'-ct';box.className='ctbox';wrap.after(box)}
+  let cur=atualId||'';
+  const draw=()=>{const c=byId('clientes',sel.value);if(!c||c.tipo!=='pj'){box.hidden=true;box.innerHTML='';return}box.hidden=false;const l=contatosDe(c);if(cur!=='+'&&!l.some(x=>x.id===cur))cur=l.length===1?l[0].id:'';
+    box.innerHTML=`<label for="${selId}-cs">Contato da empresa</label><select id="${selId}-cs"><option value="">Sem contato específico</option>${l.map(x=>`<option value="${esc(x.id)}" ${x.id===cur?'selected':''}>${esc(x.nome)}${x.cargo?' · '+esc(x.cargo):''}${x.telefone?' · '+esc(x.telefone):''}</option>`).join('')}<option value="+" ${cur==='+'?'selected':''}>+ Novo contato…</option></select>
+     <div class="ctnovo" ${cur==='+'?'':'hidden'}>${field(selId+'-nn','Nome do contato','')}${field(selId+'-nt','Telefone / WhatsApp','','tel')}${field(selId+'-nc','Cargo / setor','','text','placeholder="Ex.: Compras, RH"')}</div>`;
+    const cs=box.querySelector('select');cs.onchange=()=>{cur=cs.value;box.querySelector('.ctnovo').hidden=cur!=='+';if(cur==='+')document.getElementById(selId+'-nn').focus()}};
+  if(!sel.dataset.ctok){sel.dataset.ctok='1';sel.addEventListener('change',()=>{cur='';draw()})}box._draw=draw;draw()}
+function contatoSel(selId){const sel=document.getElementById(selId);const c=sel&&byId('clientes',sel.value);const cs=document.getElementById(selId+'-cs');const nada={contatoId:'',contatoNome:'',contatoTel:''};
+  if(!c||c.tipo!=='pj'||!cs||!cs.value)return nada;if(cs.value==='+'){const nome=val(selId+'-nn');return nome?{contatoId:'+',contatoNome:nome,contatoTel:val(selId+'-nt'),contatoCargo:val(selId+'-nc')}:nada}
+  const x=contatosDe(c).find(k=>k.id===cs.value);return x?{contatoId:x.id,contatoNome:x.nome,contatoTel:x.telefone||''}:nada}
+async function gravaContato(selId){const r=contatoSel(selId);if(r.contatoId!=='+'){delete r.contatoCargo;return r}
+  const c=byId('clientes',document.getElementById(selId).value);const n={id:novoIdCt(),nome:r.contatoNome,telefone:r.contatoTel,email:'',cargo:r.contatoCargo||''};
+  await save('clientes',{...c,contatos:[...contatosDe(c),n],responsavel:c.responsavel||n.nome});const b=document.getElementById(selId+'-ct');
+  return {contatoId:n.id,contatoNome:n.nome,contatoTel:n.telefone}}
+const foneDoc=(o,ctSel)=>ctSel?.contatoTel||contatoDoc(o)?.telefone||byId('clientes',o.clienteId)?.telefone||'';
+const nomeOla=(o,ctSel)=>ctSel?.contatoNome||contatoDoc(o)?.nome||clienteNome(o);
 const clienteNome=o=>o.clienteId&&byId('clientes',o.clienteId)?.nome||o.clienteNome||'Sem cliente';
 const clienteOpts=sel=>`<option value="">Sem cliente / avulso</option>`+[...S.clientes].sort((a,b)=>a.nome.localeCompare(b.nome)).map(c=>`<option value="${esc(c.id)}" ${c.id===sel?'selected':''}>${esc(c.nome)}</option>`).join('');
 const prodsAtivos=()=>S.produtos.filter(p=>p.ativo!==false).sort((a,b)=>a.nome.localeCompare(b.nome));
@@ -1342,6 +1365,11 @@ VIEWS.relatorios={
    A cada versão que vai para a produção, acrescente um item NO TOPO (id = data + letra).
    tipo: 'novo' | 'melhoria' | 'correcao'; admin:true = só aparece para o administrador. */
 const NOVIDADES=[
+  {id:'2026-12-15l',dia:'2026-12-15',titulo:'Contatos da empresa e lista de encomendas',itens:[
+    ['novo','Cliente Pessoa Jurídica pode ter vários contatos (nome, cargo, telefone, e-mail). Na encomenda, no orçamento, no pedido e no Balcão você escolhe o contato ou cadastra um novo ali mesmo.'],
+    ['melhoria','A lista de Encomendas mostra também o contato e o telefone, horário, entrega ou retirada com bairro, itens, etapa na produção, próximo retorno e quanto já foi pago.'],
+    ['melhoria','O botão Nova venda segue a ordem do menu: Balcão, Mesa, Encomenda.'],
+    ['melhoria','Integrações ganhou um ícone próprio (tomada), diferente do da Produção.']]},
   {id:'2026-12-15k',dia:'2026-12-15',titulo:'Funil de vendas com o quadro de orçamentos',itens:[
     ['melhoria','"Contatos para fazer" agora se chama Agenda, com ícone novo.'],
     ['melhoria','O quadro de orçamentos por etapa foi para o Funil de vendas, logo abaixo da Agenda. Tudo da venda fica numa tela só.'],
@@ -1921,7 +1949,7 @@ VIEWS.caixa={
    <aside class="card cart">
     <h2>Venda atual</h2>
     <div id="ci"></div>
-    <div style="margin-top:12px"><label for="ccl">Cliente</label><select id="ccl" data-cli></select></div>
+    <div style="margin-top:12px"><div><label for="ccl">Cliente</label><select id="ccl" data-cli></select></div></div>
     <div class="row" style="margin-top:10px">${descUI('cds',cx.desc,cx.dtp)}<div id="crw">${field('crc','Valor recebido',cx.rec,'text','inputmode="decimal"')}</div></div>
     <div class="pays" id="cpg"></div>
     <label style="display:flex;gap:10px;align-items:center;color:var(--ink);font-size:15px;margin:4px 0 0"><input type="checkbox" id="cprd" style="width:20px;height:20px;min-height:0;accent-color:var(--acc)">Enviar para a produção (pedido para preparar)</label>
@@ -1931,7 +1959,7 @@ VIEWS.caixa={
    </aside></div>`,
   bind(){
     $('#cq').oninput=e=>{cx.q=e.target.value;this.fillProds()};
-    $('#ccl').onchange=e=>{cx.cli=e.target.value;if(cx.pag==='marcado'&&!byId('clientes',cx.cli)?.permiteMarcar)cx.pag='pix';this.fillCart()};
+    $('#ccl').onchange=e=>{cx.cli=e.target.value;if(cx.pag==='marcado'&&!byId('clientes',cx.cli)?.permiteMarcar)cx.pag='pix';this.fillCart()};setTimeout(()=>contatoCampo('ccl'),0);
     bindDesc('cds',t=>{cx.dtp=t;cx.desc=$('#cds').value;this.fillCart()});
     $('#crc').oninput=e=>{cx.rec=e.target.value;this.fillCart()};
     $('#clr').onclick=()=>{cx.cart=[];cx.desc='';cx.rec='';$('#cds').value='';$('#crc').value='';this.fillCart()};
@@ -1983,7 +2011,7 @@ VIEWS.caixa={
     this._passou=false;
     const perm=cx.pag==='permuta';if(perm&&!cl){toast('Escolha o cliente da permuta.');return}
     const b=$('#cfin');b.disabled=true;
-    const v={dia:today(),itens:cx.cart.map(i=>({...i})),subtotal:sub,desconto:dv,...(cx.dtp==='p'&&num(cx.desc)?{descontoPct:num(cx.desc)}:{}),total:tot,pagamento:cx.pag,recebido:marc?0:(num(cx.rec)||tot),troco:marc?0:Math.max(0,num(cx.rec)-tot),clienteId:cx.cli||''};
+    const v={dia:today(),itens:cx.cart.map(i=>({...i})),subtotal:sub,desconto:dv,...(cx.dtp==='p'&&num(cx.desc)?{descontoPct:num(cx.desc)}:{}),total:tot,pagamento:cx.pag,recebido:marc?0:(num(cx.rec)||tot),troco:marc?0:Math.max(0,num(cx.rec)-tot),clienteId:cx.cli||'',...await gravaContato('ccl')};
     const prodChk=$('#cprd').checked;
     try{const vid=await save('vendas',v);await ajustaEstoque(v.itens,-1);
       if(impAuto()){const cfg=impCfg();imprimir([cupomVenda({...v,criadoEm:Date.now()},cfg),prodChk&&cfg.producao?cupomPedido({origem:'loja',titulo:'Venda no balcão',clienteId:v.clienteId,entrega:v.dia,itens:v.itens},cfg,false):null],'cupom-venda-'+v.dia+'.pdf',cfg)}
@@ -1991,7 +2019,7 @@ VIEWS.caixa={
       if(marc)await save('receber',{descricao:'Compra marcada: '+v.itens.map(i=>i.qtd+'× '+i.nome).join(', '),clienteId:cl.id,clienteNome:cl.nome,valor:tot,pago:0,vencimento:cl.prazoMarcar?addDays(v.dia,num(cl.prazoMarcar)):v.dia,forma:'',vendaId:vid,origem:'marcado'});
       if($('#cprd').checked){await save('pedidos',{origem:'loja',vendaId:vid,titulo:v.itens.length===1?v.itens[0].nome:v.itens[0].nome+' e mais '+(v.itens.length-1),clienteId:v.clienteId,entrega:v.dia,hora:'',etapa:'fila',valor:tot,pago:tot,itens:v.itens.map(i=>({produtoId:i.produtoId,nome:i.nome,qtd:i.qtd,preco:i.preco})),obs:''});$('#cprd').checked=false}
       toast(perm?'Venda paga com permuta: '+brl(tot):marc?'Compra marcada para '+cl.nome+': '+brl(tot):'Venda registrada: '+brl(tot)+(v.troco?' · troco '+brl(v.troco):''));
-      if(marc||perm)cx.pag='pix';cx.cart=[];cx.desc='';cx.rec='';cx.cli='';$('#cds').value='';$('#crc').value='';$('#ccl').value='';this.fillCart();this.fillHist();
+      if(marc||perm)cx.pag='pix';cx.cart=[];cx.desc='';cx.rec='';cx.cli='';$('#cds').value='';$('#crc').value='';$('#ccl').value='';$('#ccl-ct')?._draw?.();this.fillCart();this.fillHist();
     }catch{b.disabled=false}
   }
 };
@@ -2834,13 +2862,13 @@ function editPedido(p){const ig=integ(p);
    ${ig?integCaixa(p):''}<div class="acts">${ig?integBtns(p):''}${p.id&&!ig?'<button class="btn l del" id="pdl">Apagar</button>':''}${p.id?'<button class="btn g" id="pim">Imprimir</button>':''}<button class="btn g" id="pcn">Cancelar</button><button class="btn" id="psv">Salvar</button></div>`,()=>{
     const qs=()=>{const t=num(val('qv')),g=num(val('qg'));$('#qsum').innerHTML=`<span class="big">Total</span><span class="num big">${brl(t)}</span><span>Já pago / sinal</span><span class="num">−${brl(g)}</span><span class="big">Saldo a pagar</span><span class="num big">${brl(Math.max(0,t-g))}</span>`};
     it.bind(()=>{const v=$('#qv');if(!v.dataset.touched)v.value=totalItens(it.value())?String(totalItens(it.value()).toFixed(2)).replace('.',','):v.value;qs()});
-    if(ig)bindIntegPainel(p);bindEntrega('qx','#qc');$('#qv').oninput=e=>{e.target.dataset.touched=1;qs()};$('#qg').oninput=qs;qs();if(p.valor)$('#qv').dataset.touched=1;
+    if(ig)bindIntegPainel(p);bindEntrega('qx','#qc');contatoCampo('qc',p.contatoId);$('#qv').oninput=e=>{e.target.dataset.touched=1;qs()};$('#qg').oninput=qs;qs();if(p.valor)$('#qv').dataset.touched=1;
     $('#pcn').onclick=closeModal;if(p.id)$('#pim').onclick=()=>{const cfg=impCfg();imprimir([cupomPedido(p,cfg,true),cfg.producao?cupomPedido(p,cfg,false):null],'pedido-'+nomeArq(p.titulo||'pedido')+'.pdf',cfg)};
     if(p.id&&!ig)$('#pdl').onclick=()=>confirmar('Apagar esta encomenda?',()=>del('pedidos',p.id));
-    $('#psv').onclick=async()=>{const itens=it.value();const t=val('qt')||(itens[0]?itens[0].nome:'');if(!t){toast('Dê um título à encomenda.');return}
-      let np={...p,origem:$('#qor').value,codigo:val('qcod'),titulo:t,clienteId:$('#qc').value,entrega:val('qe'),hora:val('qh'),etapa:$('#qet').value,valor:num(val('qv')),pago:num(val('qg')),...lerEntrega('qx'),catalogoId:it.catalogo(),itens,obs:val('qo')};
+    $('#psv').onclick=async()=>{const itens=it.value();const t=val('qt')||(itens[0]?itens[0].nome:'');if(!t){toast('Dê um título à encomenda.');return}const ctg=await gravaContato('qc');
+      let np={...p,origem:$('#qor').value,codigo:val('qcod'),titulo:t,clienteId:$('#qc').value,...ctg,entrega:val('qe'),hora:val('qh'),etapa:$('#qet').value,valor:num(val('qv')),pago:num(val('qg')),...lerEntrega('qx'),catalogoId:it.catalogo(),itens,obs:val('qo')};
       if(ig){const f=byId('pedidos',p.id)||p;const le=lerEntrega('qx');const eg=f.tipoEntrega==='entrega'?le.entregadorId:'';
-        np={...f,titulo:t,clienteId:$('#qc').value,entrega:val('qe'),hora:val('qh'),catalogoId:it.catalogo(),itens,obs:val('qo'),...(f.tipoEntrega==='entrega'?{enderecoEntrega:le.enderecoEntrega||f.enderecoEntrega,bairro:le.bairro||f.bairro}:{}),entregadorId:eg,pegaEm:eg?(eg===f.entregadorId?f.pegaEm:Date.now()):''}}
+        np={...f,titulo:t,clienteId:$('#qc').value,...ctg,entrega:val('qe'),hora:val('qh'),catalogoId:it.catalogo(),itens,obs:val('qo'),...(f.tipoEntrega==='entrega'?{enderecoEntrega:le.enderecoEntrega||f.enderecoEntrega,bairro:le.bairro||f.bairro}:{}),entregadorId:eg,pegaEm:eg?(eg===f.entregadorId?f.pegaEm:Date.now()):''}}
       await save('pedidos',np);if(p.orcamentoId)await pedParaOrc(np);closeModal();toast('Pedido salvo')};
   });
 }
@@ -2917,7 +2945,17 @@ VIEWS.orcamentos={
       $('#ol').querySelectorAll('[data-ab]').forEach(b=>b.onclick=()=>editOrc(byId('orcamentos',b.closest('tr').dataset.id)));return}
     {
       os.sort((a,b)=>(b.numero||0)-(a.numero||0));
-      $('#ol').innerHTML=`<div class="card">`+(os.length?`<div class="scroll"><table class="stack"><thead><tr><th>Nº</th><th>Cliente</th><th>Evento</th><th>Etapa</th><th class="num">Total</th><th></th></tr></thead><tbody>${os.map(o=>`<tr class="click" data-id="${esc(o.id)}"><td><b>#${esc(o.numero)}</b></td><td>${esc(clienteNome(o))}</td><td>${esc(fdate(o.evento))}</td><td><span class="tag ${STATUS_ORC[o.status||'rascunho']?.[1]||''}">${esc(STATUS_ORC[o.status||'rascunho']?.[0]||'')}</span>${o.pedidoId?' <span class="tag ok">Em produção</span>':''}</td><td class="num"><b>${brl(totalOrc(o))}</b></td><td style="white-space:nowrap"><button class="btn l s" data-cp>Copiar</button> ${waIco(byId('clientes',o.clienteId)?.telefone,ola(clienteNome(o))+'Segue o seu orçamento:\n\n'+textoOrc(o))}</td></tr>`).join('')}</tbody></table></div>`
+      $('#ol').innerHTML=`<div class="card">`+(os.length?`<div class="scroll"><table class="stack enl"><thead><tr><th>Nº</th><th>Cliente</th><th>Entrega</th><th>Itens</th><th>Etapa</th><th class="num">Total</th><th class="num">Pagamento</th><th></th></tr></thead><tbody>${os.map(o=>{const ct=contatoDoc(o);const p=o.pedidoId&&byId('pedidos',o.pedidoId);const tot=totalOrc(o);const pg=p?num(p.pago):(o.sinalPago?num(o.sinal):0);const its=o.itens||[];
+        const ent=o.tipoEntrega==='entrega'?'Entrega'+(o.bairro?' · '+o.bairro:''):o.tipoEntrega==='retirada'?'Retirada':'';
+        const etp=p?ETAPAS.find(e=>e[0]===etapaDe(p))?.[1]:'';
+        return `<tr class="click" data-id="${esc(o.id)}"><td><b>#${esc(o.numero)}</b>${o.canal?`<br><span class="small muted">${esc(o.canal)}</span>`:''}</td>
+        <td><b>${esc(clienteNome(o))}</b>${ct?`<br><span class="small muted">${esc(ct.nome)}${ct.telefone?' · '+esc(ct.telefone):''}</span>`:byId('clientes',o.clienteId)?.telefone?`<br><span class="small muted">${esc(byId('clientes',o.clienteId).telefone)}</span>`:''}</td>
+        <td>${o.evento?`<span class="tag ${o.evento<today()&&!p?'warn':o.evento===today()?'ok':'no'}">${o.evento===today()?'Hoje':esc(fdate(o.evento))}${o.hora?' '+esc(o.hora):''}</span>`:'<span class="muted">-</span>'}${ent?`<br><span class="small muted">${esc(ent)}</span>`:''}</td>
+        <td class="small">${its.length?esc(its.slice(0,2).map(i=>fmtQ(i.qtd)+'× '+i.nome).join(', '))+(its.length>2?` <span class="muted">+${its.length-2}</span>`:''):'<span class="muted">-</span>'}</td>
+        <td><span class="tag ${STATUS_ORC[o.status||'rascunho']?.[1]||''}">${esc(STATUS_ORC[o.status||'rascunho']?.[0]||'')}</span>${etp?` <span class="tag ok">${esc(etp)}</span>`:''}${!p&&abertoOrc(o)&&o.proximoContato?`<br><span class="small ${o.proximoContato<=today()?'':'muted'}">Retorno ${o.proximoContato===today()?'hoje':esc(fdate(o.proximoContato))}</span>`:''}</td>
+        <td class="num"><b>${brl(tot)}</b></td>
+        <td class="num">${pg>=tot-0.004&&tot>0?'<span class="tag ok">Pago</span>':pg>0?`<span class="small">pago ${brl(pg)}</span><br><span class="small muted">falta ${brl(tot-pg)}</span>`:num(o.sinal)&&!p?`<span class="small muted">sinal ${brl(o.sinal)}</span>`:'<span class="small muted">a receber</span>'}</td>
+        <td style="white-space:nowrap"><button class="btn l s" data-cp>Copiar</button> ${waIco(foneDoc(o),ola(nomeOla(o))+'Segue o seu orçamento:\n\n'+textoOrc(o))}</td></tr>`}).join('')}</tbody></table></div>`
         :`<div class="empty"><b>${all.length?'Nenhum orçamento com esse filtro':'Nenhum orçamento ainda'}</b>Crie o primeiro com o botão Novo orçamento.</div>`)+`</div>`;
       $('#ol').querySelectorAll('tr[data-id]').forEach(r=>r.onclick=e=>{const o=byId('orcamentos',r.dataset.id);if(e.target.closest('[data-wa]'))return;if(e.target.closest('[data-cp]'))copiar(textoOrc(o));else editOrc(o)});
     }
@@ -2961,9 +2999,9 @@ async function moverOrc(o,st){
 // Encomenda aprovada = orçamento + pedido ligados: data, cliente, entrega e itens ficam iguais nos dois
 const tituloItens=its=>!its.length?'':its.length===1?its[0].nome:its[0].nome+' e mais '+(its.length-1);
 async function orcParaPed(x){const p=x.pedidoId&&byId('pedidos',x.pedidoId);if(!p)return;
-  await save('pedidos',{...p,titulo:tituloItens(x.itens||[])||p.titulo,clienteId:x.clienteId||'',entrega:x.evento||'',hora:x.hora||'',tipoEntrega:x.tipoEntrega||p.tipoEntrega||'retirada',entregadorId:x.entregadorId||'',enderecoEntrega:x.enderecoEntrega||'',bairro:x.bairro||'',frete:num(x.frete),valor:totalOrc(x),itens:x.itens||[],catalogoId:x.catalogoId||'',obs:x.obs||''})}
+  await save('pedidos',{...p,titulo:tituloItens(x.itens||[])||p.titulo,clienteId:x.clienteId||'',contatoId:x.contatoId||'',contatoNome:x.contatoNome||'',contatoTel:x.contatoTel||'',entrega:x.evento||'',hora:x.hora||'',tipoEntrega:x.tipoEntrega||p.tipoEntrega||'retirada',entregadorId:x.entregadorId||'',enderecoEntrega:x.enderecoEntrega||'',bairro:x.bairro||'',frete:num(x.frete),valor:totalOrc(x),itens:x.itens||[],catalogoId:x.catalogoId||'',obs:x.obs||''})}
 async function pedParaOrc(p){const o=p.orcamentoId&&byId('orcamentos',p.orcamentoId);if(!o)return;
-  await save('orcamentos',{...o,clienteId:p.clienteId||'',evento:p.entrega||'',hora:p.hora||'',tipoEntrega:p.tipoEntrega||o.tipoEntrega||'',entregadorId:p.entregadorId||'',enderecoEntrega:p.enderecoEntrega||'',bairro:p.bairro||'',itens:p.itens||[],catalogoId:p.catalogoId||'',obs:p.obs||''})}
+  await save('orcamentos',{...o,clienteId:p.clienteId||'',contatoId:p.contatoId||'',contatoNome:p.contatoNome||'',contatoTel:p.contatoTel||'',evento:p.entrega||'',hora:p.hora||'',tipoEntrega:p.tipoEntrega||o.tipoEntrega||'',entregadorId:p.entregadorId||'',enderecoEntrega:p.enderecoEntrega||'',bairro:p.bairro||'',itens:p.itens||[],catalogoId:p.catalogoId||'',obs:p.obs||''})}
 // acerta encomendas antigas em que a data ficou diferente nos dois lados (vale a alteração mais recente)
 let _sincEnc=false;
 async function sincEncomendas(){if(_sincEnc)return;_sincEnc=true;
@@ -2977,7 +3015,7 @@ async function aprovarOrc(x){
   x={...x,status:'aprovado',fechadoEm:today()};
   const oid=await save('orcamentos',x);
   if(!x.pedidoId){
-    const pid=await save('pedidos',{origem:'encomenda',titulo:x.itens.length===1?x.itens[0].nome:x.itens[0].nome+' e mais '+(x.itens.length-1),clienteId:x.clienteId,entrega:x.evento||'',hora:x.hora||'',tipoEntrega:x.tipoEntrega||'retirada',entregadorId:x.entregadorId||'',enderecoEntrega:x.enderecoEntrega||'',bairro:x.bairro||'',frete:num(x.frete),etapa:'fila',valor:totalOrc(x),pago:num(x.sinal)&&x.sinalPago?num(x.sinal):0,itens:x.itens,catalogoId:x.catalogoId||'',obs:x.obs||'',orcamentoId:oid});
+    const pid=await save('pedidos',{origem:'encomenda',titulo:x.itens.length===1?x.itens[0].nome:x.itens[0].nome+' e mais '+(x.itens.length-1),clienteId:x.clienteId,contatoId:x.contatoId||'',contatoNome:x.contatoNome||'',contatoTel:x.contatoTel||'',entrega:x.evento||'',hora:x.hora||'',tipoEntrega:x.tipoEntrega||'retirada',entregadorId:x.entregadorId||'',enderecoEntrega:x.enderecoEntrega||'',bairro:x.bairro||'',frete:num(x.frete),etapa:'fila',valor:totalOrc(x),pago:num(x.sinal)&&x.sinalPago?num(x.sinal):0,itens:x.itens,catalogoId:x.catalogoId||'',obs:x.obs||'',orcamentoId:oid});
     await save('orcamentos',{...x,id:oid,pedidoId:pid});
   }
 }
@@ -3002,7 +3040,7 @@ function editOrc(o,enc){
   const novo=!o.id;
   if(novo)o={numero:Math.max(0,...S.orcamentos.map(x=>Number(x.numero)||0))+1,status:'rascunho',validade:addDays(today(),7),itens:[{produtoId:'',nome:'',qtd:1,preco:''}],...o};
   const it=itensEditor((o.itens||[]).map(i=>({...i})),{catalogo:o.catalogoId});
-  const ler=()=>({...o,clienteId:$('#oc').value,canal:$('#ocn').value,proximoContato:val('opc'),evento:val('oe'),validade:val('ova'),status:$('#ost').value,hora:val('ohr'),...lerEntrega('ox'),catalogoId:it.catalogo(),itens:it.value(),...(()=>{const tp=descTipo('od'),its=it.value();return {desconto:descVal(totalItens(its),val('od'),tp),descontoTipo:tp,descontoPct:tp==='p'?num(val('od')):''}})(),frete:num(val('of')),sinal:num(val('osn')),obs:val('oo')});
+  const ler=()=>({...o,clienteId:$('#oc').value,...(()=>{const k=contatoSel('oc');return k.contatoId==='+'?{contatoId:'',contatoNome:k.contatoNome,contatoTel:k.contatoTel}:k})(),canal:$('#ocn').value,proximoContato:val('opc'),evento:val('oe'),validade:val('ova'),status:$('#ost').value,hora:val('ohr'),...lerEntrega('ox'),catalogoId:it.catalogo(),itens:it.value(),...(()=>{const tp=descTipo('od'),its=it.value();return {desconto:descVal(totalItens(its),val('od'),tp),descontoTipo:tp,descontoPct:tp==='p'?num(val('od')):''}})(),frete:num(val('of')),sinal:num(val('osn')),obs:val('oo')});
   const stSel=novo&&enc?'aprovado':o.status;
   openModal(`<h2>${novo&&enc?'Nova encomenda':'Orçamento'} #${esc(o.numero)}</h2>${novo&&enc?'<p class="small muted" style="margin-top:-6px">Já aprovada: ao salvar, vai direto para a Produção e para Pedidos.</p>':''}
    <div class="fg"><div><label for="oc">Cliente</label><select id="oc" data-cli>${clienteOpts(o.clienteId)}</select></div>${field('oe','Data do evento / entrega',o.evento||'','date')}${field('ohr','Horário',o.hora||'','time')}${field('ova','Válido até',o.validade||'','date')}
@@ -3015,14 +3053,14 @@ function editOrc(o,enc){
    <div style="margin-top:12px"><label for="oo">Observações e condições</label><textarea id="oo">${esc(o.obs||'')}</textarea></div>
    <div class="acts">${novo?'':'<button class="btn l del" id="odl">Apagar</button>'}<button class="btn g" id="ocp">Copiar texto</button>${waBtn('owa','Enviar no WhatsApp')}${byId('clientes',o.clienteId)?.instagram||o.canal==='Instagram'?igBtn('oig','Instagram','btn ig'):''}<button class="btn g" id="oim">Imprimir</button><button class="btn g pdfb" id="opdf2">PDF</button>${!novo&&arqOrc(o)?'<button class="btn g" id="oreab">Reabrir (+7 dias)</button>':''}${o.pedidoId?'':'<button class="btn g" id="opd">Aprovar e enviar à produção</button>'}<button class="btn" id="osv">Salvar</button></div>`,()=>{
     const sum=()=>{const x=ler();$('#osum').innerHTML=`<span>Subtotal</span><span class="num">${brl(totalItens(x.itens))}</span><span>${descTxt(x.desconto,x.descontoPct,x.descontoTipo)}</span><span class="num">−${brl(x.desconto)}</span><span>Entrega</span><span class="num">${brl(x.frete)}</span><span class="big">Total</span><span class="num big">${brl(totalOrc(x))}</span>${num(x.sinal)?`<span>Sinal</span><span class="num">−${brl(x.sinal)}</span>`:''}<span class="big">Saldo a pagar</span><span class="num big">${brl(Math.max(0,totalOrc(x)-num(x.sinal)))}</span>`};
-    it.bind(sum);$('#of').oninput=sum;$('#osn').oninput=sum;bindDesc('od',sum);sum();bindEntrega('ox','#oc');
-    $('#ocp').onclick=()=>copiar(textoOrc(ler()));bindWa($('#owa'),()=>{const x=ler();return [byId('clientes',x.clienteId)?.telefone,ola(clienteNome(x))+'Segue o seu orçamento:\n\n'+textoOrc(x)]});bindIg($('#oig'),()=>{const x=ler();return [byId('clientes',x.clienteId)?.instagram,ola(clienteNome(x))+'Segue o seu orçamento:\n\n'+textoOrc(x)]});$('#opdf2').onclick=()=>pdfOrcamento(ler());if($('#oreab'))$('#oreab').onclick=()=>{$('#ova').value=addDays(today(),7);$('#oreab').remove();toast('Validade estendida. Toque em Salvar.')};$('#oim').onclick=()=>imprimir([cupomOrc(ler(),impCfg())],'orcamento-'+o.numero+'.pdf');
+    it.bind(sum);$('#of').oninput=sum;$('#osn').oninput=sum;bindDesc('od',sum);sum();bindEntrega('ox','#oc');contatoCampo('oc',o.contatoId);
+    $('#ocp').onclick=()=>copiar(textoOrc(ler()));bindWa($('#owa'),()=>{const x=ler();return [foneDoc(x),ola(nomeOla(x))+'Segue o seu orçamento:\n\n'+textoOrc(x)]});bindIg($('#oig'),()=>{const x=ler();return [byId('clientes',x.clienteId)?.instagram,ola(clienteNome(x))+'Segue o seu orçamento:\n\n'+textoOrc(x)]});$('#opdf2').onclick=()=>pdfOrcamento(ler());if($('#oreab'))$('#oreab').onclick=()=>{$('#ova').value=addDays(today(),7);$('#oreab').remove();toast('Validade estendida. Toque em Salvar.')};$('#oim').onclick=()=>imprimir([cupomOrc(ler(),impCfg())],'orcamento-'+o.numero+'.pdf');
     if(!novo)$('#odl').onclick=()=>confirmar('Apagar o orçamento #'+o.numero+'?',()=>del('orcamentos',o.id));
-    $('#osv').onclick=async()=>{const x=ler();if(x.status==='aprovado'&&o.status!=='aprovado'){if(!x.itens.length){toast('Adicione pelo menos um item.');return}await aprovarOrc(x);closeModal();toast('Aprovado! Encomenda criada na produção.');if(impAuto()&&impCfg().producao)imprimir([cupomPedido({origem:'encomenda',titulo:'Orçamento #'+x.numero,clienteId:x.clienteId,entrega:x.evento,itens:x.itens,obs:x.obs},impCfg(),false)],'encomenda-'+x.numero+'.pdf');return}
+    $('#osv').onclick=async()=>{const x={...ler(),...await gravaContato('oc')};if(x.status==='aprovado'&&o.status!=='aprovado'){if(!x.itens.length){toast('Adicione pelo menos um item.');return}await aprovarOrc(x);closeModal();toast('Aprovado! Encomenda criada na produção.');if(impAuto()&&impCfg().producao)imprimir([cupomPedido({origem:'encomenda',titulo:'Orçamento #'+x.numero,clienteId:x.clienteId,entrega:x.evento,itens:x.itens,obs:x.obs},impCfg(),false)],'encomenda-'+x.numero+'.pdf');return}
       if(x.status==='recusado'&&o.status!=='recusado'){closeModal();perderOrc(x);return}
       if(x.status!==o.status&&!['aprovado','recusado'].includes(x.status))x.fechadoEm='';
       await save('orcamentos',x);if(x.pedidoId&&x.status==='aprovado')await orcParaPed(x);closeModal();toast(x.pedidoId?'Encomenda salva (Pedidos e Produção atualizados)':'Orçamento salvo')};
-    if(!o.pedidoId)$('#opd').onclick=async()=>{const x=ler();if(!x.itens.length){toast('Adicione pelo menos um item.');return}await aprovarOrc(x);closeModal();toast('Aprovado! Encomenda criada na produção.')};
+    if(!o.pedidoId)$('#opd').onclick=async()=>{const x={...ler(),...await gravaContato('oc')};if(!x.itens.length){toast('Adicione pelo menos um item.');return}await aprovarOrc(x);closeModal();toast('Aprovado! Encomenda criada na produção.')};
   });
 }
 
@@ -3048,7 +3086,8 @@ function editCli(c){
    <div class="dseg" id="kctp" role="group" aria-label="Tipo de cliente" style="margin-bottom:12px">${[['pf','Pessoa física'],['pj','Pessoa jurídica']].map(([k,n])=>`<button type="button" data-t="${k}" class="${(c.tipo||'pf')===k?'on':''}">${n}</button>`).join('')}</div>
    <div class="fg">${field('kn',c.tipo==='pj'?'Nome fantasia':'Nome',c.nome||'')}${field('kt','Telefone / WhatsApp',c.telefone||'','tel')}${field('ke','E-mail',c.email||'','email')}${field('kig','Instagram',c.instagram||'','text','placeholder="@usuario" autocomplete="off"')}
     <div data-pf ${c.tipo==='pj'?'hidden':''}>${field('ka','Aniversário',c.aniversario||'','date')}</div><div data-pf ${c.tipo==='pj'?'hidden':''}>${field('kd','CPF (opcional)',c.cpf||'')}</div>
-    <div data-pj ${c.tipo==='pj'?'':'hidden'}>${field('krz','Razão social',c.razao||'')}</div><div data-pj ${c.tipo==='pj'?'':'hidden'}>${field('kcj','CNPJ',c.cnpj||'')}</div><div data-pj ${c.tipo==='pj'?'':'hidden'}>${field('kie','Inscrição estadual (opcional)',c.ie||'')}</div><div data-pj ${c.tipo==='pj'?'':'hidden'}>${field('kres','Pessoa de contato',c.responsavel||'')}</div></div>
+    <div data-pj ${c.tipo==='pj'?'':'hidden'}>${field('krz','Razão social',c.razao||'')}</div><div data-pj ${c.tipo==='pj'?'':'hidden'}>${field('kcj','CNPJ',c.cnpj||'')}</div><div data-pj ${c.tipo==='pj'?'':'hidden'}>${field('kie','Inscrição estadual (opcional)',c.ie||'')}</div></div>
+   <div data-pj ${c.tipo==='pj'?'':'hidden'} style="margin-bottom:12px"><label>Contatos da empresa</label><p class="small muted" style="margin:0 0 8px">Pessoas com quem você fala nessa empresa. Na venda ou na encomenda, você escolhe o contato.</p><div class="ctl" id="kctl"></div><button class="btn l s" type="button" id="kcta" style="margin-top:8px"><svg class="i"><use href="#i-plus"/></svg>Adicionar contato</button></div>
    <div style="margin-bottom:12px"><label for="kend">Endereço de entrega</label><textarea id="kend" style="min-height:60px">${esc(c.endereco||'')}</textarea></div>
    <div><label for="ko">Preferências e observações (alergias, sabores favoritos)</label><textarea id="ko">${esc(c.obs||'')}</textarea></div>
    <div class="card" style="margin-top:14px;padding:14px 16px;box-shadow:none">
@@ -3061,10 +3100,15 @@ function editCli(c){
    <div class="acts">${c.id?'<button class="btn l del" id="kdl">Apagar</button>':''}${waBtn('kwa')}${igBtn('kigb')}<button class="btn g" id="kcn">Cancelar</button><button class="btn" id="ksv">Salvar</button></div>`,()=>{
     $('#kcn').onclick=closeModal;bindWa($('#kwa'),()=>[val('kt'),ola(val('kn'))]);bindIg($('#kigb'),()=>[val('kig'),ola(val('kn'))]);
     $('#kpm').onchange=()=>$('#kpmf').hidden=!$('#kpm').checked;
+    const cts=contatosDe(c).map(x=>({...x,id:x.id==='resp'?novoIdCt():x.id}));
+    const lerCts=()=>{$('#kctl').querySelectorAll('.ctr').forEach((r,i)=>{const q=k=>r.querySelector('[data-k='+k+']').value.trim();Object.assign(cts[i],{nome:q('nome'),cargo:q('cargo'),telefone:q('telefone'),email:q('email')})})};
+    const drawCts=()=>{$('#kctl').innerHTML=cts.length?cts.map((x,i)=>`<div class="ctr">${[['nome','Nome'],['cargo','Cargo / setor'],['telefone','Telefone'],['email','E-mail']].map(([k,l])=>`<div><label class="small">${l}</label><input data-k="${k}" value="${esc(x[k]||'')}" ${k==='telefone'?'type="tel"':k==='email'?'type="email"':''}></div>`).join('')}<div style="display:flex;gap:6px">${waIco(x.telefone,ola(x.nome))}<button class="btn l s del" type="button" data-rm="${i}" aria-label="Remover contato">Remover</button></div></div>`).join(''):'<p class="small muted" style="margin:0">Nenhum contato ainda.</p>';
+      $('#kctl').querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{lerCts();cts.splice(+b.dataset.rm,1);drawCts()})};
+    drawCts();$('#kcta').onclick=()=>{lerCts();cts.push({id:novoIdCt(),nome:'',cargo:'',telefone:'',email:''});drawCts();const l=$('#kctl').querySelectorAll('.ctr');l[l.length-1].querySelector('input').focus()};
     let tipo=c.tipo||'pf';$('#kctp').querySelectorAll('button').forEach(b=>b.onclick=()=>{tipo=b.dataset.t;$('#kctp').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));document.querySelectorAll('#md [data-pf]').forEach(x=>x.hidden=tipo==='pj');document.querySelectorAll('#md [data-pj]').forEach(x=>x.hidden=tipo!=='pj');$('label[for=kn]').textContent=tipo==='pj'?'Nome fantasia':'Nome'});
     if($('#kprm'))$('#kprm').onclick=()=>{closeModal();editPermuta({parteTipo:'cliente',parteId:c.id})};if($('#kvr'))$('#kvr').onclick=()=>{fin.q=c.nome||'';fin.rst='abertas';closeModal()};
     if(c.id)$('#kdl').onclick=()=>confirmar('Apagar '+c.nome+'?',()=>del('clientes',c.id));
-    $('#ksv').onclick=async()=>{if(!val('kn')){toast('Informe o nome.');return}await save('clientes',{...c,tipo,nome:val('kn'),telefone:val('kt'),email:val('ke'),instagram:igUser(val('kig'))?'@'+igUser(val('kig')):val('kig'),aniversario:tipo==='pf'?val('ka'):'',cpf:tipo==='pf'?val('kd'):'',razao:tipo==='pj'?val('krz'):'',cnpj:tipo==='pj'?val('kcj'):'',ie:tipo==='pj'?val('kie'):'',responsavel:tipo==='pj'?val('kres'):'',endereco:val('kend'),obs:val('ko'),permiteMarcar:$('#kpm').checked,limiteMarcar:$('#kpm').checked?num(val('klm')):'',prazoMarcar:$('#kpm').checked&&val('kpz')!==''?num(val('kpz')):''});closeModal();toast('Cliente salvo')};
+    $('#ksv').onclick=async()=>{if(!val('kn')){toast('Informe o nome.');return}await save('clientes',{...c,tipo,nome:val('kn'),telefone:val('kt'),email:val('ke'),instagram:igUser(val('kig'))?'@'+igUser(val('kig')):val('kig'),aniversario:tipo==='pf'?val('ka'):'',cpf:tipo==='pf'?val('kd'):'',razao:tipo==='pj'?val('krz'):'',cnpj:tipo==='pj'?val('kcj'):'',ie:tipo==='pj'?val('kie'):'',...(()=>{if(tipo!=='pj')return {responsavel:'',contatos:[]};lerCts();const l=cts.filter(x=>x.nome);return {contatos:l,responsavel:l[0]?.nome||''}})(),endereco:val('kend'),obs:val('ko'),permiteMarcar:$('#kpm').checked,limiteMarcar:$('#kpm').checked?num(val('klm')):'',prazoMarcar:$('#kpm').checked&&val('kpz')!==''?num(val('kpz')):''});closeModal();toast('Cliente salvo')};
   });
 }
 
