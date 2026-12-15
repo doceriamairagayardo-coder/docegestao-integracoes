@@ -70,5 +70,10 @@
       "source": "/delivery",
       "destination": "/delivery/index.html"
     }
-  ]
+  ],
+  "functions": {
+    "api/integracoes/sincronizar.ts": {
+      "maxDuration": 60
+    }
+  }
 }

@@ -352,6 +352,7 @@ input.ck{width:20px;height:20px;min-height:0;padding:0;accent-color:var(--ok);cu
    <div class="navl">Configurações</div>
    <a href="#empresa"><svg class="i"><use href="#i-empresa"/></svg>Minha empresa</a>
    <a href="#acessos"><svg class="i"><use href="#i-clientes"/></svg>Usuários e acessos</a>
+   <a href="#integracoes"><svg class="i"><use href="#i-producao"/></svg>Integrações</a>
   </nav>
   <div class="quem small muted" id="quem" hidden style="padding:0 12px 6px"></div>
   <div class="sfoot"><span class="dot" id="dot"></span><span id="st">Conectando ao banco…</span></div>
@@ -383,7 +384,7 @@ input.ck{width:20px;height:20px;min-height:0;padding:0;accent-color:var(--ok);cu
 <script>
 {
 const COLS=['permutas','clientes','produtos','catalogos','orcamentos','pedidos','vendas','mesas','comandas','contas','fornecedores','lancamentos','receber','insumos','movimentos','receitas','acessos','solicitacoes'];
-const S={};COLS.forEach(c=>S[c]=[]);
+const S={};COLS.forEach(c=>S[c]=[]);S.cancelados=[];
 const loaded={};
 let db=null;
 const $=s=>document.querySelector(s);
@@ -410,6 +411,9 @@ const PAGTOS=[['dinheiro','Dinheiro'],['pix','Pix'],['debito','Débito'],['credi
 const UNIDS=['un','cento','kg','fatia','caixa','pote'];
 const ORIGENS=[['loja','Loja','#0284c7','#fff'],['mesa','Mesa','#0f766e','#fff'],['encomenda','Encomenda','#7c3aed','#fff'],['ifood','iFood','#ea1d2c','#fff'],['keeta','Keeta','#ffd100','#1f1416'],['delivery','Delivery','#545447','#fff']];
 const origemDe=p=>p.origem||(p.orcamentoId?'encomenda':'loja');
+// pedidos que chegam pela integração do iFood/Keeta: a etapa muda sozinha, só o entregador mexe
+const integ=p=>!!p?.externo?.integrado;const platNome=p=>(p?.externo?.plataforma||p?.origem)==='keeta'?'Keeta':'iFood';
+const integTag=p=>integ(p)?`<span class="tag no" title="Status vindo da plataforma">${esc(p.externo.statusTexto||'Automático')}</span>`:'';
 // número do pedido: novos recebem numero; antigos seguem a ordem de criação
 function numsLegado(){const l=S.pedidos.filter(p=>!p.numero).sort((a,b)=>(a.criadoEm||0)-(b.criadoEm||0));const m=new Map();l.forEach((p,i)=>m.set(p.id,i+1));return m}
 const numPed=p=>p.numero||numsLegado().get(p.id)||'';
@@ -442,7 +446,7 @@ function subscribe(){
   let pend=COLS.length;
   const tm=setTimeout(()=>{$('#st').textContent='Sem resposta do banco de dados ainda';},10000);
   COLS.forEach(c=>db.collection(c).onSnapshot(snap=>{
-    S[c]=snap.docs.map(d=>({...d.data(),id:d.id}));
+    S[c]=snap.docs.map(d=>({...d.data(),id:d.id}));if(c==='pedidos'){S.cancelados=S[c].filter(p=>p.cancelado);S[c]=S[c].filter(p=>!p.cancelado)}
     if(!snap.metadata.fromCache&&!loaded[c]){loaded[c]=1;if(--pend===0){clearTimeout(tm);$('#st').textContent='Salvo na nuvem';$('#dot').classList.add('on')}}
     refresh();
   },e=>{clearTimeout(tm);$('#st').textContent='Banco de dados indisponível';}));
@@ -466,6 +470,7 @@ const AJUDA={
  entregas:['Entregas',['Para pegar: encomendas com entrega que ainda não têm entregador. O entregador toca em Pegar esta entrega e ela fica com ele.','Comigo: as entregas dele, com endereço, bairro, itens, se precisa cobrar, mapa e WhatsApp do cliente. Soltar devolve a entrega; Entregue finaliza.','O valor de cada entrega vem da tabela de taxas por bairro (botão Taxas por bairro, só para o Administrador).','O relatório por entregador fica em Relatórios → Entregas.']],
  relatorios:['Relatórios',['Escolha a aba (Financeiro, Pedidos, Catálogos, Mesas, Receitas, Insumos, Clientes, Fornecedores) e o período no alto.','Catálogos mostra quanto cada catálogo vendeu e os mais vendidos de cada um. Um produto que está em dois catálogos conta nos dois.','Mesas mostra os dias e horários de mais movimento. Use "Mesas e balcão" para somar as vendas do caixa.','Lucro e custo são estimativas com o custo de hoje das receitas e produtos.','Exportar PDF gera o relatório da aba aberta, com o período escolhido.']],
  notas:['Notas fiscais',['Aqui aparecem vendas do caixa, mesas, encomendas, iFood e Keeta para controlar a nota de cada uma.','Emita a nota no seu emissor (o DoceGestão não envia para a SEFAZ). Use "Copiar dados" para colar cliente, itens, NCM e valores.','Depois toque em "Registrar nota" e informe número e chave. Se não precisar de nota, escolha "Não precisa" e o motivo.','Cliente PJ sugere NF-e; os demais, NFC-e. Preencha NCM e CFOP em Produtos → Dados fiscais.','O relatório em PDF resume o período para o contador.']],
+ integracoes:['Integrações',['Cadastre aqui as contas do iFood e da Keeta. Pode ter mais de uma conta de cada.','Os pedidos chegam sozinhos na Produção a cada 30 segundos. A etapa (fila, preparo, pronto, entregue) e os cancelamentos vêm da própria plataforma: ninguém precisa mexer.','Quando a entrega é feita pela loja, o entregador pega o pedido na tela Entregas. Se "Avisar saída" estiver ligado, a plataforma é avisada que o pedido saiu.','Use Testar conexão depois de salvar as chaves. A chave (Client Secret) nunca aparece de novo na tela: para trocar, digite a nova.']],
  permutas:['Permutas',['Registre trocas com clientes e fornecedores: o que a doceria entregou e o que recebeu em troca.','Os produtos entregues podem sair do estoque.','A diferença mostra quem ficou devendo. Marque como concluída quando a troca terminar.','Permutas não mexem no fluxo de caixa, porque não entra nem sai dinheiro.']]
 };
 function poeAjuda(v){const a=AJUDA[v];const h1=$('#view h1');if(!a||!h1||$('#view [id$="help"]'))return;
@@ -635,7 +640,7 @@ function bindEntrega(px,cli){const taxa=()=>{const f=$('#of');if(px==='ox'&&f){c
   $('#'+px+'br').addEventListener('change',taxa);$('#'+px+'ed').addEventListener('change',auto);
   $('#'+px+'tp').addEventListener('change',up);$(cli)?.addEventListener('change',()=>{if($('#'+px+'tp').value==='entrega')up()})}
 const lerEntrega=px=>{const tp=$('#'+px+'tp').value;return {tipoEntrega:tp,entregadorId:tp==='entrega'?$('#'+px+'eg').value:'',enderecoEntrega:tp==='entrega'?val(px+'ed'):'',bairro:tp==='entrega'?$('#'+px+'br').value:''}};
-const entregaTxt=o=>o.tipoEntrega==='entrega'?'Entrega'+(o.enderecoEntrega?': '+o.enderecoEntrega.replace(/\n/g,', '):''):o.tipoEntrega==='retirada'?'Retirada na loja':'';
+const entregaTxt=o=>o.tipoEntrega==='plataforma'?'Entrega pelo '+platNome(o):o.tipoEntrega==='entrega'?'Entrega'+(o.enderecoEntrega?': '+o.enderecoEntrega.replace(/\n/g,', '):''):o.tipoEntrega==='retirada'?'Retirada na loja':'';
 const entregadorNome=o=>o.tipoEntrega==='entrega'&&o.entregadorId?byId('fornecedores',o.entregadorId)?.nome||'':'';
 
 /* ================= FINANCEIRO (helpers) ================= */
@@ -822,6 +827,69 @@ function bairrosModal(){let L=bairrosCfg().map(b=>({...b}));
     $('#md').querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{lerL();L.splice(+b.dataset.x,1);$('#md').innerHTML=draw();bd()});
     $('#bzok').onclick=async()=>{lerL();const ok=L.filter(b=>b.nome).map(b=>({nome:b.nome,taxa:num(b.taxa)}));try{await salvaEmpresa({...EMP,bairros:ok});closeModal();toast(ok.length+' bairros salvos')}catch{}}});
 }
+/* ================= INTEGRAÇÕES (iFood e Keeta) ================= */
+const INTEG_PAD={ifood:{url:'https://merchant-api.ifood.com.br',token:'/authentication/v1.0/oauth/token',grantType:'client_credentials',polling:'/order/v1.0/events:polling',ack:'/order/v1.0/events/acknowledgment',pedido:'/order/v1.0/orders/{id}',confirmar:'/order/v1.0/orders/{id}/confirm',despachar:'/order/v1.0/orders/{id}/dispatch'},
+ keeta:{url:'https://open.mykeeta.com/api/open/opendelivery',token:'/oauth/token',grantType:'app_level_token',polling:'/v1/events:polling',ack:'/v1/events/acknowledgment',pedido:'/v1/orders/{id}',confirmar:'/v1/orders/{id}/confirm',despachar:'/v1/orders/{id}/dispatch'}};
+const INTEG_ROTAS=[['token','Pedir token'],['grantType','Tipo de acesso (grant type)'],['polling','Buscar eventos'],['ack','Confirmar eventos'],['pedido','Detalhes do pedido'],['confirmar','Aceitar pedido'],['despachar','Avisar saída']];
+const itg={lista:null,erro:'',carregando:false,t:0};
+const integApi=()=>window.DG_PLATAFORMA?.integracoes||null;
+const haQuanto=t=>{if(!t)return 'nunca';const d=new Date(t);const s=Math.round((Date.now()-d)/1000);return s<60?'agora há pouco':s<3600?'há '+Math.round(s/60)+' min':d.toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})};
+async function integCarrega(){const api=integApi();if(!api||itg.carregando)return;itg.carregando=true;try{itg.lista=await api.listar();itg.erro=''}catch(e){itg.erro=e.message||'Erro'}itg.carregando=false;if(cur==='integracoes')VIEWS.integracoes.fill()}
+VIEWS.integracoes={
+  shell:()=>`<div class="bar"><div class="grow"><h1>Integrações</h1><p class="sub" style="margin:0">Contas do iFood e da Keeta. Os pedidos entram sozinhos na Produção e o status vem da plataforma.</p></div>${integApi()?'<button class="btn g" id="igsy"><svg class="i"><use href="#i-relogio"/></svg>Buscar pedidos agora</button><button class="btn" id="ignv"><svg class="i"><use href="#i-plus"/></svg>Nova conta</button>':''}</div><div id="igl"></div>`,
+  bind(){if(!integApi())return;$('#ignv').onclick=()=>integModal({});$('#igsy').onclick=e=>integExec(e.currentTarget,'','sincronizar');
+    integCarrega();clearInterval(itg.t);itg.t=setInterval(()=>{if(cur!=='integracoes'){clearInterval(itg.t);return}if(!$('#ov').classList.contains('open'))integCarrega()},30000)},
+  fill(){const el=$('#igl');if(!el)return;
+    if(!integApi()){el.innerHTML=`<div class="card">${vazio('producao','Disponível no DoceGestão do endereço próprio','As integrações com o iFood e a Keeta funcionam em mairagayardodoceria.vercel.app/gestao, que tem um servidor para falar com as plataformas. Abra por lá, com a conta da dona, para cadastrar as contas.')}</div>`;return}
+    if(itg.erro){el.innerHTML=`<div class="card">${vazio('alerta','Não foi possível abrir as integrações',esc(itg.erro)+(/relation|does not exist|schema cache/i.test(itg.erro)?' Rode o arquivo supabase/integracoes.sql no Supabase.':''))}</div>`;return}
+    if(!itg.lista){el.innerHTML=`<div class="card">${vazio('relogio','Carregando…','')}</div>`;return}
+    if(!itg.lista.length){el.innerHTML=`<div class="card">${vazio('producao','Nenhuma conta cadastrada','Toque em Nova conta e preencha os dados que o iFood ou a Keeta deram para a sua loja.')}</div>`;return}
+    const hoje=today();const ped=S.pedidos.concat(S.cancelados);
+    el.innerHTML=`<div class="grid g2">${itg.lista.map(c=>{const e=c.estado||{};const o=ORIGENS.find(x=>x[0]===c.plataforma);const nHoje=ped.filter(p=>p.externo?.contaId===c.id&&diaPed(p)===hoje).length;
+      const ok=c.ativo&&e.ultimo_ok&&!e.ultimo_erro&&Date.now()-new Date(e.ultimo_ok)<5*60e3;
+      return `<div class="card" data-id="${esc(c.id)}"><div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start"><div><span class="tag" style="background:${o[2]};color:${o[3]}">${o[1]}</span> <b style="font-size:17px">${esc(c.nome||'Sem nome')}</b><br><span class="small muted">Loja: ${esc(c.merchant_id||'não informada')}</span></div>
+        <span class="tag ${!c.ativo?'no':ok?'ok':'warn'}">${!c.ativo?'Desligada':ok?'Funcionando':e.ultimo_erro?'Com erro':'Aguardando'}</span></div>
+        <ul class="list small" style="margin:10px 0"><li><span>Última busca</span><b>${esc(haQuanto(e.ultima_sync))}</b></li><li><span>Pedidos hoje</span><b>${nHoje}</b></li><li><span>Pedidos recebidos no total</span><b>${num(e.pedidos)}</b></li><li><span>Aceitar sozinho</span><b>${c.confirmar_auto?'Sim':'Não'}</b></li><li><span>Avisar saída do entregador</span><b>${c.avisar_saida?'Sim':'Não'}</b></li></ul>
+        ${e.ultimo_erro?`<p class="small" style="color:var(--warn);margin:0 0 10px;word-break:break-word">${esc(e.ultimo_erro)}</p>`:''}
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn g s" data-ed>Editar</button><button class="btn g s" data-ts>Testar conexão</button><button class="btn g s" data-sy>Buscar agora</button><button class="btn l s del" data-rm>Apagar</button></div></div>`}).join('')}</div>`;
+    const cid=b=>b.closest('[data-id]').dataset.id;const ct=b=>itg.lista.find(x=>x.id===cid(b));
+    el.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>integModal(ct(b)));
+    el.querySelectorAll('[data-ts]').forEach(b=>b.onclick=()=>integExec(b,cid(b),'testar'));
+    el.querySelectorAll('[data-sy]').forEach(b=>b.onclick=()=>integExec(b,cid(b),'sincronizar'));
+    el.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{const c=ct(b);confirmar('Apagar a conta '+(c.nome||'')+'? Os pedidos que já chegaram continuam no sistema.',async()=>{try{await integApi().apagar(c.id);toast('Conta apagada')}catch(e){toast(e.message)}integCarrega()})});
+  }
+};
+async function integExec(b,id,acao){const api=integApi();if(!api)return;const t=b.innerHTML;b.disabled=true;b.textContent=acao==='testar'?'Testando…':'Buscando…';
+  try{const r=await api.executar(id,acao);const cs=r.contas||[];
+    if(!cs.length)toast('Nenhuma conta ligada.');
+    else if(acao==='testar')toast(cs[0].ok?'Conexão com o '+(cs[0].plataforma==='keeta'?'Keeta':'iFood')+' funcionando':'Falhou: '+(cs[0].erro||''));
+    else{const n=cs.reduce((s,c)=>s+c.novos,0),u=cs.reduce((s,c)=>s+c.atualizados,0),er=cs.filter(c=>!c.ok);toast(er.length?'Erro em '+er.map(c=>c.nome).join(', ')+': '+(er[0].erro||''):n||u?`${n} pedido(s) novo(s), ${u} atualizado(s)`:'Nenhuma novidade nas plataformas')}
+  }catch(e){toast(e.message||'Erro')}b.disabled=false;b.innerHTML=t;integCarrega()}
+function integModal(c){const novo=!c.id;const pl=c.plataforma||'ifood';const r=c.rotas||{};
+  const ph=k=>INTEG_PAD[$('#igp')?.value||pl][k];
+  openModal(`<h2>${novo?'Nova conta':'Conta '+esc(c.nome||'')}</h2>
+   <div class="fg"><div><label for="igp">Plataforma</label><select id="igp" ${novo?'':'disabled'}><option value="ifood" ${pl==='ifood'?'selected':''}>iFood</option><option value="keeta" ${pl==='keeta'?'selected':''}>Keeta</option></select></div>
+   ${field('ign','Nome da conta',c.nome||'','text','placeholder="Ex.: iFood Centro"')}
+   ${field('igm','ID da loja na plataforma (merchant ID)',c.merchant_id||'','text','placeholder="Vários? Separe por vírgula"')}
+   <div id="iglw">${field('igl2','ID da loja na Keeta (opcional)',c.loja_plataforma||'')}</div>
+   ${field('igci','Client ID',c.client_id||'','text','autocomplete="off"')}
+   ${field('igcs','Client Secret',novo?'':'','password',(novo?'':'placeholder="Salvo. Em branco mantém"')+' autocomplete="new-password"')}</div>
+   <div style="display:grid;gap:10px;margin-top:14px">
+    <label style="display:flex;gap:10px;align-items:center;cursor:pointer"><input type="checkbox" id="iga" ${c.ativo!==false?'checked':''} style="width:auto;min-height:0">Conta ligada (buscar pedidos)</label>
+    <label style="display:flex;gap:10px;align-items:center;cursor:pointer"><input type="checkbox" id="igca" ${c.confirmar_auto!==false?'checked':''} style="width:auto;min-height:0">Aceitar os pedidos sozinho assim que chegarem</label>
+    <label style="display:flex;gap:10px;align-items:center;cursor:pointer"><input type="checkbox" id="igas" ${c.avisar_saida!==false?'checked':''} style="width:auto;min-height:0">Avisar a plataforma quando o entregador da loja pegar o pedido</label></div>
+   <details style="margin-top:14px"><summary style="cursor:pointer;font-weight:600">Avançado (só mexa se a plataforma pedir)</summary><p class="small muted">Em branco = endereço padrão da plataforma.</p>
+    <div class="fg">${field('igu','Endereço da API',c.url_base||'','text','placeholder="'+esc(INTEG_PAD[pl].url)+'"')}${INTEG_ROTAS.map(([k,n])=>field('igr_'+k,n,r[k]||'','text','placeholder="'+esc(INTEG_PAD[pl][k])+'"')).join('')}</div></details>
+   <p class="small muted" style="margin-top:12px">As chaves ficam guardadas no banco e só o servidor usa. Nunca mande o Client Secret por mensagem.</p>
+   <div class="acts"><button class="btn g" id="igx">Cancelar</button><button class="btn" id="igs">Salvar</button></div>`,()=>{
+    const ajusta=()=>{const p=$('#igp').value;$('#iglw').hidden=p!=='keeta';$('#igu').placeholder=INTEG_PAD[p].url;INTEG_ROTAS.forEach(([k])=>$('#igr_'+k).placeholder=INTEG_PAD[p][k])};
+    $('#igp').onchange=ajusta;ajusta();$('#igx').onclick=closeModal;
+    $('#igs').onclick=async()=>{const p=$('#igp').value;const rotas={};INTEG_ROTAS.forEach(([k])=>{const v=val('igr_'+k);if(v)rotas[k]=v});
+      const d={id:c.id,plataforma:p,nome:val('ign')||(p==='keeta'?'Keeta':'iFood'),ativo:$('#iga').checked,merchant_id:val('igm'),loja_plataforma:p==='keeta'?val('igl2'):'',client_id:val('igci'),client_secret:$('#igcs').value.trim(),confirmar_auto:$('#igca').checked,avisar_saida:$('#igas').checked,url_base:val('igu'),rotas};
+      if(!d.merchant_id||!d.client_id||(novo&&!d.client_secret)){toast('Preencha o ID da loja, o Client ID e o Client Secret.');return}
+      try{await integApi().salvar(d);closeModal();toast('Conta salva. Toque em Testar conexão.');integCarrega()}catch(e){toast(e.message||'Não foi possível salvar')}};
+  })}
+
 VIEWS.entregas={
   shell:()=>{const fixo=ehEntregador();const a=meuAcesso();const eu=fixo?byId('fornecedores',a.entregadorId)?.nome:'';return `<div class="bar"><div class="grow"><h1>${fixo?'Minhas entregas':'Entregas'}</h1><p class="sub" style="margin:0">${fixo?(eu?'Olá, '+esc(eu.split(' ')[0])+'! Pegue as entregas que vai levar.':''):'Encomendas com entrega e quem está levando cada uma.'}</p></div>${fixo?'':`<select id="etsel" style="width:auto" aria-label="Entregador"><option value="">Todos os entregadores</option>${entregadores().map(f=>`<option value="${esc(f.id)}" ${etg.sel===f.id?'selected':''}>${esc(f.nome)}</option>`).join('')}</select>${meuPerfil()==='admin'?'<button class="btn g" id="etbz">Taxas por bairro</button>':''}`}</div>
    <div class="chips" id="etch" style="margin-bottom:14px">${[['livres','Para pegar'],['minhas',fixo?'Comigo':'Com entregador'],['hoje','Entregues hoje']].map(([k,n])=>`<button class="chip ${etg.aba===k?'on':''}" data-k="${k}">${n} <b data-c="${k}"></b></button>`).join('')}</div><div id="etl"></div>`},
@@ -839,15 +907,15 @@ VIEWS.entregas={
        <p style="margin:10px 0 4px">${p.bairro?'<b>'+esc(p.bairro)+'</b> · ':''}${end?esc(end.replace(/\n/g,', ')):'<span class="muted">Sem endereço</span>'}</p>
        <p class="small muted" style="margin:0 0 6px">Valor da entrega: <b>${brl(taxaEnt(p))}</b></p>
        <ul class="list small">${(p.itens||[]).map(i=>`<li><span>${fmtQ(i.qtd)}× ${esc(i.nome)}</span></li>`).join('')}</ul>
-       <p style="margin:8px 0">${cobrar>0.004&&!['ifood','keeta'].includes(origemDe(p))?`<span class="tag warn">Cobrar na entrega: ${brl(cobrar)}</span>`:'<span class="tag ok">Já pago</span>'} <span class="tag no">${esc(ETAPAS.find(x=>x[0]===e)?.[1]||'')}</span></p>
+       <p style="margin:8px 0">${cobrar>0.004&&!['ifood','keeta'].includes(origemDe(p))?`<span class="tag warn">Cobrar na entrega: ${brl(cobrar)}</span>`:'<span class="tag ok">Já pago</span>'} <span class="tag no">${esc(ETAPAS.find(x=>x[0]===e)?.[1]||'')}</span> ${integTag(p)}</p>
        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">${end?`<a class="btn g s" target="_blank" rel="noopener noreferrer" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent((end+(p.bairro?', '+p.bairro:'')).replace(/\n/g,', '))}">Abrir no mapa</a>`:''}${c?.telefone?waIco(c.telefone,ola(c.nome)+'Sou o entregador da '+(EMP.nome||'doceria')+'. Estou a caminho com o seu pedido!'):''}
         ${etg.aba==='livres'&&(fixo||eid)?`<button class="btn s" data-pg>${fixo?'Pegar esta entrega':'Passar para '+esc(byId('fornecedores',eid)?.nome||'')}</button>`:''}
-        ${etg.aba==='minhas'&&(meu||!fixo)?'<button class="btn g s" data-sl>Soltar</button><button class="btn s" data-ok>Entregue</button>':''}</div></div>`}).join('')}</div>`
+        ${etg.aba==='minhas'&&(meu||!fixo)?'<button class="btn g s" data-sl>Soltar</button>'+(integ(p)?'':'<button class="btn s" data-ok>Entregue</button>'):''}</div></div>`}).join('')}</div>`
       :vazio(etg.aba==='hoje'?'cal':'check',etg.aba==='livres'?'Nenhuma entrega esperando entregador':etg.aba==='minhas'?'Nenhuma entrega em andamento':'Nenhuma entrega hoje ainda',etg.aba==='livres'?'As encomendas com entrega e sem entregador aparecem aqui.':''));
     if(etg.aba==='livres'&&!fixo&&!eid&&l.length)$('#etl').insertAdjacentHTML('afterbegin','<p class="small muted" style="margin:0 0 10px">Escolha um entregador no alto para passar entregas para ele.</p>');
     const pid=b=>b.closest('[data-id]').dataset.id;
     $('#etl').querySelectorAll('[data-pg]').forEach(b=>b.onclick=async()=>{const p=byId('pedidos',pid(b));if(!p)return;if(p.entregadorId&&p.entregadorId!==eid){toast('Outro entregador já pegou esta entrega.');return}b.disabled=true;try{await save('pedidos',{...p,entregadorId:eid,pegaEm:Date.now(),...(!num(p.taxaEntrega)&&taxaEnt(p)?{taxaEntrega:taxaEnt(p)}:{})});toast('Entrega com '+(fixo?'você':byId('fornecedores',eid)?.nome||'o entregador'))}catch{b.disabled=false}});
-    $('#etl').querySelectorAll('[data-sl]').forEach(b=>b.onclick=()=>{const p=byId('pedidos',pid(b));confirmar('Soltar esta entrega? Ela volta para "Para pegar".',async()=>{await save('pedidos',{...p,entregadorId:'',pegaEm:''})},'Soltar')});
+    $('#etl').querySelectorAll('[data-sl]').forEach(b=>b.onclick=()=>{const p=byId('pedidos',pid(b));if(integ(p)&&p.externo.despachadoEm){toast('O '+platNome(p)+' já foi avisado que o pedido saiu. Não dá para soltar.');return}confirmar('Soltar esta entrega? Ela volta para "Para pegar".',async()=>{await save('pedidos',{...p,entregadorId:'',pegaEm:''})},'Soltar')});
     $('#etl').querySelectorAll('[data-ok]').forEach(b=>b.onclick=()=>{const id=pid(b);confirmar('Marcar o pedido como entregue?',async()=>{await moverPedido(id,'entregue');toast('Entrega registrada')},'Entregue')});
   }
 };
@@ -1634,7 +1702,7 @@ VIEWS.empresa={
 const COLS_FORA=['acessos','solicitacoes'];
 async function exportarTudo(){
   if(!dl){toast('Download indisponível nesta visualização.');return}
-  const colecoes={};COLS.filter(c=>!COLS_FORA.includes(c)).forEach(c=>colecoes[c]=S[c].map(x=>({...x})));
+  const colecoes={};COLS.filter(c=>!COLS_FORA.includes(c)).forEach(c=>colecoes[c]=S[c].map(x=>({...x})));colecoes.pedidos.push(...S.cancelados.map(x=>({...x})));
   const json={app:'DoceGestão',versao:1,exportadoEm:new Date().toISOString(),colecoes,config:{empresa:{...EMP}}};
   const tot=Object.values(colecoes).reduce((s,a)=>s+a.length,0);
   try{await dl.save({filename:'docegestao-dados-'+today()+'.json',data:new Blob([JSON.stringify(json)],{type:'application/json'})});toast(tot+' registros exportados')}catch(err){if(err?.code!=='declined')toast('Não foi possível exportar.')}
@@ -2047,7 +2115,7 @@ VIEWS.pedidos={
     this.acoes($('#pdlst'));
   },
   acoes(root){const pid=el=>byId('pedidos',el.closest('[data-id]').dataset.id);
-    root.querySelectorAll('[data-en]').forEach(c=>c.onchange=()=>{const p=pid(c);const on=c.checked;c.checked=!on;moverPedido(p.id,on?'entregue':'pronto').then(()=>toast(on?'Pedido entregue':'Pedido voltou para Pronto'))});
+    root.querySelectorAll('[data-en]').forEach(c=>c.onchange=()=>{const p=pid(c);const on=c.checked;c.checked=!on;moverPedido(p.id,on?'entregue':'pronto').then(r=>{if(r!==false)toast(on?'Pedido entregue':'Pedido voltou para Pronto')})});
     root.querySelectorAll('[data-pg]').forEach(c=>c.onchange=()=>{const p=pid(c);const on=c.checked;c.checked=!on;togglePago(p,on)});
     root.querySelectorAll('[data-xp]').forEach(b=>b.onclick=()=>{const id=b.closest('[data-id]').dataset.id;pdv.abre=pdv.abre===id?'':id;this.fill()});
     root.querySelectorAll('[data-ab]').forEach(b=>b.onclick=()=>editPedido(pid(b)));
@@ -2091,7 +2159,7 @@ function temposModal(){const T=temposCfg();const f=(id,lab,v,ex='')=>field(id,la
       try{await salvaEmpresa({...EMP,tempos});closeModal();refresh();toast('Tempos de produção salvos')}catch{}};
   })}
 setInterval(()=>{if(cur==='producao'&&!$('#ov').classList.contains('open')&&!document.querySelector('.tk.dragging'))refresh()},30000);
-async function moverPedido(id,e,extra={}){const p=byId('pedidos',id);if(!p||p.etapa===e)return;const bx=['pronto','entregue'].includes(e)&&!p.baixaEstoque&&necessidade([p]).size>0;
+async function moverPedido(id,e,extra={}){const p=byId('pedidos',id);if(!p||p.etapa===e)return;if(integ(p)){toast('Este pedido é atualizado sozinho pelo '+platNome(p)+'.');refresh();return false}const bx=['pronto','entregue'].includes(e)&&!p.baixaEstoque&&necessidade([p]).size>0;
   await save('pedidos',{...p,etapa:e,etapaEm:Date.now(),entregueEm:e==='entregue'?today():'',...(e==='entregue'&&p.tipoEntrega==='entrega'&&!num(p.taxaEntrega)&&taxaEnt(p)?{taxaEntrega:taxaEnt(p)}:{}),...extra,...(bx?{baixaEstoque:true}:{})});if(bx){await baixaPedido(p);toast('Ingredientes do pedido baixados do estoque')}
   if(p.externo){const pl=p.externo.plataforma==='keeta'?'Keeta':'iFood';const msg={preparo:'pedido aceito',decoracao:'',pronto:'pronto para retirada',entregue:'pedido despachado'}[e];if(msg)toast(pl+' avisado do status: '+msg+(p.externo.simulado?' (simulação)':''))}}
 VIEWS.producao={
@@ -2100,7 +2168,8 @@ VIEWS.producao={
   fill(){
     const t=today();const lim=addDays(t,-7);const ativos=S.pedidos.filter(p=>p.etapa!=='entregue');
     const pz=new Map();S.pedidos.forEach(p=>{const z=prazoPed(p);if(z)pz.set(p.id,z)});const nAtr=[...pz.values()].filter(z=>z.nivel==='atr').length,nAtn=[...pz.values()].filter(z=>z.nivel==='atn').length;
-    $('#kal').innerHTML=nAtr||nAtn?`<div class="albar ${nAtr?'atr':'atn'}"><svg class="i"><use href="#i-alerta"/></svg>${[nAtr?nAtr+' pedido(s) atrasado(s)':'',nAtn?nAtn+' perto do prazo':''].filter(Boolean).join(' · ')}</div>`:'';
+    const canc=S.cancelados.filter(p=>(p.canceladoEm||0)>Date.now()-864e5);
+    $('#kal').innerHTML=(canc.length?`<div class="albar atr"><svg class="i"><use href="#i-alerta"/></svg>Cancelado${canc.length>1?'s':''} pela plataforma nas últimas 24 h: ${canc.map(p=>esc(platNome(p)+' #'+(p.codigo||numPed(p))+(p.clienteNome?' ('+p.clienteNome+')':''))).join(', ')}</div>`:'')+(nAtr||nAtn?`<div class="albar ${nAtr?'atr':'atn'}"><svg class="i"><use href="#i-alerta"/></svg>${[nAtr?nAtr+' pedido(s) atrasado(s)':'',nAtn?nAtn+' perto do prazo':''].filter(Boolean).join(' · ')}</div>`:'');
     $('#kfc').innerHTML=[['','Todos'],...ORIGENS].map(([k,n])=>`<button class="chip ${kf===k?'on':''}" data-o="${k}">${n} <span class="muted small">${ativos.filter(p=>!k||origemDe(p)===k).length}</span></button>`).join('');
     $('#kfc').querySelectorAll('button').forEach(b=>b.onclick=()=>{kf=b.dataset.o;this.fill()});
     $('#kvw').innerHTML=[['quadro','Quadro'],['lista','Lista']].map(([k,n])=>`<button class="chip ${kv===k?'on':''}" data-v="${k}">${n}</button>`).join('');
@@ -2110,11 +2179,11 @@ VIEWS.producao={
       let ps=S.pedidos.filter(p=>etapaDe(p)===k&&(!kf||origemDe(p)===kf));
       if(k==='entregue')ps=ps.filter(p=>(p.entregueEm||p.entrega||'')>=lim);
       ps.sort((a,b)=>((a.entrega||'9')+(a.hora||'')).localeCompare((b.entrega||'9')+(b.hora||'')));
-      return `<div class="col" data-e="${k}"><h3><i style="background:${['#94a3b8','#f59e0b','#10b981','#6b7280'][ix]}"></i><span>${n}</span><span class="tag no">${ps.length}</span></h3>${ps.map(p=>{const z=pz.get(p.id);return `<div class="tk ${z&&z.nivel!=='ok'?'al-'+z.nivel:''}" draggable="true" data-id="${esc(p.id)}">
-        <div style="display:flex;gap:6px;align-items:center;margin-bottom:6px;flex-wrap:wrap">${origemTag(p)}<span class="small muted">Nº ${esc(numPed(p))}</span>${p.externo?.simulado?'<span class="tag no">Simulação</span>':''}</div><b>${esc(tituloPed(p))}</b>${subPed(p)?`<span class="small muted">${esc(subPed(p))}</span>`:''}
+      return `<div class="col" data-e="${k}"><h3><i style="background:${['#94a3b8','#f59e0b','#10b981','#6b7280'][ix]}"></i><span>${n}</span><span class="tag no">${ps.length}</span></h3>${ps.map(p=>{const z=pz.get(p.id);return `<div class="tk ${z&&z.nivel!=='ok'?'al-'+z.nivel:''}" draggable="${integ(p)?'false':'true'}" data-id="${esc(p.id)}">
+        <div style="display:flex;gap:6px;align-items:center;margin-bottom:6px;flex-wrap:wrap">${origemTag(p)}<span class="small muted">Nº ${esc(numPed(p))}</span>${p.externo?.simulado?'<span class="tag no">Simulação</span>':''}${integTag(p)}</div><b>${esc(tituloPed(p))}</b>${subPed(p)?`<span class="small muted">${esc(subPed(p))}</span>`:''}
         ${p.entrega?`<div class="d ${p.entrega<t&&k!=='entregue'?'late':''}">${p.entrega===t?'Entrega hoje':'Entrega '+esc(fdate(p.entrega))}${p.hora?' às '+esc(p.hora):''}</div>`:''}
         ${z?`<div class="prz ${z.nivel}"><svg class="i" style="width:14px;height:14px"><use href="#i-relogio"/></svg>${esc(z.txt)}</div>`:''}
-        <div class="mv"><button data-m="-1" ${ix===0?'disabled':''} aria-label="Etapa anterior">‹</button><button data-ed="1">Abrir</button>${p.externo&&k==='fila'?'<button data-m="1" style="flex:2;background:var(--acc);color:#fff;border-color:var(--acc)">Aceitar</button>':`<button data-m="1" ${ix===ETAPAS.length-1?'disabled':''} aria-label="Próxima etapa">›</button>`}</div></div>`}).join('')||'<p class="small muted" style="margin:6px">Vazio</p>'}</div>`}).join('');
+        <div class="mv">${integ(p)?'<button data-ed="1">Abrir</button>':`<button data-m="-1" ${ix===0?'disabled':''} aria-label="Etapa anterior">‹</button><button data-ed="1">Abrir</button>${p.externo&&k==='fila'?'<button data-m="1" style="flex:2;background:var(--acc);color:#fff;border-color:var(--acc)">Aceitar</button>':`<button data-m="1" ${ix===ETAPAS.length-1?'disabled':''} aria-label="Próxima etapa">›</button>`}`}</div></div>`}).join('')||'<p class="small muted" style="margin:6px">Vazio</p>'}</div>`}).join('');
     const mover=moverPedido;
     if(kv==='lista'){
       const ETQ=['#94a3b8','#f59e0b','#10b981','#6b7280'];
@@ -2123,7 +2192,7 @@ VIEWS.producao={
       $('#kl').innerHTML=ls.length?`<div class="scroll"><table class="stack"><thead><tr><th>Entrega</th><th>Pedido</th><th>Cliente</th><th>Etapa</th><th class="num">Valor</th><th></th></tr></thead><tbody>${ls.map(p=>{const k=etapaDe(p);const ix=ETAPAS.findIndex(e=>e[0]===k);return `<tr><td>${p.entrega?`<span class="tag ${p.entrega<t&&k!=='entregue'?'warn':p.entrega===t?'ok':'no'}">${p.entrega===t?'Hoje':esc(fdate(p.entrega))}${p.hora?' '+esc(p.hora):''}</span>`:'<span class="muted">-</span>'}</td>
         <td>${origemTag(p)} <span class="small muted">Nº ${esc(numPed(p))}</span>${p.externo?.simulado?' <span class="tag no">Simulação</span>':''}<br><b>${esc(tituloPed(p))}</b>${(p.itens||[]).length?`<br><span class="small muted">${esc(p.itens.map(i=>i.qtd+'× '+i.nome).join(', '))}</span>`:''}</td>
         <td>${esc(clienteNome(p))}</td>
-        <td><select data-et="${esc(p.id)}" aria-label="Etapa" style="min-width:140px;border-left:4px solid ${ETQ[ix]||ETQ[0]}">${ETAPAS.map(([e,n])=>`<option value="${e}" ${e===k?'selected':''}>${n}</option>`).join('')}</select></td>
+        <td>${integ(p)?`<b>${esc(ETAPAS[ix]?.[1]||'')}</b><br>${integTag(p)}`:`<select data-et="${esc(p.id)}" aria-label="Etapa" style="min-width:140px;border-left:4px solid ${ETQ[ix]||ETQ[0]}">${ETAPAS.map(([e,n])=>`<option value="${e}" ${e===k?'selected':''}>${n}</option>`).join('')}</select>`}</td>
         <td class="num">${p.valor?`<b>${brl(p.valor)}</b><br>${num(p.pago)>=num(p.valor)?'<span class="tag ok">Pago</span>':'<span class="small muted">falta '+brl(num(p.valor)-num(p.pago))+'</span>'}`:'-'}</td>
         <td style="white-space:nowrap"><button class="btn l s" data-pi="${esc(p.id)}">Imprimir</button> <button class="btn l s" data-ab="${esc(p.id)}">Abrir</button></td></tr>`}).join('')}</tbody></table></div>`
         :`<div class="empty"><b>Nenhum pedido</b>Use o botão Novo pedido.</div>`;
@@ -2260,25 +2329,28 @@ function itensEditor(itens,op={}){
     value:()=>itens.filter(i=>i.produtoId||i.nome).map(i=>({produtoId:i.produtoId||'',nome:i.nome||byId('produtos',i.produtoId)?.nome||'',qtd:num(i.qtd),preco:num(i.preco)}))};
 }
 
-function editPedido(p){
+function editPedido(p){const ig=integ(p);
   const it=itensEditor((p.itens||[]).map(i=>({...i})),{catalogo:p.catalogoId});
   openModal(`<h2>${p.id?'Pedido Nº '+esc(numPed(p))+' · '+esc(tituloPed(p)):'Novo pedido'}</h2>
-   <div class="fg"><div><label for="qor">Origem</label><select id="qor">${ORIGENS.map(([k,n])=>`<option value="${k}" ${origemDe(p)===k?'selected':''}>${n}</option>`).join('')}</select></div>${field('qcod','Nº do pedido na plataforma',p.codigo||'','text','placeholder="Ex.: código do iFood ou Keeta"')}${field('qt','Título',p.titulo||'','text','placeholder="Ex.: Bolo de aniversário 2 kg"')}<div><label for="qc">Cliente${!p.clienteId&&p.clienteNome?' (no app: '+esc(p.clienteNome)+')':''}</label><select id="qc" data-cli>${clienteOpts(p.clienteId)}</select></div>
+   ${ig?`<div class="alb" style="cursor:default"><svg class="i"><use href="#i-producao"/></svg><span>Pedido do <b>${platNome(p)}</b>${p.externo.contaNome?' ('+esc(p.externo.contaNome)+')':''}. Status: <b>${esc(p.externo.statusTexto||'')}</b>. A etapa, o valor e o pagamento vêm da plataforma e mudam sozinhos.${p.tipoEntrega==='plataforma'?' A entrega é feita pelo '+platNome(p)+'.':''}</span></div>`:''}<div class="fg"><div><label for="qor">Origem</label><select id="qor" ${ig?'disabled':''}>${ORIGENS.map(([k,n])=>`<option value="${k}" ${origemDe(p)===k?'selected':''}>${n}</option>`).join('')}</select></div>${field('qcod','Nº do pedido na plataforma',p.codigo||'','text','placeholder="Ex.: código do iFood ou Keeta"'+(ig?' disabled':''))}${field('qt','Título',p.titulo||'','text','placeholder="Ex.: Bolo de aniversário 2 kg"')}<div><label for="qc">Cliente${!p.clienteId&&p.clienteNome?' (no app: '+esc(p.clienteNome)+')':''}</label><select id="qc" data-cli>${clienteOpts(p.clienteId)}</select></div>
    ${field('qe','Data de entrega',p.entrega||'','date')}${field('qh','Horário',p.hora||'','time')}
-   <div><label for="qet">Etapa</label><select id="qet">${ETAPAS.map(([k,n])=>`<option value="${k}" ${etapaDe(p)===k?'selected':''}>${n}</option>`).join('')}</select></div>
-   ${field('qv','Valor total (R$)',p.valor?String(p.valor).replace('.',','):'','text','inputmode="decimal"')}${field('qg','Já pago / sinal (R$)',p.pago?String(p.pago).replace('.',','):'','text','inputmode="decimal"')}</div>
+   <div><label for="qet">Etapa</label><select id="qet" ${ig?'disabled':''}>${ETAPAS.map(([k,n])=>`<option value="${k}" ${etapaDe(p)===k?'selected':''}>${n}</option>`).join('')}</select></div>
+   ${field('qv','Valor total (R$)',p.valor?String(p.valor).replace('.',','):'','text','inputmode="decimal"'+(ig?' disabled':''))}${field('qg','Já pago / sinal (R$)',p.pago?String(p.pago).replace('.',','):'','text','inputmode="decimal"'+(ig?' disabled':''))}</div>
    <div class="sum" id="qsum" style="margin-top:12px"></div>
    ${entregaUI('qx',p)}<div style="height:12px"></div>
    ${it.html()}
    <div style="margin-top:12px"><label for="qo">Observações (sabor, recheio, decoração, endereço)</label><textarea id="qo">${esc(p.obs||'')}</textarea></div>
-   <div class="acts">${p.id?'<button class="btn l del" id="pdl">Apagar</button>':''}${p.id?'<button class="btn g" id="pim">Imprimir</button>':''}<button class="btn g" id="pcn">Cancelar</button><button class="btn" id="psv">Salvar</button></div>`,()=>{
+   <div class="acts">${p.id&&!ig?'<button class="btn l del" id="pdl">Apagar</button>':''}${p.id?'<button class="btn g" id="pim">Imprimir</button>':''}<button class="btn g" id="pcn">Cancelar</button><button class="btn" id="psv">Salvar</button></div>`,()=>{
     const qs=()=>{const t=num(val('qv')),g=num(val('qg'));$('#qsum').innerHTML=`<span class="big">Total</span><span class="num big">${brl(t)}</span><span>Já pago / sinal</span><span class="num">−${brl(g)}</span><span class="big">Saldo a pagar</span><span class="num big">${brl(Math.max(0,t-g))}</span>`};
     it.bind(()=>{const v=$('#qv');if(!v.dataset.touched)v.value=totalItens(it.value())?String(totalItens(it.value()).toFixed(2)).replace('.',','):v.value;qs()});
     bindEntrega('qx','#qc');$('#qv').oninput=e=>{e.target.dataset.touched=1;qs()};$('#qg').oninput=qs;qs();if(p.valor)$('#qv').dataset.touched=1;
     $('#pcn').onclick=closeModal;if(p.id)$('#pim').onclick=()=>{const cfg=impCfg();imprimir([cupomPedido(p,cfg,true),cfg.producao?cupomPedido(p,cfg,false):null],'pedido-'+nomeArq(p.titulo||'pedido')+'.pdf',cfg)};
-    if(p.id)$('#pdl').onclick=()=>confirmar('Apagar esta encomenda?',()=>del('pedidos',p.id));
+    if(p.id&&!ig)$('#pdl').onclick=()=>confirmar('Apagar esta encomenda?',()=>del('pedidos',p.id));
     $('#psv').onclick=async()=>{const itens=it.value();const t=val('qt')||(itens[0]?itens[0].nome:'');if(!t){toast('Dê um título à encomenda.');return}
-      const np={...p,origem:$('#qor').value,codigo:val('qcod'),titulo:t,clienteId:$('#qc').value,entrega:val('qe'),hora:val('qh'),etapa:$('#qet').value,valor:num(val('qv')),pago:num(val('qg')),...lerEntrega('qx'),catalogoId:it.catalogo(),itens,obs:val('qo')};await save('pedidos',np);if(p.orcamentoId)await pedParaOrc(np);closeModal();toast('Pedido salvo')};
+      let np={...p,origem:$('#qor').value,codigo:val('qcod'),titulo:t,clienteId:$('#qc').value,entrega:val('qe'),hora:val('qh'),etapa:$('#qet').value,valor:num(val('qv')),pago:num(val('qg')),...lerEntrega('qx'),catalogoId:it.catalogo(),itens,obs:val('qo')};
+      if(ig){const f=byId('pedidos',p.id)||p;const le=lerEntrega('qx');const eg=f.tipoEntrega==='entrega'?le.entregadorId:'';
+        np={...f,titulo:t,clienteId:$('#qc').value,entrega:val('qe'),hora:val('qh'),catalogoId:it.catalogo(),itens,obs:val('qo'),...(f.tipoEntrega==='entrega'?{enderecoEntrega:le.enderecoEntrega||f.enderecoEntrega,bairro:le.bairro||f.bairro}:{}),entregadorId:eg,pegaEm:eg?(eg===f.entregadorId?f.pegaEm:Date.now()):''}}
+      await save('pedidos',np);if(p.orcamentoId)await pedParaOrc(np);closeModal();toast('Pedido salvo')};
   });
 }
 

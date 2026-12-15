@@ -342,7 +342,52 @@
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible' && sb && sessao) sb.auth.getSession().catch(() => {});
   });
-  window.DG_PLATAFORMA = Object.freeze({ sair: () => sb?.auth.signOut().then(() => location.reload()), importar });
+  // iFood e Keeta: contas na tabela integracoes_contas (só a dona). A chave (client secret) é gravada
+  // mas nunca volta para o navegador; deixar em branco ao editar mantém a que já está salva.
+  const COLS_INTEG = 'id,plataforma,nome,ativo,merchant_id,loja_plataforma,client_id,confirmar_auto,avisar_saida,url_base,rotas,criado_em,atualizado_em';
+  const CAMPOS_INTEG = ['plataforma', 'nome', 'ativo', 'merchant_id', 'loja_plataforma', 'client_id', 'client_secret', 'confirmar_auto', 'avisar_saida', 'url_base', 'rotas'];
+  const integErro = (e) => new Error(/permission|row-level|42501/i.test(String(e.message || e.code)) ? 'Só a dona da conta pode mexer nas integrações.' : (e.message || 'Erro no banco.'));
+  const integracoes = Object.freeze({
+    async listar() {
+      const { data, error } = await comSessao(() => sb.from('integracoes_contas').select(COLS_INTEG).order('criado_em'));
+      if (error) throw integErro(error);
+      const { data: est } = await comSessao(() => sb.from('integracoes_estado').select('conta_id,token_expira,ultima_sync,ultimo_ok,ultimo_erro,pedidos,eventos'));
+      const m = new Map((est || []).map((e) => [e.conta_id, e]));
+      return (data || []).map((c) => ({ ...c, estado: m.get(c.id) || null }));
+    },
+    async salvar(c) {
+      const linha = {};
+      for (const k of CAMPOS_INTEG) if (c[k] !== undefined) linha[k] = c[k];
+      if (!linha.client_secret) delete linha.client_secret;
+      linha.atualizado_em = new Date().toISOString();
+      if (c.id) {
+        const { error } = await comSessao(() => sb.from('integracoes_contas').update(linha).eq('id', c.id));
+        if (error) throw integErro(error);
+        return c.id;
+      }
+      const id = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(36).slice(2)).replace(/-/g, '').slice(0, 20);
+      const { error } = await comSessao(() => sb.from('integracoes_contas').insert({ id, ...linha }));
+      if (error) throw integErro(error);
+      return id;
+    },
+    async apagar(id) {
+      const { error } = await comSessao(() => sb.from('integracoes_contas').delete().eq('id', id));
+      if (error) throw integErro(error);
+    },
+    // acao: 'testar' (só confere o login na plataforma) ou 'sincronizar' (busca pedidos agora).
+    async executar(contaId, acao = 'sincronizar') {
+      const { data } = await sb.auth.getSession();
+      const tk = data?.session?.access_token;
+      if (!tk) throw new Error('Entre de novo no sistema.');
+      const q = new URLSearchParams({ acao });
+      if (contaId) q.set('conta', contaId);
+      const r = await fetch('/api/integracoes/sincronizar?' + q, { method: 'POST', headers: { Authorization: 'Bearer ' + tk } });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.erro || ('Erro ' + r.status));
+      return j;
+    },
+  });
+  window.DG_PLATAFORMA = Object.freeze({ sair: () => sb?.auth.signOut().then(() => location.reload()), importar, integracoes });
 
   // Faixa fixa no topo quando não é o sistema real, para ninguém confundir.
   function faixaTeste(url) {
