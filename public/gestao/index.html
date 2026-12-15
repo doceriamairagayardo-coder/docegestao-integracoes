@@ -278,6 +278,7 @@ input.ck{width:20px;height:20px;min-height:0;padding:0;accent-color:var(--ok);cu
 .list{margin:0;padding:0}
 .cat{display:flex;flex-direction:column;gap:10px}
 .cat .h{display:flex;justify-content:space-between;gap:10px;align-items:start}
+.cat .usos{display:flex;gap:4px;flex-wrap:nowrap;margin-top:-4px;min-width:0}.cat .usos .tag{font-size:11.5px;padding:3px 7px;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .chk{display:grid;grid-template-columns:auto minmax(0,1fr) 120px;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
 .chk input[type=checkbox]{width:20px;height:20px;min-height:0;accent-color:var(--acc)}
 @media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mute);font-size:12.5px;font-weight:700}.stack td:empty{display:none}}
@@ -3226,7 +3227,7 @@ VIEWS.catalogos={
   bind(){$('#gnv').onclick=()=>editCat({ativo:true,itens:[]})},
   fill(){
     const cs=[...S.catalogos].sort((a,b)=>a.nome.localeCompare(b.nome));
-    $('#gl').innerHTML=cs.length?cs.map(c=>`<div class="card cat"><div class="h"><div><h2 style="margin:0">${esc(c.nome)}</h2><span class="small muted">${(c.itens||[]).length} produtos</span><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">${USOS_CAT.map(([k,n])=>`<span class="tag ${c.usos?.[k]?'ok':'no'}" title="${c.usos?.[k]?'Ligado':'Desligado'}">${c.usos?.[k]?'✓ ':''}${esc(n.split(' /')[0])}</span>`).join('')}</div></div>${c.ativo===false?'<span class="tag no">Inativo</span>':'<span class="tag ok">Ativo</span>'}</div>
+    $('#gl').innerHTML=cs.length?cs.map(c=>`<div class="card cat"><div class="h"><div><h2 style="margin:0">${esc(c.nome)}</h2><span class="small muted">${(c.itens||[]).length} produtos</span></div>${c.ativo===false?'<span class="tag no">Inativo</span>':'<span class="tag ok">Ativo</span>'}</div><div class="usos">${USOS_CAT.map(([k,n])=>`<span class="tag ${c.usos?.[k]?'ok':'no'}" title="${c.usos?.[k]?'Ligado':'Desligado'}">${c.usos?.[k]?'✓ ':''}${esc(n.split(' /')[0])}</span>`).join('')}</div>
       ${c.descricao?`<p style="margin:0">${esc(c.descricao)}</p>`:''}
       <ul class="list">${(c.itens||[]).slice(0,6).map(i=>{const p=byId('produtos',i.produtoId);return p?`<li><span>${esc(p.nome)}</span><b>${brl(i.preco!==''&&i.preco!=null?i.preco:p.preco)}</b></li>`:''}).join('')}${(c.itens||[]).length>6?`<li class="muted">e mais ${(c.itens.length-6)}</li>`:''}</ul>
       <div class="row"><button class="btn g s" data-e="${esc(c.id)}">Editar</button><button class="btn g s pdfb" data-pf="${esc(c.id)}">PDF</button><button class="btn s" data-c="${esc(c.id)}">Copiar para enviar</button></div></div>`).join('')
