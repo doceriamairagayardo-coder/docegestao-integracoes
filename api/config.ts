@@ -7,7 +7,8 @@ export function GET(): Response {
   const chave = env('SUPABASE_PUBLISHABLE_KEY');
   if (!url || !chave) {
     const faltam = [!url && 'SUPABASE_URL', !chave && 'SUPABASE_PUBLISHABLE_KEY'].filter(Boolean).join(' e ');
-    return Response.json({ erro: `Falta ${faltam} na Vercel. Cadastre em Settings > Environment Variables e faça o Redeploy.` }, { status: 503 });
+    const onde = process.env.VERCEL_ENV === 'production' ? 'Production' : `Preview, branch ${process.env.VERCEL_GIT_COMMIT_REF || '?'}`;
+    return Response.json({ erro: `Falta ${faltam} na Vercel para este deploy (${onde}). Cadastre em Settings > Environment Variables marcando esse ambiente e faça o Redeploy.` }, { status: 503 });
   }
   const ambiente = process.env.VERCEL_ENV === 'production' ? 'producao' : process.env.VERCEL_ENV === 'preview' ? 'homologacao' : 'local';
   return Response.json({ supabaseUrl: url, supabaseKey: chave, ambiente }, { headers: { 'Cache-Control': 'no-store' } });
