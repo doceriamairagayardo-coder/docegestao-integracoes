@@ -946,11 +946,11 @@ VIEWS.integracoes={
 async function integExec(b,id,acao){const api=integApi();if(!api)return;const t=b.innerHTML;b.disabled=true;b.textContent=acao==='testar'?'Testando…':'Buscando…';
   try{const r=await api.executar(id,acao);const cs=r.contas||[];
     if(!cs.length)toast('Nenhuma conta ligada.');
-    else if(acao==='testar'){if(!cs[0].ok)toast('Falhou: '+(cs[0].erro||''));else if(cs[0].lojas?.length)integLojas(id,cs[0].lojas);else toast('Conexão com o '+(PLAT_TAG[cs[0].plataforma]?.[0]||'iFood')+' funcionando'+(cs[0].avisos?.length?'. '+cs[0].avisos[0]:''))}
+    else if(acao==='testar'){if(!cs[0].ok)toast('Falhou: '+(cs[0].erro||''));else if(cs[0].lojas?.length)integLojas(id,cs[0].lojas,cs[0].avisos,cs[0].plataforma);else toast('Conexão com o '+(PLAT_TAG[cs[0].plataforma]?.[0]||'iFood')+' funcionando'+(cs[0].avisos?.length?'. '+cs[0].avisos[0]:''))}
     else{const n=cs.reduce((s,c)=>s+c.novos,0),u=cs.reduce((s,c)=>s+c.atualizados,0),er=cs.filter(c=>!c.ok);toast(er.length?'Erro em '+er.map(c=>c.nome).join(', ')+': '+(er[0].erro||''):n||u?`${n} pedido(s) novo(s), ${u} atualizado(s)`:'Nenhuma novidade nas plataformas')}
   }catch(e){toast(e.message||'Erro')}b.disabled=false;b.innerHTML=t;integCarrega()}
-function integLojas(id,lojas){const c=(itg.lista||[]).find(x=>x.id===id);
-  openModal(`<h2>Conexão funcionando</h2><p class="muted">Aplicativo autenticado na API do iFood. Estas são as lojas que ele enxerga, com o status que o cliente vê no iFood. Marque as que esta conta deve receber.</p>
+function integLojas(id,lojas,avisos=[],plat='ifood'){const c=(itg.lista||[]).find(x=>x.id===id);const pn=PLAT_TAG[plat]?.[0]||'iFood';
+  openModal(`<h2>Conexão funcionando</h2><p class="muted">Aplicativo autenticado na API do ${pn}. Estas são as lojas que ele enxerga, com o status que o cliente vê no ${pn}. Marque as que esta conta deve receber.</p>${(avisos||[]).map(a=>`<p class="small" style="margin:6px 0 0">${esc(a)}</p>`).join('')}
    <div style="display:grid;gap:8px;margin:12px 0">${lojas.map(l=>`<label style="display:flex;gap:10px;align-items:center;cursor:pointer"><input type="checkbox" data-lj="${esc(l.id)}" ${!c?.merchant_id||c.merchant_id.includes(l.id)?'checked':''} style="width:auto;min-height:0"><span><b>${esc(l.nome||'Loja')}</b>${l.status?` <span class="tag ${l.aberta?'ok':'warn'}">${esc(l.status)}</span>`:''}<br><span class="small muted">${esc(l.id)}</span></span></label>`).join('')}</div>
    <div class="acts"><button class="btn g" id="iljx">Fechar</button><button class="btn" id="iljs">Usar estas lojas</button></div>`,()=>{
     $('#iljx').onclick=closeModal;
@@ -983,8 +983,8 @@ function integModal(c){const novo=!c.id;const pl=c.plataforma||'ifood';const r=c
     const ajusta=()=>{const p=$('#igp').value;const m=ehMeta(p);
       $('#iglw').hidden=p!=='keeta';$('#igciw').hidden=m;$('#igapw').hidden=!m;$('#igvtw').hidden=!m;$('#ighk').hidden=!m;$('#igasw').hidden=m;$('#igadv').hidden=m;
       $('#ighkf').textContent=p==='instagram'?'messages (Instagram)':'messages';
-      lab('igm',p==='whatsapp'?'ID do número de telefone (Phone number ID)':p==='instagram'?'ID da conta do Instagram':'ID da loja na plataforma (merchant ID)');
-      $('#igm').placeholder=p==='ifood'?'iFood: deixe vazio e use Testar conexão':p==='whatsapp'?'Ex.: 123456789012345':p==='instagram'?'Ex.: 17841400000000000':'';
+      $('#iglw').hidden=true;lab('igm',p==='keeta'?'ID da loja na Keeta (número que aparece no portal)':p==='whatsapp'?'ID do número de telefone (Phone number ID)':p==='instagram'?'ID da conta do Instagram':'ID da loja na plataforma (merchant ID)');
+      $('#igm').placeholder=p==='ifood'?'iFood: deixe vazio e use Testar conexão':p==='keeta'?'Ex.: 159416882':p==='whatsapp'?'Ex.: 123456789012345':p==='instagram'?'Ex.: 17841400000000000':'';
       lab('igcs',m?'Token de acesso':'Client Secret');
       $('#igcat').textContent=m?'Criar cliente e orçamento (Novo contato) sozinho quando chegar mensagem nova':'Aceitar os pedidos sozinho assim que chegarem';
       if(!m){$('#igu').placeholder=INTEG_PAD[p].url;INTEG_ROTAS.forEach(([k])=>$('#igr_'+k).placeholder=INTEG_PAD[p][k])}};
@@ -1324,6 +1324,9 @@ VIEWS.relatorios={
    A cada versão que vai para a produção, acrescente um item NO TOPO (id = data + letra).
    tipo: 'novo' | 'melhoria' | 'correcao'; admin:true = só aparece para o administrador. */
 const NOVIDADES=[
+  {id:'2026-12-15e',dia:'2026-12-15',titulo:'Produção mais limpa',itens:[
+    ['melhoria','A coluna Entregue mostra só os pedidos entregues hoje. Na virada do dia eles vão sozinhos para Concluídos.'],
+    ['novo','Produção ganhou as abas Concluídos e Cancelados, com período e busca. Os cancelados ficam guardados lá, fora do quadro.']]},
   {id:'2026-12-15d',dia:'2026-12-15',titulo:'iFood: cancelar e responder pelo sistema',itens:[
     ['novo','Pedido do iFood aberto agora tem Cancelar no iFood (com os motivos do próprio iFood) e Avisar pronto para retirar nos pedidos de retirada.'],
     ['novo','Quando o cliente pede para cancelar, aparece um aviso vermelho no pedido com o prazo e os botões Aceitar e Recusar.'],
@@ -2528,32 +2531,60 @@ setInterval(()=>{if(cur==='producao'&&!$('#ov').classList.contains('open')&&!doc
 async function moverPedido(id,e,extra={}){const p=byId('pedidos',id);if(!p||p.etapa===e)return;if(integ(p)){toast('Este pedido é atualizado sozinho pelo '+platNome(p)+'.');refresh();return false}const bx=['pronto','entregue'].includes(e)&&!p.baixaEstoque&&necessidade([p]).size>0;
   await save('pedidos',{...p,etapa:e,etapaEm:Date.now(),entregueEm:e==='entregue'?today():'',...(e==='entregue'&&p.tipoEntrega==='entrega'&&!num(p.taxaEntrega)&&taxaEnt(p)?{taxaEntrega:taxaEnt(p)}:{}),...extra,...(bx?{baixaEstoque:true}:{})});if(bx){await baixaPedido(p);toast('Ingredientes do pedido baixados do estoque')}
   if(p.externo){const pl=p.externo.plataforma==='keeta'?'Keeta':'iFood';const msg={preparo:'pedido aceito',decoracao:'',pronto:'pronto para retirada',entregue:'pedido despachado'}[e];if(msg)toast(pl+' avisado do status: '+msg+(p.externo.simulado?' (simulação)':''))}}
+/* Concluídos e cancelados da Produção: o Entregue do quadro mostra só o dia; o resto fica guardado aqui. */
+const entregueDia=p=>p.entregueEm||(p.etapaEm?ymd(new Date(p.etapaEm)):'')||p.entrega||'';
+let kaP='30',kaQ='';
+function prodArquivo(tipo){const t=today();const canc=tipo==='cancelados';
+  const quando=p=>canc?(p.canceladoEm?ymd(new Date(p.canceladoEm)):(p.entrega||'')):entregueDia(p);
+  const de=kaP==='tudo'?'':addDays(t,-Number(kaP));const q=kaQ.trim().toLowerCase();
+  const base=canc?S.cancelados:S.pedidos.filter(p=>etapaDe(p)==='entregue'&&entregueDia(p)<t);
+  const ls=base.filter(p=>(!kf||origemDe(p)===kf)&&(!de||quando(p)>=de)&&(!q||[numPed(p),p.codigo,p.titulo,tituloPed(p),clienteNome(p),...(p.itens||[]).map(i=>i.nome)].join(' ').toLowerCase().includes(q)))
+    .sort((a,b)=>canc?new Date(b.canceladoEm||0)-new Date(a.canceladoEm||0):quando(b).localeCompare(quando(a)));
+  const tot=ls.reduce((s,p)=>s+num(p.valor),0),mx=200;
+  const motivo=p=>{const e=p.externo||{};return e.cancelamentoPedido?'Pela loja'+(e.cancelamentoPedido.motivo?': '+e.cancelamentoPedido.motivo:''):e.disputa?.resposta==='aceitar'?'Pedido do cliente aceito':e.integrado?'No '+platNome(p):(p.motivoCancelamento||'')};
+  $('#kl').innerHTML=`<div class="bar" style="margin-bottom:12px;gap:10px;flex-wrap:wrap"><div class="chips" id="kap" style="padding:0">${[['7','7 dias'],['30','30 dias'],['90','90 dias'],['tudo','Tudo']].map(([k,n])=>`<button class="chip ${kaP===k?'on':''}" data-p="${k}">${n}</button>`).join('')}</div><input id="kaq" type="search" placeholder="Buscar nº, cliente ou título" value="${esc(kaQ)}" style="max-width:260px"><span class="grow"></span><span class="small muted">${qtdTxt(ls.length,'pedido','pedidos')}${tot?' · '+brl(tot):''}</span></div>
+  <p class="small muted" style="margin:0 0 10px">${canc?'Pedidos cancelados (no iFood, na Keeta ou pela loja). Ficam fora do quadro e das vendas.':'Pedidos entregues nos dias anteriores. Saem do quadro sozinhos na virada do dia.'}</p>`+
+  (ls.length?`<div class="scroll"><table class="stack"><thead><tr><th>${canc?'Cancelado em':'Entregue em'}</th><th>Pedido</th><th>Cliente</th>${canc?'<th>Motivo</th>':''}<th class="num">Valor</th><th></th></tr></thead><tbody>${ls.slice(0,mx).map(p=>`<tr${canc?' style="opacity:.8"':''}><td>${quando(p)?esc(fdate(quando(p))):'-'}</td>
+    <td>${origemTag(p)} <span class="small muted">Nº ${esc(numPed(p))}</span>${canc?' <span class="tag warn">Cancelado</span>':''}<br><b>${esc(tituloPed(p))}</b></td>
+    <td>${esc(clienteNome(p))}</td>${canc?`<td class="small">${esc(motivo(p))||'-'}</td>`:''}
+    <td class="num">${p.valor?brl(p.valor):'-'}</td>
+    <td style="white-space:nowrap">${canc?'':`<button class="btn l s" data-pi="${esc(p.id)}">Imprimir</button> `}<button class="btn l s" data-ab="${esc(p.id)}">Abrir</button></td></tr>`).join('')}</tbody></table></div>${ls.length>mx?`<p class="small muted">Mostrando os ${mx} mais recentes. Use a busca ou o período para achar os outros.</p>`:''}`
+  :`<div class="empty"><b>${canc?'Nenhum pedido cancelado':'Nenhum pedido concluído'}</b>${kaP==='tudo'&&!q?'':'Tente outro período ou outra busca.'}</div>`);
+  const ach=id=>base.find(p=>p.id===id);
+  $('#kap').querySelectorAll('button').forEach(b=>b.onclick=()=>{kaP=b.dataset.p;prodArquivo(tipo)});
+  const iq=$('#kaq');let tm;iq.oninput=()=>{clearTimeout(tm);tm=setTimeout(()=>{kaQ=iq.value;const c=iq.selectionStart;prodArquivo(tipo);const n=$('#kaq');n.focus();try{n.setSelectionRange(c,c)}catch{}},250)};
+  $('#kl').querySelectorAll('[data-pi]').forEach(b=>b.onclick=()=>{const p=ach(b.dataset.pi);imprimir([cupomPedido(p,impCfg(),false)],'pedido-'+nomeArq(p.titulo||'pedido')+'.pdf')});
+  $('#kl').querySelectorAll('[data-ab]').forEach(b=>b.onclick=()=>{const p=ach(b.dataset.ab);if(p)editPedido(p)});
+}
 VIEWS.producao={
   shell:()=>`<div class="bar"><div class="grow"><h1>Produção</h1><p class="sub" style="margin:0">Pedidos da loja, mesas, encomendas, iFood e Keeta. No quadro, arraste os cartões entre as etapas ou use as setas.</p></div><button class="btn g" id="ktp"><svg class="i"><use href="#i-relogio"/></svg>Tempos de produção</button></div><div id="kal"></div><div class="bar" style="margin-bottom:14px"><div class="chips" id="kvw" style="padding:0 12px 0 0;margin-right:4px;border-right:1px solid var(--line)"></div><div class="chips" id="kfc" style="padding:0"></div></div><div class="kb" id="kb" style="grid-template-columns:repeat(4,minmax(250px,1fr))"></div><div class="card" id="kl" hidden></div>`,
   bind(){$('#ktp').onclick=temposModal;},
   fill(){
-    const t=today();const lim=addDays(t,-7);const ativos=S.pedidos.filter(p=>p.etapa!=='entregue');
+    const t=today();const ativos=S.pedidos.filter(p=>p.etapa!=='entregue');const doDia=p=>etapaDe(p)!=='entregue'||entregueDia(p)>=t;
+    const nConc=S.pedidos.filter(p=>!doDia(p)&&(!kf||origemDe(p)===kf)).length,nCanc=S.cancelados.filter(p=>!kf||origemDe(p)===kf).length;
     const pz=new Map();S.pedidos.forEach(p=>{const z=prazoPed(p);if(z)pz.set(p.id,z)});const nAtr=[...pz.values()].filter(z=>z.nivel==='atr').length,nAtn=[...pz.values()].filter(z=>z.nivel==='atn').length;
     const canc=cancRecentes();
     $('#kal').innerHTML=(canc.length?`<div class="albar atr"><svg class="i"><use href="#i-alerta"/></svg>${canc.map(p=>esc('Pedido '+platNome(p)+' #'+(p.codigo||numPed(p))+(p.clienteNome?' ('+p.clienteNome+')':''))+' cancelado'+(p.externo?.cancelamentoPedido?' pela loja':' no '+platNome(p))).join(' · ')}</div>`:'')+(nAtr||nAtn?`<div class="albar ${nAtr?'atr':'atn'}"><svg class="i"><use href="#i-alerta"/></svg>${[nAtr?nAtr+' pedido(s) atrasado(s)':'',nAtn?nAtn+' perto do prazo':''].filter(Boolean).join(' · ')}</div>`:'');
-    $('#kfc').innerHTML=[['','Todos'],...ORIGENS].map(([k,n])=>`<button class="chip ${kf===k?'on':''}" data-o="${k}">${n} <span class="muted small">${ativos.filter(p=>!k||origemDe(p)===k).length}</span></button>`).join('');
+    $('#kfc').innerHTML=[['','Todos'],...ORIGENS].map(([k,n])=>`<button class="chip ${kf===k?'on':''}" data-o="${k}">${n} <span class="muted small">${(kv==='concluidos'?S.pedidos.filter(p=>!doDia(p)):kv==='cancelados'?S.cancelados:ativos).filter(p=>!k||origemDe(p)===k).length}</span></button>`).join('');
     $('#kfc').querySelectorAll('button').forEach(b=>b.onclick=()=>{kf=b.dataset.o;this.fill()});
-    $('#kvw').innerHTML=[['quadro','Quadro'],['lista','Lista']].map(([k,n])=>`<button class="chip ${kv===k?'on':''}" data-v="${k}">${n}</button>`).join('');
-    $('#kvw').querySelectorAll('button').forEach(b=>b.onclick=()=>{kv=b.dataset.v;try{localStorage.setItem('dg-prod-vista',kv)}catch{}this.fill()});
-    $('#kb').hidden=kv==='lista';$('#kl').hidden=kv!=='lista';
+    $('#kvw').innerHTML=[['quadro','Quadro'],['lista','Lista'],['concluidos','Concluídos',nConc],['cancelados','Cancelados',nCanc]].map(([k,n,q])=>`<button class="chip ${kv===k?'on':''}" data-v="${k}">${n}${q!=null?` <span class="muted small">${q}</span>`:''}</button>`).join('');
+    $('#kvw').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(kv!==b.dataset.v)kaQ='';kv=b.dataset.v;if(['quadro','lista'].includes(kv))try{localStorage.setItem('dg-prod-vista',kv)}catch{}this.fill()});
+    const arq=['concluidos','cancelados'].includes(kv);
+    $('#kb').hidden=kv!=='quadro';$('#kl').hidden=kv==='quadro';
+    if(arq)return prodArquivo(kv);
     $('#kb').innerHTML=kv==='lista'?'':ETAPAS.map(([k,n],ix)=>{
       let ps=S.pedidos.filter(p=>etapaDe(p)===k&&(!kf||origemDe(p)===kf));
-      if(k==='entregue')ps=ps.filter(p=>(p.entregueEm||p.entrega||'')>=lim);
+      if(k==='entregue')ps=ps.filter(doDia);
       ps.sort((a,b)=>((a.entrega||'9')+(a.hora||'')).localeCompare((b.entrega||'9')+(b.hora||'')));
-      return `<div class="col" data-e="${k}"><h3><i style="background:${['#94a3b8','#f59e0b','#10b981','#6b7280'][ix]}"></i><span>${n}</span><span class="tag no">${ps.length}</span></h3>${ps.map(p=>{const z=pz.get(p.id);return `<div class="tk ${z&&z.nivel!=='ok'?'al-'+z.nivel:''}" draggable="${integ(p)?'false':'true'}" data-id="${esc(p.id)}">
+      return `<div class="col" data-e="${k}"><h3><i style="background:${['#94a3b8','#f59e0b','#10b981','#6b7280'][ix]}"></i><span>${n}${k==='entregue'?' hoje':''}</span><span class="tag no">${ps.length}</span></h3>${ps.map(p=>{const z=pz.get(p.id);return `<div class="tk ${z&&z.nivel!=='ok'?'al-'+z.nivel:''}" draggable="${integ(p)?'false':'true'}" data-id="${esc(p.id)}">
         <div style="display:flex;gap:6px;align-items:center;margin-bottom:6px;flex-wrap:wrap">${origemTag(p)}<span class="small muted">Nº ${esc(numPed(p))}</span>${p.externo?.simulado?'<span class="tag no">Simulação</span>':''}${integTag(p)}</div><b>${esc(tituloPed(p))}</b>${subPed(p)?`<span class="small muted">${esc(subPed(p))}</span>`:''}
         ${p.entrega?`<div class="d ${p.entrega<t&&k!=='entregue'?'late':''}">${p.entrega===t?'Entrega hoje':'Entrega '+esc(fdate(p.entrega))}${p.hora?' às '+esc(p.hora):''}</div>`:''}
         ${z?`<div class="prz ${z.nivel}"><svg class="i" style="width:14px;height:14px"><use href="#i-relogio"/></svg>${esc(z.txt)}</div>`:''}
-        <div class="mv">${integ(p)?'<button data-ed="1">Abrir</button>':`<button data-m="-1" ${ix===0?'disabled':''} aria-label="Etapa anterior">‹</button><button data-ed="1">Abrir</button>${p.externo&&k==='fila'?'<button data-m="1" style="flex:2;background:var(--acc);color:#fff;border-color:var(--acc)">Aceitar</button>':`<button data-m="1" ${ix===ETAPAS.length-1?'disabled':''} aria-label="Próxima etapa">›</button>`}`}</div></div>`}).join('')||'<p class="small muted" style="margin:6px">Vazio</p>'}</div>`}).join('');
+        <div class="mv">${integ(p)?'<button data-ed="1">Abrir</button>':`<button data-m="-1" ${ix===0?'disabled':''} aria-label="Etapa anterior">‹</button><button data-ed="1">Abrir</button>${p.externo&&k==='fila'?'<button data-m="1" style="flex:2;background:var(--acc);color:#fff;border-color:var(--acc)">Aceitar</button>':`<button data-m="1" ${ix===ETAPAS.length-1?'disabled':''} aria-label="Próxima etapa">›</button>`}`}</div></div>`}).join('')||`<p class="small muted" style="margin:6px">${k==='entregue'?'Os entregues vão para Concluídos no dia seguinte.':'Vazio'}</p>`}</div>`}).join('');
     const mover=moverPedido;
     if(kv==='lista'){
       const ETQ=['#94a3b8','#f59e0b','#10b981','#6b7280'];
-      const ls=S.pedidos.filter(p=>(!kf||origemDe(p)===kf)&&(etapaDe(p)!=='entregue'||(p.entregueEm||p.entrega||'')>=lim))
+      const ls=S.pedidos.filter(p=>(!kf||origemDe(p)===kf)&&doDia(p))
         .sort((a,b)=>(etapaDe(a)==='entregue')-(etapaDe(b)==='entregue')||((a.entrega||'9')+(a.hora||'')).localeCompare((b.entrega||'9')+(b.hora||'')));
       $('#kl').innerHTML=ls.length?`<div class="scroll"><table class="stack"><thead><tr><th>Entrega</th><th>Pedido</th><th>Cliente</th><th>Etapa</th><th class="num">Valor</th><th></th></tr></thead><tbody>${ls.map(p=>{const k=etapaDe(p);const ix=ETAPAS.findIndex(e=>e[0]===k);return `<tr><td>${p.entrega?`<span class="tag ${p.entrega<t&&k!=='entregue'?'warn':p.entrega===t?'ok':'no'}">${p.entrega===t?'Hoje':esc(fdate(p.entrega))}${p.hora?' '+esc(p.hora):''}</span>`:'<span class="muted">-</span>'}</td>
         <td>${origemTag(p)} <span class="small muted">Nº ${esc(numPed(p))}</span>${p.externo?.simulado?' <span class="tag no">Simulação</span>':''}<br><b>${esc(tituloPed(p))}</b>${(p.itens||[]).length?`<br><span class="small muted">${esc(p.itens.map(i=>i.qtd+'× '+i.nome).join(', '))}</span>`:''}</td>
