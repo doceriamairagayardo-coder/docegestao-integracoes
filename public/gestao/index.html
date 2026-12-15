@@ -383,7 +383,7 @@ input.ck{width:20px;height:20px;min-height:0;padding:0;accent-color:var(--ok);cu
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script>
 {
-const COLS=['permutas','clientes','produtos','catalogos','orcamentos','pedidos','vendas','mesas','comandas','contas','fornecedores','lancamentos','receber','insumos','movimentos','receitas','acessos','solicitacoes'];
+const COLS=['permutas','clientes','produtos','catalogos','orcamentos','pedidos','vendas','mesas','comandas','contas','fornecedores','lancamentos','receber','insumos','movimentos','receitas','notasEntrada','acessos','solicitacoes'];
 const S={};COLS.forEach(c=>S[c]=[]);S.cancelados=[];
 const loaded={};
 let db=null;
@@ -471,6 +471,8 @@ const AJUDA={
  relatorios:['Relatórios',['Escolha a aba (Financeiro, Pedidos, Catálogos, Mesas, Receitas, Insumos, Clientes, Fornecedores) e o período no alto.','Catálogos mostra quanto cada catálogo vendeu e os mais vendidos de cada um. Um produto que está em dois catálogos conta nos dois.','Mesas mostra os dias e horários de mais movimento. Use "Mesas e balcão" para somar as vendas do caixa.','Lucro e custo são estimativas com o custo de hoje das receitas e produtos.','Exportar PDF gera o relatório da aba aberta, com o período escolhido.']],
  notas:['Notas fiscais',['Aqui aparecem vendas do caixa, mesas, encomendas, iFood e Keeta para controlar a nota de cada uma.','Emita a nota no seu emissor (o DoceGestão não envia para a SEFAZ). Use "Copiar dados" para colar cliente, itens, NCM e valores.','Depois toque em "Registrar nota" e informe número e chave. Se não precisar de nota, escolha "Não precisa" e o motivo.','Cliente PJ sugere NF-e; os demais, NFC-e. Preencha NCM e CFOP em Produtos → Dados fiscais.','O relatório em PDF resume o período para o contador.']],
  integracoes:['Integrações',['Cadastre aqui as contas do iFood e da Keeta. Pode ter mais de uma conta de cada.','Os pedidos chegam sozinhos na Produção a cada 30 segundos. A etapa (fila, preparo, pronto, entregue) e os cancelamentos vêm da própria plataforma: ninguém precisa mexer.','Quando a entrega é feita pela loja, o entregador pega o pedido na tela Entregas. Se "Avisar saída" estiver ligado, a plataforma é avisada que o pedido saiu.','Use Testar conexão depois de salvar as chaves. A chave (Client Secret) nunca aparece de novo na tela: para trocar, digite a nova.','WhatsApp e Instagram: quem manda mensagem pela primeira vez (ou sem orçamento em aberto) vira cliente e ganha um orçamento em Novo contato nas Encomendas, com a mensagem nas observações.']],
+ notasent:['Notas dos fornecedores',['Lance aqui as notas das compras: ingredientes, embalagens, equipamentos, serviços, energia e o que mais tiver nota.','Com o arquivo XML da nota (o fornecedor manda por e-mail), toque em Nova nota → Ler XML: fornecedor, valores, impostos, itens e parcelas se preenchem sozinhos. Fornecedor novo é cadastrado pelo CNPJ.','Sem XML, digite a chave de 44 números: número, série, CNPJ e fornecedor são achados por ela.','Ligue cada item da nota a um item do estoque e marque "Dar entrada no estoque". Na próxima nota do mesmo fornecedor a ligação já vem pronta.','Em Pagamento, crie as contas a pagar (uma por parcela) ou ligue a uma conta que já existe.','Situação: A conferir quando chega; Conferida depois de bater com a mercadoria; Enviada ao contador quando mandar.']],
+ notaspainel:['Painel à vista',['Mostra no mesmo lugar as vendas com e sem nota e as compras com e sem nota.','Gastos sem nota são as contas a pagar sem nota ligada (fora salários e impostos). Lance a nota ou marque "Não tem nota".','IBS e CBS são os impostos novos da reforma tributária. Nas compras, podem virar crédito conforme o regime da loja: confirme com o contador.']],
  permutas:['Permutas',['Registre trocas com clientes e fornecedores: o que a doceria entregou e o que recebeu em troca.','Os produtos entregues podem sair do estoque.','A diferença mostra quem ficou devendo. Marque como concluída quando a troca terminar.','Permutas não mexem no fluxo de caixa, porque não entra nem sai dinheiro.']]
 };
 function poeAjuda(v){const a=AJUDA[v];const h1=$('#view h1');if(!a||!h1||$('#view [id$="help"]'))return;
@@ -478,7 +480,7 @@ function poeAjuda(v){const a=AJUDA[v];const h1=$('#view h1');if(!a||!h1||$('#vie
   b.onclick=()=>openModal(`<h2>Como usar: ${esc(a[0])}</h2><ul class="help">${a[1].map(x=>`<li>${esc(x)}</li>`).join('')}</ul><div class="acts"><button class="btn" id="hok">Entendi</button></div>`,()=>$('#hok').onclick=closeModal)}
 function route(){
   const h=(location.hash||'#painel').slice(1);let v=VIEWS[h]?h:'painel';if(!ME.pronto)v='semacesso';else if(!permitido(v)||(v==='semacesso'&&meuPerfil()))v=primeiraTela();cur=v;aplicaAcesso();
-  document.querySelectorAll('#nav a').forEach(a=>{const on=a.getAttribute('href')==='#'+(['receber','contas','permutas'].includes(v)?'fluxo':v==='compras'?'estoque':['ingredientes','embalagens'].includes(v)?'receitas':v);a.classList.toggle('on',on);if(on)$('#ttl').textContent=a.textContent.trim()});poeTitulo();document.body.classList.remove('nav-open');scrollTo(0,0);
+  document.querySelectorAll('#nav a').forEach(a=>{const on=a.getAttribute('href')==='#'+(['receber','contas','permutas'].includes(v)?'fluxo':v==='compras'?'estoque':['notasent','notaspainel'].includes(v)?'notas':['ingredientes','embalagens'].includes(v)?'receitas':v);a.classList.toggle('on',on);if(on)$('#ttl').textContent=a.textContent.trim()});poeTitulo();document.body.classList.remove('nav-open');scrollTo(0,0);
   $('#view').innerHTML=VIEWS[v].shell();poeAjuda(v);VIEWS[v].bind?.();VIEWS[v].fill();
 }
 function refresh(){if(cur==='semacesso'||!permitido(cur)){route();return}aplicaAcesso();VIEWS[cur]?.fill()}
@@ -671,7 +673,7 @@ const PERFIS=[['admin','Administrador','Tudo, inclusive usuários, acessos e con
 const perfilNome=k=>PERFIS.find(p=>p[0]===k)?.[1]||'Sem acesso';
 const TELAS=[['painel','Painel'],['caixa','Caixa'],['mesas','Mesas'],['producao','Produção'],['pedidos','Pedidos'],['orcamentos','Encomendas'],['entregas','Entregas'],['guia','Guia de vendas'],['clientes','Clientes'],['receitas','Receitas'],['fornecedores','Fornecedores'],['produtos','Produtos'],['catalogos','Catálogos'],['estoque','Estoque'],['fluxo','Financeiro'],['notas','Notas fiscais'],['relatorios','Relatórios'],['empresa','Minha empresa']];
 const PERM_PAD={producao:['producao','pedidos','receitas','produtos','estoque'],atendente:['caixa','mesas','producao','pedidos','orcamentos','entregas','guia','clientes'],entregador:['entregas']};
-const TELA_DE={receber:'fluxo',contas:'fluxo',permutas:'fluxo',compras:'estoque',ingredientes:'receitas',embalagens:'receitas'};
+const TELA_DE={notasent:'notas',notaspainel:'notas',receber:'fluxo',contas:'fluxo',permutas:'fluxo',compras:'estoque',ingredientes:'receitas',embalagens:'receitas'};
 const ME={user:null,id:null,dono:false,pronto:false};
 const permsDe=p=>p==='admin'?TELAS.map(t=>t[0]):(EMP.perfis?.[p]||PERM_PAD[p]||[]);
 // "Ver como": o administrador navega com outro perfil (só na tela, guardado nesta aba do navegador)
@@ -1288,7 +1290,7 @@ function nfModal(d){const n=d.nf;const cfg=nfCfg();const faltaNcm=d.itens.some(i
       await save(d.col,{...d.ref,nf:o});closeModal();toast('Nota atualizada')};
   })}
 function nfConfig(){const c=nfCfg();openModal(`<h2>Configurar notas fiscais</h2>
-   <div class="fg">${field('nci','Controlar a partir de',c.inicio||today(),'date')}<div><label for="ncr">Regime tributário</label><select id="ncr">${['','MEI','Simples Nacional','Lucro Presumido','Lucro Real'].map(x=>`<option ${c.regime===x?'selected':''} value="${x}">${x||'Não informado'}</option>`).join('')}</select></div>
+   <div class="fg">${field('nci','Controlar a partir de',c.inicio||today(),'date')}<div><label for="ncr">Regime tributário</label><select id="ncr">${['','MEI','Simples Nacional','Simples Nacional (IBS/CBS por fora)','Lucro Presumido','Lucro Real'].map(x=>`<option ${c.regime===x?'selected':''} value="${x}">${x||'Não informado'}</option>`).join('')}</select></div>
    ${field('nce','Emissor que você usa',c.emissor||'','text','placeholder="Ex.: Focus NFe, NFE.io, Sebrae"')}${field('ncu','Link do painel do emissor',c.emissorUrl||'','url','placeholder="https://"')}</div>
    <p class="small muted">Pedidos e vendas antes da data acima não aparecem como "falta emitir". ${c.regime==='MEI'?'':'Se for MEI, em geral a venda para pessoa física não exige nota: confirme com o contador.'}</p>
    <div class="acts"><button class="btn g" id="ncx">Cancelar</button><button class="btn" id="ncs">Salvar</button></div>`,()=>{
@@ -1300,7 +1302,7 @@ async function pdfNotas(l,de,ate){if(!pdfOk())return;const P=novoPdf('Notas fisc
   P.h2('Documentos');P.tabela([{t:'Data',w:.12},{t:'Origem / pedido',w:.34},{t:'Tipo',w:.1},{t:'Número',w:.14},{t:'Situação',w:.14},{t:'Valor',w:.16,a:'r'}],l.map(d=>[fdate(d.dia),d.titulo,d.tipo,d.nf.numero||'',NF_ST[d.st][0],brl(d.valor)]));
   await P.fim('notas-fiscais-'+de+'-a-'+ate+'.pdf')}
 VIEWS.notas={
-  shell:()=>`<div class="bar"><div class="grow"><h1>Notas fiscais</h1><p class="sub" style="margin:0">Controle de nota para vendas, mesas, encomendas, iFood e Keeta.</p></div><button class="btn g" id="nfcf">Configurar</button><button class="btn g pdfb" id="nfpdf"><svg class="i"><use href="#i-pdf"/></svg>Relatório para o contador</button></div>
+  shell:()=>`<div class="bar"><div class="grow"><h1>Notas fiscais</h1><p class="sub" style="margin:0">Controle de nota para vendas, mesas, encomendas, iFood e Keeta.</p></div><button class="btn g" id="nfcf">Configurar</button><button class="btn g pdfb" id="nfpdf"><svg class="i"><use href="#i-pdf"/></svg>Relatório para o contador</button></div>`+nfTabs('notas')+`
    <div class="grid g4" id="nfk" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr))"></div>
    <div class="fbar" style="margin-top:16px"><select id="nfp" aria-label="Período">${PERIODOS.map(([k,n])=>`<option value="${k}" ${nf.per===k?'selected':''}>${n}</option>`).join('')}</select>
     <select id="nfst" aria-label="Situação"><option value="">Todas as situações</option>${Object.entries(NF_ST).map(([k,[l]])=>`<option value="${k}" ${nf.st===k?'selected':''}>${l}</option>`).join('')}</select>
@@ -1320,6 +1322,182 @@ VIEWS.notas={
       :`<div class="empty"><b>${nf.st==='pendente'?'Nenhuma nota pendente':'Nada neste filtro'}</b>${nf.st==='pendente'?'Tudo em dia.':'Mude o período ou a situação.'}</div>`);
     const doc=el=>l.find(d=>d.id===el.closest('tr').dataset.id);
     $('#nfl2').querySelectorAll('[data-nf]').forEach(b=>b.onclick=()=>nfModal(doc(b)));$('#nfl2').querySelectorAll('[data-cp]').forEach(b=>b.onclick=()=>copiar(dadosEmissor(doc(b))));
+  }
+};
+/* ---------- NOTAS DOS FORNECEDORES (entrada) e PAINEL À VISTA ---------- */
+const nfTabs=v=>`<nav class="ftabs" aria-label="Notas fiscais">${[['notas','Vendas (saída)','sai'],['notasent','Fornecedores (entrada)','entra'],['notaspainel','Painel à vista','tend']].map(([k,n,ic])=>`<a href="#${k}" class="${v===k?'on':''}"><svg class="i"><use href="#i-${ic}"/></svg>${n}</a>`).join('')}</nav>`;
+const NE_ST={recebida:['A conferir','warn'],conferida:['Conferida','ok'],contador:['Enviada ao contador','no']};
+const NE_MOD={'55':'NF-e','65':'NFC-e',nfse:'NFS-e (serviço)',cte:'CT-e (frete)',outro:'Outro documento'};
+const REG_FORN={simples:'Simples Nacional',mei:'MEI',normal:'Regime normal (Presumido / Real)'};
+// categorias de conta que não têm nota de fornecedor (salário, imposto)
+const CONTA_SEM_NF=['Funcionários','Impostos'];
+const ne={per:'mes',st:'',q:'',forn:''};
+const dig=s=>String(s||'').replace(/\D/g,'');
+const fmtCnpj=s=>{const d=dig(s);return d.length===14?d.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/,'$1.$2.$3/$4-$5'):d.length===11?d.replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/,'$1.$2.$3-$4'):String(s||'')};
+// chave de 44 números: UF(2) AAMM(4) CNPJ(14) modelo(2) série(3) número(9) ...
+function lerChave(ch){ch=dig(ch);if(ch.length!==44)return null;
+  return {uf:ch.slice(0,2),ano:'20'+ch.slice(2,4),mes:ch.slice(4,6),cnpj:ch.slice(6,20),modelo:ch.slice(20,22),serie:String(+ch.slice(22,25)),numero:String(+ch.slice(25,34))}}
+const fornPorCnpj=c=>{const d=dig(c);return d?S.fornecedores.find(f=>dig(f.cnpj)===d):null};
+const impNota=n=>{const i=n.impostos||{};return ['icms','ipi','pis','cofins','cbs','ibs'].reduce((s,k)=>s+num(i[k]),0)};
+const credNota=n=>n.credito===false?0:num(n.impostos?.cbs)+num(n.impostos?.ibs);
+const nomeFornNota=n=>byId('fornecedores',n.fornecedorId)?.nome||n.fornecedorNome||'Fornecedor';
+const contaDaNota=n=>S.contas.filter(c=>(n.id&&c.notaId===n.id)||(n.contaIds||[]).includes(c.id)||c.id===n.contaId);
+const contaTemNota=c=>!!c.notaId||S.notasEntrada.some(n=>n.contaId===c.id||(n.contaIds||[]).includes(c.id));
+const diaConta=c=>c.pago?(c.pagoEm||c.vencimento):c.vencimento;
+// lê o XML da NF-e (layout 4.00, já com os grupos de IBS e CBS da reforma quando existirem)
+function lerXmlNfe(txt){const doc=new DOMParser().parseFromString(txt,'application/xml');if(doc.getElementsByTagName('parsererror').length)throw new Error('Arquivo não é um XML válido.');
+  const tg=(r,n)=>r?.getElementsByTagNameNS('*',n)[0]||null;const tx=(r,n)=>tg(r,n)?.textContent.trim()||'';
+  const inf=tg(doc,'infNFe');if(!inf)throw new Error('Não achei uma NF-e neste XML. Use o XML da nota (o arquivo que o fornecedor manda por e-mail).');
+  const ide=tg(inf,'ide'),emit=tg(inf,'emit'),tot=tg(inf,'ICMSTot'),ibs=tg(inf,'IBSCBSTot');
+  const chave=dig(inf.getAttribute('Id'))||dig(tx(doc,'chNFe'));const crt=tx(emit,'CRT');
+  const itens=[...inf.getElementsByTagNameNS('*','det')].map(d=>{const p=tg(d,'prod');return {desc:tx(p,'xProd'),cod:tx(p,'cProd'),ncm:tx(p,'NCM'),cfop:tx(p,'CFOP'),un:tx(p,'uCom'),qtd:num(tx(p,'qCom')),valor:num(tx(p,'vProd'))}});
+  const dups=[...inf.getElementsByTagNameNS('*','dup')].map(d=>({numero:tx(d,'nDup'),venc:tx(d,'dVenc'),valor:num(tx(d,'vDup'))})).filter(d=>d.valor>0);
+  return {chave,modelo:tx(ide,'mod')||'55',numero:tx(ide,'nNF'),serie:tx(ide,'serie'),emissao:(tx(ide,'dhEmi')||tx(ide,'dEmi')).slice(0,10),
+    cnpj:tx(emit,'CNPJ')||tx(emit,'CPF'),fornecedorNome:tx(emit,'xNome'),fantasia:tx(emit,'xFant'),regimeForn:crt==='4'?'mei':['1','2'].includes(crt)?'simples':crt==='3'?'normal':'',
+    valor:num(tx(tot,'vNF')),produtos:num(tx(tot,'vProd')),frete:num(tx(tot,'vFrete')),desconto:num(tx(tot,'vDesc')),
+    impostos:{icms:num(tx(tot,'vICMS')),ipi:num(tx(tot,'vIPI')),pis:num(tx(tot,'vPIS')),cofins:num(tx(tot,'vCOFINS')),cbs:num(tx(tg(ibs,'gCBS'),'vCBS')||tx(ibs,'vCBS')),ibs:num(tx(tg(ibs,'gIBS'),'vIBS')||tx(ibs,'vIBS'))},
+    itens,dups}}
+// texto curto sobre a reforma, conforme o regime da loja
+function txtReforma(){const r=nfCfg().regime;
+  const base='A partir de 2027 a CBS (federal) substitui o PIS e a Cofins, e o IBS entra aos poucos no lugar do ICMS e do ISS até 2033. Esses impostos vêm destacados na nota de compra.';
+  if(r==='Lucro Presumido'||r==='Lucro Real'||r==='Simples Nacional (IBS/CBS por fora)')return base+' No seu regime, o IBS e a CBS das notas de compra viram crédito para abater do que a loja paga nas vendas. Compra sem nota é crédito perdido.';
+  if(r==='MEI')return base+' O MEI continua pagando valor fixo e não usa crédito, mas guardar as notas ajuda a comprovar gastos e a origem dos produtos.';
+  return base+' No Simples Nacional, a loja só aproveita esse crédito se escolher pagar IBS e CBS por fora do Simples (opção a partir de 2027, a combinar com o contador). Mesmo sem crédito, ter nota de tudo mostra quanto do custo é imposto e prepara a loja para essa escolha.'}
+function itensNotaUI(n){const ins=S.insumos.slice().sort((a,b)=>a.nome.localeCompare(b.nome));const opt=id=>'<option value="">Não entra no estoque</option>'+ins.map(i=>`<option value="${esc(i.id)}" ${id===i.id?'selected':''}>${esc(i.nome)} (${esc(i.unidade)})</option>`).join('');
+  if(!(n.itens||[]).length)return '';
+  return `<h3 style="margin:16px 0 6px">Itens da nota</h3><p class="small muted" style="margin:0 0 6px">Ligue cada item a um ingrediente ou embalagem do estoque. Em "Quantidade no estoque", informe quanto entra na unidade do estoque (ex.: caixa com 12 → 12 un).</p>
+   <div class="scroll"><table><thead><tr><th>Item da nota</th><th class="num">Qtd</th><th class="num">Valor</th><th>Item do estoque</th><th class="num">Quantidade no estoque</th></tr></thead><tbody>${n.itens.map((it,k)=>`<tr data-k="${k}"><td>${esc(it.desc)}${it.ncm?'<br><span class="small muted">NCM '+esc(it.ncm)+'</span>':''}</td><td class="num">${fmtQ(it.qtd)} ${esc(it.un||'')}</td><td class="num">${brl(it.valor)}</td>
+    <td style="min-width:200px"><select id="nei${k}" data-busca aria-label="Item do estoque">${opt(it.insumoId)}</select></td><td class="num" style="min-width:110px"><input id="neq${k}" inputmode="decimal" data-livre value="${esc(it.qtdEstoque!=null&&it.qtdEstoque!==''?String(it.qtdEstoque).replace('.',','):String(it.qtd||'').replace('.',','))}" style="text-align:right"></td></tr>`).join('')}</tbody></table></div>
+   ${n.estoqueLancado?'<p class="small" style="color:var(--ok);margin:6px 0 0">Entrada no estoque já feita para esta nota.</p>':`<label style="display:flex;gap:10px;align-items:center;margin:10px 0 0;cursor:pointer"><input type="checkbox" id="nebx" style="width:20px;height:20px;min-height:0;accent-color:var(--ok)"><span>Dar entrada no estoque ao salvar (também atualiza o custo do item)</span></label>`}`}
+function editNotaEnt(n0){const novo=!n0.id;let n={situacao:'recebida',modelo:'55',entrada:today(),credito:true,impostos:{},itens:[],dups:[],...n0};
+  const br=v=>v===''||v==null||(typeof v==='number'&&!v&&v!==0)?'':String(v).replace('.',',');const brz=v=>num(v)?String(v).replace('.',','):'';
+  const fopts=()=>'<option value="">Escolha…</option>'+S.fornecedores.slice().sort((a,b)=>a.nome.localeCompare(b.nome)).map(f=>`<option value="${esc(f.id)}" ${n.fornecedorId===f.id?'selected':''}>${esc(f.nome)}</option>`).join('');
+  const livres=()=>S.contas.filter(c=>!CONTA_SEM_NF.includes(c.categoria)&&(!contaTemNota(c)||contaDaNota(n).includes(c))).filter(c=>!n.fornecedorId||!c.fornecedorId&&!c.fornecedor||c.fornecedorId===n.fornecedorId||(c.fornecedor||'').toLowerCase()===nomeFornNota(n).toLowerCase()).sort((a,b)=>(b.vencimento||'').localeCompare(a.vencimento||'')).slice(0,60);
+  const ligadas=contaDaNota(n);
+  const draw=()=>`<h2>${novo?'Nova nota de fornecedor':'Nota nº '+esc(n.numero||'')+' · '+esc(nomeFornNota(n))}</h2>
+   ${novo?`<div class="note ok" style="margin-top:-4px">Tem o arquivo XML da nota? <label class="btn g s" style="margin:0 0 0 6px;cursor:pointer;color:var(--ink)">Ler XML da nota<input type="file" id="nexml" accept=".xml,text/xml,application/xml" hidden></label><br><span class="small">Preenche fornecedor, valores, impostos, itens e parcelas sozinho. Também dá para digitar a chave de 44 números.</span></div>`:''}
+   <div class="fg"><div><label for="nef">Fornecedor</label><select id="nef" data-busca>${fopts()}</select></div>
+    ${field('necn','CNPJ / CPF do fornecedor',fmtCnpj(n.cnpj||byId('fornecedores',n.fornecedorId)?.cnpj||''),'text','inputmode="numeric"')}
+    <div><label for="nerg">Regime do fornecedor</label><select id="nerg"><option value="">Não sei</option>${Object.entries(REG_FORN).map(([k,l])=>`<option value="${k}" ${n.regimeForn===k?'selected':''}>${l}</option>`).join('')}</select></div>
+    <div><label for="nemd">Documento</label><select id="nemd">${Object.entries(NE_MOD).map(([k,l])=>`<option value="${k}" ${n.modelo===k?'selected':''}>${l}</option>`).join('')}</select></div></div>
+   <div style="margin-top:10px">${field('nech','Chave de acesso (44 números)',n.chave||'','text','inputmode="numeric" maxlength="60"')}</div>
+   <div class="fg" style="margin-top:10px">${field('nenu','Número',n.numero||'','text','inputmode="numeric"')}${field('nese','Série',n.serie||'','text','inputmode="numeric"')}${field('neem','Emissão',n.emissao||'','date')}${field('neen','Recebida em',n.entrada||today(),'date')}</div>
+   <h3 style="margin:16px 0 6px">Valores</h3>
+   <div class="fg">${field('neva','Valor total da nota (R$)',br(n.valor),'text','inputmode="decimal"')}${field('nepr','Produtos (R$)',brz(n.produtos),'text','inputmode="decimal"')}${field('nefr','Frete (R$)',brz(n.frete),'text','inputmode="decimal"')}${field('neds','Desconto (R$)',brz(n.desconto),'text','inputmode="decimal"')}</div>
+   <h3 style="margin:16px 0 6px">Impostos destacados na nota</h3><p class="small muted" style="margin:0 0 6px">Copie do quadro "Cálculo do imposto" da nota. Deixe em branco o que não aparecer.</p>
+   <div class="fg">${[['icms','ICMS'],['ipi','IPI'],['pis','PIS'],['cofins','Cofins'],['cbs','CBS (reforma)'],['ibs','IBS (reforma)']].map(([k,l])=>field('nei_'+k,l+' (R$)',brz(n.impostos[k]),'text','inputmode="decimal"')).join('')}</div>
+   <label style="display:flex;gap:10px;align-items:center;margin:10px 0 0;cursor:pointer"><input type="checkbox" id="necr" ${n.credito!==false?'checked':''} style="width:20px;height:20px;min-height:0;accent-color:var(--ok)"><span>Esta compra é da loja e o IBS/CBS pode virar crédito <span class="small muted">(desmarque se foi uso pessoal)</span></span></label>
+   ${itensNotaUI(n)}
+   <h3 style="margin:16px 0 6px">Pagamento</h3>
+   ${ligadas.length?`<ul class="list" style="margin:0 0 8px">${ligadas.map(c=>`<li><span>${esc(fdate(c.vencimento))} · ${esc(c.descricao)}</span><span><b>${brl(c.valor)}</b> <span class="tag ${c.pago?'ok':''}">${c.pago?'Paga':'Em aberto'}</span></span></li>`).join('')}</ul>`:''}
+   <div><label for="nepg">${ligadas.length?'Trocar a conta ligada':'Ligar a uma conta'}</label><select id="nepg"><option value="">${ligadas.length?'Manter como está':'Não lançar agora'}</option><option value="nova">${(n.dups||[]).length>1?'Criar '+n.dups.length+' contas a pagar (parcelas da nota)':'Criar conta a pagar'}</option><option value="paga">Criar conta já paga</option>${livres().filter(c=>!ligadas.includes(c)).map(c=>`<option value="c:${esc(c.id)}">Ligar a: ${esc(fdate(c.vencimento))} · ${esc(c.descricao)} · ${brl(c.valor)}${c.pago?' (paga)':''}</option>`).join('')}</select></div>
+   <div class="fg" id="nepgf" hidden style="margin-top:10px">${field('nevc','Vencimento',(n.dups||[])[0]?.venc||addDays(today(),7),'date')}<div><label for="nefm">Forma de pagamento</label><select id="nefm"><option value="">Não informada</option>${FORMAS.filter(f=>!['ifood','keeta'].includes(f[0])).map(([k,l])=>`<option value="${k}" ${k==='boleto'?'selected':''}>${l}</option>`).join('')}</select></div>
+    <div><label for="necc">Categoria</label><select id="necc">${CATS_CONTA.map(x=>`<option ${(n.categoria||'Ingredientes')===x?'selected':''}>${x}</option>`).join('')}</select></div></div>
+   <div class="fg" style="margin-top:14px"><div><label for="nest">Situação</label><select id="nest">${Object.entries(NE_ST).map(([k,[l]])=>`<option value="${k}" ${n.situacao===k?'selected':''}>${l}</option>`).join('')}</select></div>${field('nelk','Link do PDF / DANFE (opcional)',n.link||'','url','placeholder="https://"')}</div>
+   <div style="margin-top:10px"><label for="neob">Observações</label><textarea id="neob" style="min-height:56px">${esc(n.obs||'')}</textarea></div>
+   <div class="acts">${novo?'':'<button class="btn l del" id="nedl">Apagar</button>'}<button class="btn g" id="nex">Cancelar</button><button class="btn" id="nesv">Salvar</button></div>`;
+  // guarda o que já foi digitado antes de redesenhar (depois de ler o XML)
+  const lerTela=()=>{const o={...n,fornecedorId:$('#nef').value,cnpj:dig(val('necn')),regimeForn:$('#nerg').value,modelo:$('#nemd').value,chave:dig(val('nech')),numero:val('nenu'),serie:val('nese'),emissao:val('neem'),entrada:val('neen')||today(),
+      valor:num(val('neva')),produtos:num(val('nepr')),frete:num(val('nefr')),desconto:num(val('neds')),impostos:Object.fromEntries(['icms','ipi','pis','cofins','cbs','ibs'].map(k=>[k,num(val('nei_'+k))])),credito:$('#necr').checked,
+      situacao:$('#nest').value,link:val('nelk'),obs:val('neob'),categoria:$('#necc').value};
+    o.itens=(n.itens||[]).map((it,k)=>({...it,insumoId:$('#nei'+k)?.value||'',qtdEstoque:$('#neq'+k)?num($('#neq'+k).value):it.qtdEstoque}));if(o.fornecedorId)o.fornecedorNome=byId('fornecedores',o.fornecedorId)?.nome||o.fornecedorNome;return o};
+  const bind=()=>{$('#md').classList.add('wide');
+    const pg=()=>{const v=$('#nepg').value;$('#nepgf').hidden=!(v==='nova'||v==='paga')};$('#nepg').onchange=pg;pg();
+    $('#nef').onchange=()=>{const f=byId('fornecedores',$('#nef').value);if(f){if(f.cnpj&&!val('necn'))$('#necn').value=fmtCnpj(f.cnpj);if(f.regime&&!$('#nerg').value)$('#nerg').value=f.regime}};
+    $('#nech').addEventListener('input',()=>{const k=lerChave(val('nech'));if(!k)return;if(!val('nenu'))$('#nenu').value=k.numero;if(!val('nese'))$('#nese').value=k.serie;if(NE_MOD[k.modelo])$('#nemd').value=k.modelo;if(!val('necn'))$('#necn').value=fmtCnpj(k.cnpj);
+      const f=fornPorCnpj(k.cnpj);if(f&&!$('#nef').value){$('#nef').value=f.id;$('#nef').dispatchEvent(new Event('change'))}if(!val('neem'))$('#neem').value=k.ano+'-'+k.mes+'-01'});
+    $('#necn').addEventListener('change',()=>{const f=fornPorCnpj(val('necn'));if(f&&!$('#nef').value){$('#nef').value=f.id;$('#nef').dispatchEvent(new Event('change'))}});
+    if($('#nexml'))$('#nexml').onchange=ev=>{const file=ev.target.files?.[0];if(!file)return;const r=new FileReader();r.onload=async()=>{try{const x=lerXmlNfe(String(r.result));
+      const dup=S.notasEntrada.find(o=>x.chave&&o.chave===x.chave);if(dup){toast('Esta nota já foi lançada (nº '+(dup.numero||'')+').');return}
+      let f=fornPorCnpj(x.cnpj);if(!f&&x.fornecedorNome){const novoF={nome:x.fantasia||x.fornecedorNome,razao:x.fornecedorNome,cnpj:fmtCnpj(x.cnpj),categoria:'Ingredientes',regime:x.regimeForn};const fid=await save('fornecedores',novoF);f={...novoF,id:fid};toast('Fornecedor '+novoF.nome+' cadastrado')}
+      else if(f&&x.regimeForn&&!f.regime)await save('fornecedores',{...f,regime:x.regimeForn});
+      // lembra a ligação item da nota → item do estoque usada antes com este fornecedor
+      const mapa=f?.itensEstoque||{};x.itens=x.itens.map(it=>({...it,insumoId:mapa[it.cod||it.desc]||''}));
+      n={...lerTela(),...x,fornecedorId:f?.id||'',fornecedorNome:x.fornecedorNome,origemXml:true};$('#md').innerHTML=draw();bind();toast('Nota lida: confira e salve')}catch(e){toast(e.message||'Não consegui ler o XML.')}};r.readAsText(file)};
+    $('#nex').onclick=closeModal;
+    if(!novo)$('#nedl').onclick=()=>confirmar('Apagar esta nota?'+(contaDaNota(n).length?' As contas ligadas continuam em Contas a pagar.':''),async()=>{for(const c of contaDaNota(n))await save('contas',{...c,notaId:''});await del('notasEntrada',n.id)});
+    $('#nesv').onclick=async()=>{const o=lerTela();if(!o.fornecedorId){toast('Escolha o fornecedor.');return}if(!o.valor){toast('Informe o valor total da nota.');return}
+      if(o.chave&&o.chave.length!==44){toast('A chave de acesso tem 44 números (tem '+o.chave.length+').');return}
+      const rep=S.notasEntrada.find(x=>x.id!==n.id&&((o.chave&&x.chave===o.chave)||(o.numero&&x.numero===o.numero&&x.fornecedorId===o.fornecedorId&&(x.serie||'')===(o.serie||''))));if(rep){toast('Esta nota já está lançada (nº '+rep.numero+').');return}
+      const b=$('#nesv');b.disabled=true;
+      try{const pgv=$('#nepg').value;const bx=$('#nebx')?.checked;const f=byId('fornecedores',o.fornecedorId);
+        if(!o.id)o.id='ne'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+        let contaIds=(n.contaIds||[]).slice();if(n.contaId&&!contaIds.includes(n.contaId))contaIds.push(n.contaId);
+        if(pgv&&pgv!==''){for(const c of contaDaNota(n))await save('contas',{...c,notaId:''});contaIds=[]}
+        const desc='NF '+(o.numero||'s/n')+' · '+(f?.nome||'');
+        if(pgv==='nova'||pgv==='paga'){const pago=pgv==='paga';const parc=!pago&&(o.dups||[]).length>1?o.dups:[{venc:val('nevc'),valor:o.valor,numero:''}];
+          for(const [k,d] of parc.entries()){const id='ct'+o.id+'_'+k;await save('contas',{id,descricao:desc+(parc.length>1?' · parcela '+(k+1)+'/'+parc.length:''),categoria:$('#necc').value,valor:d.valor,vencimento:d.venc||val('nevc')||today(),fornecedor:f?.nome||'',fornecedorId:o.fornecedorId,pago,pagoEm:pago?(val('nevc')||today()):'',valorPago:pago?d.valor:'',forma:$('#nefm').value,obs:'',notaId:o.id});contaIds.push(id)}}
+        else if(pgv.startsWith('c:')){const c=byId('contas',pgv.slice(2));if(c){await save('contas',{...c,notaId:o.id,fornecedorId:c.fornecedorId||o.fornecedorId,fornecedor:c.fornecedor||f?.nome||''});contaIds.push(c.id)}}
+        for(const id of contaIds){const c=byId('contas',id);if(c&&c.notaId!==o.id)await save('contas',{...c,notaId:o.id})}
+        o.contaIds=contaIds;delete o.contaId;
+        if(bx){let qt=0;for(const it of o.itens){const i=byId('insumos',it.insumoId);const q=num(it.qtdEstoque);if(!i||q<=0)continue;
+            await movInsumo({...i,custo:it.valor?+(it.valor/q).toFixed(4):i.custo},num(i.estoque)+q,{tipo:'entrada',qtd:q,valor:it.valor,obs:'Nota '+(o.numero||'')+' · '+(f?.nome||''),notaId:o.id});qt++}
+          if(qt)o.estoqueLancado=true}
+        if(f){const mapa={...(f.itensEstoque||{})};let mud=false;o.itens.forEach(it=>{const ch=it.cod||it.desc;if(it.insumoId&&mapa[ch]!==it.insumoId){mapa[ch]=it.insumoId;mud=true}});
+          const upd={...f};if(mud)upd.itensEstoque=mapa;if(o.regimeForn&&f.regime!==o.regimeForn)upd.regime=o.regimeForn,mud=true;if(o.cnpj&&!dig(f.cnpj))upd.cnpj=fmtCnpj(o.cnpj),mud=true;if(mud)await save('fornecedores',upd)}
+        await save('notasEntrada',o);closeModal();toast('Nota salva'+(bx&&o.estoqueLancado?' e estoque atualizado':''))}catch(e){b.disabled=false}};
+  };
+  openModal(draw(),bind)}
+async function pdfNotasEnt(l,de,ate,semNota){if(!pdfOk())return;const P=novoPdf('Notas de fornecedores',[de===ate?fdate(de):fdate(de)+' a '+fdate(ate),'Gerado em '+fdate(today())]);
+  const sm=f=>l.reduce((s,n)=>s+f(n),0);
+  P.h2('Resumo');P.kv([['Notas no período',l.length+' · '+brl(sm(n=>num(n.valor)))],['Impostos destacados',brl(sm(impNota))],['IBS + CBS (crédito possível)',brl(sm(credNota))],['Gastos sem nota',semNota.length+' · '+brl(semNota.reduce((s,c)=>s+num(c.valor),0))]]);P.y+=3;
+  P.h2('Notas');P.tabela([{t:'Emissão',w:.11},{t:'Fornecedor',w:.27},{t:'Nº',w:.1},{t:'ICMS',w:.1,a:'r'},{t:'PIS+Cofins',w:.12,a:'r'},{t:'IBS+CBS',w:.12,a:'r'},{t:'Total',w:.18,a:'r'}],
+    l.map(n=>[fdate(n.emissao||n.entrada),nomeFornNota(n),n.numero||'',brl(n.impostos?.icms),brl(num(n.impostos?.pis)+num(n.impostos?.cofins)),brl(num(n.impostos?.ibs)+num(n.impostos?.cbs)),brl(n.valor)]));
+  if(l.some(n=>n.chave)){P.h2('Chaves de acesso');P.tabela([{t:'Nº',w:.15},{t:'Chave',w:.85}],l.filter(n=>n.chave).map(n=>[n.numero||'',n.chave]))}
+  if(semNota.length){P.h2('Gastos sem nota');P.tabela([{t:'Data',w:.14},{t:'Descrição',w:.44},{t:'Fornecedor',w:.24},{t:'Valor',w:.18,a:'r'}],semNota.map(c=>[fdate(diaConta(c)),c.descricao,c.fornecedor||'',brl(c.valor)]))}
+  await P.fim('notas-fornecedores-'+de+'-a-'+ate+'.pdf')}
+const nfHead=(v,sub,btns='')=>`<div class="bar"><div class="grow"><h1>Notas fiscais</h1><p class="sub" style="margin:0">${sub}</p></div>${btns}</div>`+nfTabs(v);
+VIEWS.notasent={
+  shell:()=>nfHead('notasent','Notas das compras feitas com fornecedores.','<button class="btn g pdfb" id="nepdf"><svg class="i"><use href="#i-pdf"/></svg>Relatório para o contador</button><button class="btn" id="nenv"><svg class="i"><use href="#i-plus"/></svg>Nova nota</button>')+`
+   <div class="grid g4" id="nek" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr))"></div>
+   <div class="fbar" style="margin-top:16px"><select id="nep" aria-label="Período">${PERIODOS.map(([k,l])=>`<option value="${k}" ${ne.per===k?'selected':''}>${l}</option>`).join('')}</select>
+    <select id="nes" aria-label="Situação"><option value="">Todas as situações</option>${Object.entries(NE_ST).map(([k,[l]])=>`<option value="${k}" ${ne.st===k?'selected':''}>${l}</option>`).join('')}</select>
+    <input id="neq" type="search" placeholder="Buscar fornecedor, número ou chave…" value="${esc(ne.q)}"></div><div class="card" id="nel"></div>`,
+  bind(){$('#nenv').onclick=()=>editNotaEnt({});$('#nep').onchange=e=>{ne.per=e.target.value;this.fill()};$('#nes').onchange=e=>{ne.st=e.target.value;this.fill()};$('#neq').oninput=e=>{ne.q=e.target.value;this.fill()};
+    $('#nepdf').onclick=()=>{const [de,ate]=periodo(ne.per);pdfNotasEnt(S.notasEntrada.filter(n=>{const d=n.emissao||n.entrada;return d>=de&&d<=ate}).sort((a,b)=>(a.emissao||'').localeCompare(b.emissao||'')),de,ate,gastosSemNota(de,ate))}},
+  fill(){const [de,ate]=periodo(ne.per);const per=S.notasEntrada.filter(n=>{const d=n.emissao||n.entrada;return d>=de&&d<=ate});const sm=(l,f)=>l.reduce((s,n)=>s+f(n),0);const conf=S.notasEntrada.filter(n=>n.situacao==='recebida');const sem=gastosSemNota(de,ate);
+    $('#nek').innerHTML=[['Notas no período',per.length+' · '+brl(sm(per,n=>num(n.valor))),'nota',''],['A conferir (todas)',String(conf.length),'alerta',conf.length?'hot':''],['IBS + CBS destacados',brl(sm(per,credNota)),'tend',''],['Gastos sem nota no período',sem.length+' · '+brl(sem.reduce((s,c)=>s+num(c.valor),0)),'contas',sem.length?'hot':'']]
+      .map(([t,v,ic,c])=>`<div class="card kpi ${c}"><span class="ki"><svg class="i"><use href="#i-${ic}"/></svg></span><div><div class="t">${t}</div><div class="n">${esc(v)}</div></div></div>`).join('');
+    const q=ne.q.toLowerCase();const l=(ne.st==='recebida'?S.notasEntrada:per).filter(n=>(!ne.st||n.situacao===ne.st)&&(!q||[nomeFornNota(n),n.numero,n.chave,n.cnpj].join(' ').toLowerCase().includes(q))).sort((a,b)=>(b.emissao||b.entrada||'').localeCompare(a.emissao||a.entrada||''));
+    $('#nel').innerHTML=l.length?`<div class="scroll"><table class="stack"><thead><tr><th>Emissão</th><th>Fornecedor</th><th>Nota</th><th class="num">Impostos</th><th class="num">IBS + CBS</th><th class="num">Total</th><th>Pagamento</th><th>Situação</th></tr></thead><tbody>${l.map(n=>{const cs=contaDaNota(n);const pg=!cs.length?'<span class="tag warn">Sem conta</span>':cs.every(c=>c.pago)?'<span class="tag ok">Paga</span>':'<span class="tag">Em aberto</span>';
+      return `<tr class="click" data-id="${esc(n.id)}"><td>${esc(fdate(n.emissao||n.entrada))}</td><td><b>${esc(nomeFornNota(n))}</b>${n.regimeForn?'<br><span class="small muted">'+esc(REG_FORN[n.regimeForn])+'</span>':''}</td><td>${esc(NE_MOD[n.modelo]||'Nota')} ${n.numero?'nº '+esc(n.numero):''}</td><td class="num">${brl(impNota(n))}</td><td class="num">${brl(credNota(n))}</td><td class="num"><b>${brl(n.valor)}</b></td><td>${pg}</td><td><span class="tag ${NE_ST[n.situacao]?.[1]||''}">${NE_ST[n.situacao]?.[0]||''}</span></td></tr>`}).join('')}</tbody></table></div>`
+      :`<div class="empty"><b>${S.notasEntrada.length?'Nada neste filtro':'Nenhuma nota de fornecedor'}</b>${S.notasEntrada.length?'Mude o período ou a situação.':'Toque em Nova nota. Com o arquivo XML que o fornecedor manda, tudo se preenche sozinho.'}</div>`;
+    $('#nel').querySelectorAll('tr[data-id]').forEach(r=>r.onclick=()=>editNotaEnt(byId('notasEntrada',r.dataset.id)));
+  }
+};
+// gastos (contas) do período que deveriam ter nota de fornecedor e não têm
+const gastosSemNota=(de,ate)=>S.contas.filter(c=>!CONTA_SEM_NF.includes(c.categoria)&&!contaTemNota(c)&&!c.semNotaOk&&num(c.valor)>0).filter(c=>{const d=diaConta(c)||'';return d>=de&&d<=ate});
+const nfv={per:'mes'};
+VIEWS.notaspainel={
+  shell:()=>nfHead('notaspainel','Vendas e compras com e sem nota, impostos e créditos da reforma.','<button class="btn g" id="npcf">Configurar</button>')+`
+   <div class="fbar"><select id="npp" aria-label="Período">${PERIODOS.map(([k,l])=>`<option value="${k}" ${nfv.per===k?'selected':''}>${l}</option>`).join('')}</select></div>
+   <div class="grid g4" id="npk" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));margin-top:12px"></div>
+   <div class="rgrid"><div class="card" id="npm"></div><div class="card" id="npr"></div><div class="card wide" id="npf"></div><div class="card wide" id="nps"></div></div>`,
+  bind(){$('#npcf').onclick=nfConfig;$('#npp').onchange=e=>{nfv.per=e.target.value;this.fill()}},
+  fill(){const [de,ate]=periodo(nfv.per);const sm=(l,f)=>l.reduce((s,x)=>s+f(x),0);
+    const vend=docsFiscais().filter(d=>d.dia>=de&&d.dia<=ate);const vComNf=vend.filter(d=>d.st==='emitida'),vPend=vend.filter(d=>d.st==='pendente');
+    const notas=S.notasEntrada.filter(n=>{const d=n.emissao||n.entrada;return d>=de&&d<=ate});const sem=gastosSemNota(de,ate);
+    const comp=sm(notas,n=>num(n.valor)),semv=sm(sem,c=>num(c.valor));const pct=comp+semv?Math.round(comp/(comp+semv)*100):null;const vt=sm(vend,d=>d.valor),ve=sm(vComNf,d=>d.valor);
+    const k=(t,v,s,ic,c='')=>`<div class="card kpi ${c}"><span class="ki"><svg class="i"><use href="#i-${ic}"/></svg></span><div><div class="t">${t}</div><div class="n">${esc(v)}</div>${s?`<div class="s">${s}</div>`:''}</div></div>`;
+    $('#npk').innerHTML=k('Vendas com nota',vt?Math.round(ve/vt*100)+'%':'—',brl(ve)+' de '+brl(vt)+(vPend.length?' · '+vPend.length+' falta emitir':''),'sai',vPend.length?'hot':'')
+      +k('Compras com nota',pct==null?'—':pct+'%',brl(comp)+' com nota · '+brl(semv)+' sem','entra',sem.length?'hot':'')
+      +k('Impostos nas compras',brl(sm(notas,impNota)),'ICMS, IPI, PIS, Cofins, IBS e CBS destacados','contas')
+      +k('IBS + CBS das compras',brl(sm(notas,credNota)),'Crédito possível na reforma','tend');
+    // últimos 6 meses
+    const meses=[];{const t=new Date();for(let i=5;i>=0;i--){const d=new Date(t.getFullYear(),t.getMonth()-i,1);meses.push(ymd(d).slice(0,7))}}
+    const ms=meses.map(m=>{const de2=m+'-01',ate2=m+'-31';const c=sm(S.notasEntrada.filter(n=>(n.emissao||n.entrada||'').startsWith(m)),n=>num(n.valor));const s=sm(gastosSemNota(de2,ate2),x=>num(x.valor));return {m,c,s}});const mx=Math.max(1,...ms.map(x=>x.c+x.s));
+    const nm=m=>new Date(+m.slice(0,4),+m.slice(5,7)-1,1).toLocaleDateString('pt-BR',{month:'short'}).replace('.','');
+    $('#npm').innerHTML=`<h2 style="margin-top:0">Compras: com e sem nota</h2><p class="small muted" style="margin:-4px 0 10px">Últimos 6 meses. <span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--acc);vertical-align:middle"></span> com nota <span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--warn);vertical-align:middle;margin-left:8px"></span> sem nota</p>
+     ${ms.map(x=>`<div style="display:grid;grid-template-columns:44px 1fr auto;gap:8px;align-items:center;margin:6px 0"><span class="small" style="text-transform:capitalize">${nm(x.m)}</span><div style="display:flex;height:16px;border-radius:6px;overflow:hidden;background:var(--soft)" title="Com nota ${brl(x.c)} · sem nota ${brl(x.s)}"><span style="width:${x.c/mx*100}%;background:var(--acc)"></span><span style="width:${x.s/mx*100}%;background:var(--warn)"></span></div><span class="small" style="min-width:86px;text-align:right">${brl(x.c+x.s)}</span></div>`).join('')}`;
+    $('#npr').innerHTML=`<h2 style="margin-top:0">Reforma tributária</h2><p style="margin:0 0 8px">${esc(txtReforma())}</p><p class="small muted" style="margin:0">Regime da loja: <b>${esc(nfCfg().regime||'não informado')}</b>. Toque em Configurar para mudar. As regras finais e a melhor opção para a loja devem ser confirmadas com o contador.</p>`;
+    const fs={};notas.forEach(n=>{const id=n.fornecedorId||n.fornecedorNome;const o=fs[id]??={nome:nomeFornNota(n),reg:byId('fornecedores',n.fornecedorId)?.regime||n.regimeForn,qn:0,com:0,sem:0,cred:0};o.qn++;o.com+=num(n.valor);o.cred+=credNota(n)});
+    sem.forEach(c=>{const f=c.fornecedorId?byId('fornecedores',c.fornecedorId):S.fornecedores.find(f=>f.nome.toLowerCase()===String(c.fornecedor||'').toLowerCase());const id=f?.id||c.fornecedor||'—';const o=fs[id]??={nome:f?.nome||c.fornecedor||'Sem fornecedor',reg:f?.regime,qn:0,com:0,sem:0,cred:0};o.sem+=num(c.valor)});
+    const fl=Object.values(fs).sort((a,b)=>b.com+b.sem-(a.com+a.sem));
+    $('#npf').innerHTML=`<h2 style="margin-top:0">Por fornecedor</h2>${fl.length?`<div class="scroll"><table class="stack"><thead><tr><th>Fornecedor</th><th>Regime</th><th class="num">Notas</th><th class="num">Com nota</th><th class="num">Sem nota</th><th class="num">IBS + CBS</th></tr></thead><tbody>${fl.map(o=>`<tr><td><b>${esc(o.nome)}</b></td><td>${esc(REG_FORN[o.reg]||'—')}</td><td class="num">${o.qn}</td><td class="num">${brl(o.com)}</td><td class="num" style="${o.sem?'color:var(--warn);font-weight:700':''}">${brl(o.sem)}</td><td class="num">${brl(o.cred)}</td></tr>`).join('')}</tbody></table></div><p class="small muted" style="margin:8px 0 0">Fornecedor do Simples Nacional ou MEI costuma gerar crédito menor de IBS/CBS do que um do regime normal.</p>`:'<div class="empty"><b>Sem compras no período</b>Lance as notas em Fornecedores (entrada) e as contas no Financeiro.</div>'}`;
+    $('#nps').innerHTML=`<h2 style="margin-top:0">Gastos sem nota no período</h2>${sem.length?`<p class="small muted" style="margin:-4px 0 8px">Contas a pagar sem nota ligada (fora salários e impostos). Peça a nota ao fornecedor e lance em Fornecedores (entrada), ou marque "Não tem nota".</p><div class="scroll"><table class="stack"><thead><tr><th>Data</th><th>Descrição</th><th>Fornecedor</th><th class="num">Valor</th><th class="num"></th></tr></thead><tbody>${sem.sort((a,b)=>(diaConta(b)||'').localeCompare(diaConta(a)||'')).slice(0,100).map(c=>`<tr data-id="${esc(c.id)}"><td>${esc(fdate(diaConta(c)))}</td><td>${esc(c.descricao)}</td><td>${esc(c.fornecedor||'—')}</td><td class="num">${brl(c.valor)}</td><td class="num" style="white-space:nowrap"><button class="btn l s" data-ok>Não tem nota</button> <button class="btn s" data-ln>Lançar nota</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty"><b>Tudo com nota</b>Nenhum gasto sem nota no período.</div>'}`;
+    const ct=b=>byId('contas',b.closest('tr').dataset.id);
+    $('#nps').querySelectorAll('[data-ok]').forEach(b=>b.onclick=()=>confirmar('Marcar que este gasto não tem nota?',async()=>{await save('contas',{...ct(b),semNotaOk:true});toast('Marcado')},'Marcar'));
+    $('#nps').querySelectorAll('[data-ln]').forEach(b=>b.onclick=()=>{const c=ct(b);const f=c.fornecedorId?byId('fornecedores',c.fornecedorId):S.fornecedores.find(f=>f.nome.toLowerCase()===String(c.fornecedor||'').toLowerCase());editNotaEnt({fornecedorId:f?.id||'',valor:num(c.valor),emissao:diaConta(c),categoria:c.categoria,contaIds:[c.id]})});
   }
 };
 /* ---------- PERMUTAS ---------- */
@@ -2920,7 +3098,7 @@ function editForn(f){
   const cts=f.id?S.contas.filter(c=>c.fornecedor&&c.fornecedor.toLowerCase()===String(f.nome).toLowerCase()).sort((a,b)=>(b.vencimento||'').localeCompare(a.vencimento||'')):[];
   openModal(`<h2>${f.id?esc(f.nome):'Novo fornecedor'}</h2>
    <div class="fg">${field('fnn','Nome / empresa',f.nome||'')}<div><label for="fnc">Categoria</label><select id="fnc">${CATS_FORN.map(x=>`<option ${f.categoria===x?'selected':''}>${x}</option>`).join('')}</select></div>
-   ${field('fnct','Pessoa de contato',f.contato||'')}${field('fnt','Telefone / WhatsApp',f.telefone||'','tel')}${field('fne','E-mail',f.email||'','email')}${field('fnd','CNPJ / CPF',f.cnpj||'')}
+   ${field('fnct','Pessoa de contato',f.contato||'')}${field('fnt','Telefone / WhatsApp',f.telefone||'','tel')}${field('fne','E-mail',f.email||'','email')}${field('fnd','CNPJ / CPF',f.cnpj||'')}<div><label for="fnrg">Regime tributário</label><select id="fnrg"><option value="">Não sei</option>${Object.entries(REG_FORN).map(([k,l])=>`<option value="${k}" ${f.regime===k?'selected':''}>${l}</option>`).join('')}</select></div>
    ${field('fnpx','Chave Pix',f.pix||'')}${field('fnpz','Prazo de entrega',f.prazo||'','text','placeholder="Ex.: 2 dias úteis"')}</div>
    <div style="margin-bottom:12px"><label for="fnf">O que fornece</label><input id="fnf" value="${esc(f.fornece||'')}" placeholder="Ex.: chocolate Callebaut, leite condensado, creme de leite"></div>
    <div style="margin-bottom:12px"><label for="fnen">Endereço</label><textarea id="fnen" style="min-height:60px">${esc(f.endereco||'')}</textarea></div>
@@ -2930,7 +3108,7 @@ function editForn(f){
    <div class="acts">${f.id?'<button class="btn l del" id="fndl">Apagar</button>':''}${waBtn('fnwa')}<button class="btn g" id="fncn">Cancelar</button><button class="btn" id="fnsv">Salvar</button></div>`,()=>{
     $('#fncn').onclick=closeModal;if($('#fnprm'))$('#fnprm').onclick=()=>{closeModal();editPermuta({parteTipo:'fornecedor',parteId:f.id})};bindWa($('#fnwa'),()=>[val('fnt'),ola(val('fnct'))]);
     if(f.id)$('#fndl').onclick=()=>confirmar('Apagar '+f.nome+'?',()=>del('fornecedores',f.id));
-    $('#fnsv').onclick=async()=>{if(!val('fnn')){toast('Informe o nome.');return}await save('fornecedores',{...f,nome:val('fnn'),categoria:$('#fnc').value,contato:val('fnct'),telefone:val('fnt'),email:val('fne'),cnpj:val('fnd'),pix:val('fnpx'),prazo:val('fnpz'),fornece:val('fnf'),endereco:val('fnen'),obs:val('fno')});closeModal();toast('Fornecedor salvo')};
+    $('#fnsv').onclick=async()=>{if(!val('fnn')){toast('Informe o nome.');return}await save('fornecedores',{...f,nome:val('fnn'),categoria:$('#fnc').value,contato:val('fnct'),telefone:val('fnt'),email:val('fne'),cnpj:val('fnd'),regime:$('#fnrg').value,pix:val('fnpx'),prazo:val('fnpz'),fornece:val('fnf'),endereco:val('fnen'),obs:val('fno')});closeModal();toast('Fornecedor salvo')};
   });
 }
 
