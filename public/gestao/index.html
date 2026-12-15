@@ -227,6 +227,7 @@ a.wai{display:inline-flex;align-items:center;justify-content:center;width:40px;h
 .cbx{position:relative;display:block;min-width:0}.cbx>input{width:100%;padding-right:30px}.cbx::after{content:"";position:absolute;right:12px;top:50%;width:7px;height:7px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:translateY(-70%) rotate(45deg);pointer-events:none}.cbx .sgi small{display:inline;margin-left:8px}.clirow .btn{white-space:nowrap;flex:none}
 #md{background:var(--panel);border-radius:22px;padding:24px;width:min(780px,100%);box-shadow:0 30px 80px rgb(0 0 0/.3);border:1px solid var(--line)}
 #md h2{font-size:21px;font-weight:800}
+#md .fg>.sp2{grid-column:span 2}@media(max-width:640px){#md .fg>.sp2{grid-column:auto}}
 #md .fg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:14px;margin-bottom:14px}
 #md .acts{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end;margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}
 #md .acts .del{margin-right:auto}
@@ -642,9 +643,9 @@ const taxaEnt=p=>num(p.taxaEntrega)||taxaBairro(p.bairro)||num(p.frete);
 const bairroOpts=sel=>`<option value="">${bairrosCfg().length?'Escolha o bairro':'Nenhum bairro cadastrado'}</option>`+bairrosCfg().map(b=>`<option value="${esc(b.nome)}" ${normB(sel)===normB(b.nome)?'selected':''}>${esc(b.nome)} · ${brl(b.taxa)}</option>`).join('')+(sel&&!bairrosCfg().some(b=>normB(b.nome)===normB(sel))?`<option selected value="${esc(sel)}">${esc(sel)}</option>`:'');
 const entregaUI=(px,o)=>{const e=o.tipoEntrega==='entrega';return `<div class="fg" style="margin-top:12px"><div><label for="${px}tp">Como o cliente recebe</label><select id="${px}tp"><option value="retirada">Retirada na loja</option><option value="entrega" ${e?'selected':''}>Entrega</option></select></div>
   <div data-ent ${e?'':'hidden'}><label for="${px}eg">Entregador</label><select id="${px}eg" data-busca><option value="">A definir</option>${entregadores().map(f=>`<option value="${esc(f.id)}" ${o.entregadorId===f.id?'selected':''}>${esc(f.nome)}</option>`).join('')}</select></div></div>
-  <div data-ent style="margin-top:10px" ${e?'':'hidden'}><label for="${px}br">Bairro (define a taxa de entrega)</label><select id="${px}br" data-busca>${bairroOpts(o.bairro)}</select></div>
-  <div data-ent style="margin-top:10px" ${e?'':'hidden'}><label for="${px}ed">Endereço de entrega</label><textarea id="${px}ed" style="min-height:56px">${esc(o.enderecoEntrega||'')}</textarea>${entregadores().length?'':'<p class="small muted" style="margin:4px 0 0">Para escolher o entregador, cadastre-o em <a href="#fornecedores">Fornecedores</a> com a categoria Entregador.</p>'}</div>`};
-function bindEntrega(px,cli){const taxa=()=>{const f=$('#of');if(px==='ox'&&f){const t=taxaBairro($('#'+px+'br').value);if(t){f.value=String(t).replace('.',',');f.dispatchEvent(new Event('input'))}}};
+  <div class="fg" data-ent ${e?'':'hidden'}><div><label for="${px}br">Bairro (define a taxa)</label><select id="${px}br" data-busca>${bairroOpts(o.bairro)}</select></div>
+  <div class="sp2" style="min-width:0"><label for="${px}ed">Endereço de entrega</label><textarea id="${px}ed" style="min-height:56px">${esc(o.enderecoEntrega||'')}</textarea>${entregadores().length?'':'<p class="small muted" style="margin:4px 0 0">Para escolher o entregador, cadastre-o em <a href="#fornecedores">Fornecedores</a> com a categoria Entregador.</p>'}</div></div>`};
+function bindEntrega(px,cli){const taxa=()=>{const f=$('#of');if(px==='ox'&&f){const t=taxaBairro($('#'+px+'br').value);if(t){f.value=num(t).toFixed(2).replace('.',',');f.dispatchEvent(new Event('input'))}}};
   const auto=()=>{const b=$('#'+px+'br');if(b&&!b.value){const a=achaBairro(val(px+'ed'));if(a){b.value=bairrosCfg().find(x=>x.nome===a)?a:'';if(b.value)taxa()}}};
   const up=()=>{const e=$('#'+px+'tp').value==='entrega';document.querySelectorAll('#md [data-ent]').forEach(x=>x.hidden=!e);if(e&&!val(px+'ed').trim()){const c=byId('clientes',$(cli)?.value);if(c?.endereco)$('#'+px+'ed').value=c.endereco}if(e)auto();if(!e&&px==='ox'&&$('#of')&&$('#'+px+'br').value){$('#'+px+'br').value='';}};
   $('#'+px+'br').addEventListener('change',taxa);$('#'+px+'ed').addEventListener('change',auto);
@@ -1270,6 +1271,8 @@ VIEWS.relatorios={
 const NOVIDADES=[
   {id:'2026-12-15c',dia:'2026-12-15',titulo:'Telas mais limpas e fáceis de ler',itens:[
     ['melhoria','Catálogos: as etiquetas de uso ficam numa linha só e "Caixa" passou a se chamar "Balcão", como no botão Nova venda. O Caixa do menu também virou Balcão.'],
+    ['melhoria','Encomenda e orçamento: Catálogo ao lado da Etapa, entrega antes do desconto e bairro ao lado do endereço.'],
+    ['correcao','A taxa de entrega do bairro entra com o valor certo (R$ 10,00, e não R$ 0,10).'],
     ['melhoria','Saiu o botão Novo pedido da Produção e de Pedidos: os pedidos entram pelo Balcão, pelas Mesas e pelas Encomendas.'],
     ['melhoria','Todos os indicadores seguem o mesmo padrão: o valor principal em letra grande, numa linha só, e o detalhe (quantidade, comparação) em letra menor embaixo.']]},
   {id:'2026-12-15b',dia:'2026-12-15',titulo:'Notas dos fornecedores e painel à vista',itens:[
@@ -2585,7 +2588,8 @@ function itensEditor(itens,op={}){
   const row=(i,k)=>{const p=i.produtoId?byId('produtos',i.produtoId):null;
     return `<div class="it" data-k="${k}">${i.produtoId?`<span class="itn" title="${esc(i.nome||p?.nome||'')}">${esc(i.nome||p?.nome||'Produto')}${p?.categoria?`<small>${esc(p.categoria)}</small>`:''}</span>`:`<input data-f="nome" placeholder="Descrição do item avulso" value="${esc(i.nome||'')}" aria-label="Descrição do item avulso">`}
     <input data-f="qtd" data-livre="1" inputmode="decimal" value="${esc(i.qtd??1)}" aria-label="Quantidade"><input data-f="preco" inputmode="decimal" value="${esc(String(i.preco??'').replace('.',','))}" aria-label="Preço unitário"><b class="num sub2">${brl(num(i.qtd)*num(i.preco))}</b><button class="x" type="button" data-rm aria-label="Remover">×</button></div>`};
-  return {html:()=>`${comCat?`<div style="margin-bottom:12px"><label for="itcat">Catálogo</label><select id="itcat" data-busca><option value="">Todos os produtos</option>${cats.map(c=>`<option value="${esc(c.id)}" ${c.id===cat?'selected':''}>${esc(c.nome||'Catálogo')}</option>`).join('')}</select><p class="small muted" id="itcn" style="margin:4px 0 0"></p></div>`:''}
+  const catHtml=(st='margin-bottom:12px')=>comCat?`<div style="${st}"><label for="itcat">Catálogo</label><select id="itcat" data-busca><option value="">Todos os produtos</option>${cats.map(c=>`<option value="${esc(c.id)}" ${c.id===cat?'selected':''}>${esc(c.nome||'Catálogo')}</option>`).join('')}</select><p class="small muted" id="itcn" style="margin:4px 0 0"></p></div>`:'';
+  return {catHtml,html:(semCat)=>`${semCat?'':catHtml()}
     <label for="itq">Itens</label>
     <div class="srch itsr"><svg class="i"><use href="#i-busca"/></svg><input id="itq" type="search" placeholder="Buscar produto…" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="itsg"><div class="sug" id="itsg" role="listbox" hidden></div></div>
     <div id="its" style="margin-top:8px">${itens.map(row).join('')}</div><button class="btn g s" id="ita" type="button">Adicionar item avulso</button>`,
@@ -2803,10 +2807,10 @@ function editOrc(o,enc){
   openModal(`<h2>${novo&&enc?'Nova encomenda':'Orçamento'} #${esc(o.numero)}</h2>${novo&&enc?'<p class="small muted" style="margin-top:-6px">Já aprovada: ao salvar, vai direto para a Produção e para Pedidos.</p>':''}
    <div class="fg"><div><label for="oc">Cliente</label><select id="oc" data-cli>${clienteOpts(o.clienteId)}</select></div>${field('oe','Data do evento / entrega',o.evento||'','date')}${field('ohr','Horário',o.hora||'','time')}${field('ova','Válido até',o.validade||'','date')}
    <div><label for="ocn">Canal de contato</label><select id="ocn"><option value="">Não informado</option>${CANAIS.map(c=>`<option ${o.canal===c?'selected':''}>${c}</option>`).join('')}</select></div>${field('opc','Próximo contato (retorno)',o.proximoContato||'','date')}
-   <div><label for="ost">Etapa</label><select id="ost">${Object.entries(STATUS_ORC).map(([k,[n]])=>`<option value="${k}" ${stSel===k?'selected':''}>${n}</option>`).join('')}</select></div></div>
-   ${it.html()}
-   <div class="fg" style="margin-top:12px">${descUI('od',o.descontoTipo==='p'?String(o.descontoPct||'').replace('.',','):(o.desconto?String(o.desconto).replace('.',','):''),o.descontoTipo)}${field('of','Taxa de entrega (R$)',o.frete?String(o.frete).replace('.',','):'','text','inputmode="decimal"')}${field('osn','Sinal (R$)',o.sinal?String(o.sinal).replace('.',','):'','text','inputmode="decimal"')}</div>
+   <div><label for="ost">Etapa</label><select id="ost">${Object.entries(STATUS_ORC).map(([k,[n]])=>`<option value="${k}" ${stSel===k?'selected':''}>${n}</option>`).join('')}</select></div>${it.catHtml('min-width:0" class="sp2')}</div>
+   ${it.html(true)}
    ${entregaUI('ox',o)}
+   <div class="fg" style="margin-top:12px">${descUI('od',o.descontoTipo==='p'?String(o.descontoPct||'').replace('.',','):(o.desconto?String(o.desconto).replace('.',','):''),o.descontoTipo)}${field('of','Taxa de entrega (R$)',o.frete?num(o.frete).toFixed(2).replace('.',','):'','text','inputmode="decimal"')}${field('osn','Sinal (R$)',o.sinal?num(o.sinal).toFixed(2).replace('.',','):'','text','inputmode="decimal"')}</div>
    <div class="sum" id="osum"></div>
    <div style="margin-top:12px"><label for="oo">Observações e condições</label><textarea id="oo">${esc(o.obs||'')}</textarea></div>
    <div class="acts">${novo?'':'<button class="btn l del" id="odl">Apagar</button>'}<button class="btn g" id="ocp">Copiar texto</button>${waBtn('owa','Enviar no WhatsApp')}<button class="btn g" id="oim">Imprimir</button><button class="btn g pdfb" id="opdf2">PDF</button>${!novo&&arqOrc(o)?'<button class="btn g" id="oreab">Reabrir (+7 dias)</button>':''}${o.pedidoId?'':'<button class="btn g" id="opd">Aprovar e enviar à produção</button>'}<button class="btn" id="osv">Salvar</button></div>`,()=>{
