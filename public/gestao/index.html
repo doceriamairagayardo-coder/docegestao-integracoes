@@ -56,7 +56,7 @@ nav a.on{background:var(--acc);color:#fff;box-shadow:0 6px 18px color-mix(in srg
 .tb .sp{margin-left:auto}
 #hb{display:none;border:0;background:var(--panel);border-radius:12px;width:44px;height:44px;align-items:center;justify-content:center;box-shadow:var(--sh)}
 #scrim{display:none}
-main{width:100%;max-width:1360px;margin:0 auto;padding:24px max(2.5vw,16px) 64px}
+main{width:100%;max-width:none;margin:0 auto;padding:24px max(2.5vw,16px) 64px}
 @media(max-width:900px){
  .app{grid-template-columns:minmax(0,1fr)}
  #side{position:fixed;left:0;top:0;width:272px;transform:translateX(-105%);transition:transform .22s ease}
@@ -1327,6 +1327,8 @@ VIEWS.relatorios={
    A cada versão que vai para a produção, acrescente um item NO TOPO (id = data + letra).
    tipo: 'novo' | 'melhoria' | 'correcao'; admin:true = só aparece para o administrador. */
 const NOVIDADES=[
+  {id:'2026-12-15g',dia:'2026-12-15',titulo:'Tela inteira aproveitada',itens:[
+    ['melhoria','Em telas grandes ou com o zoom menor, o conteúdo ocupa toda a largura, sem sobrar espaço vazio dos lados.']]},
   {id:'2026-12-15f',dia:'2026-12-15',titulo:'Entregas em lista, com busca',itens:[
     ['melhoria','Em Entregas, "Para pegar" mostra só os pedidos que a Produção já marcou como Pronto.'],
     ['melhoria','As entregas aparecem em lista, mais fácil de usar no celular, com o número do pedido em destaque e os produtos recolhidos.'],
