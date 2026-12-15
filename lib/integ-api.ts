@@ -139,3 +139,12 @@ export async function responderDisputa(conta: Conta, token: string, id: string, 
   const corpo = aceitar ? (motivo ? { reason: motivo } : {}) : conta.plataforma === 'ifood' ? { reason: motivo } : { reason: motivo, code: 'OTHER' };
   await chamar(conta, 'POST', rota, { token, corpo });
 }
+
+/** iFood: a loja está aberta para os clientes? (GET /merchant/v1.0/merchants/{id}/status) */
+export async function statusLoja(conta: Conta, token: string, merchantId: string): Promise<{ aberta: boolean; texto: string }> {
+  const r = await chamar(conta, 'GET', `/merchant/v1.0/merchants/${encodeURIComponent(merchantId)}/status`, { token });
+  const l: any[] = Array.isArray(r.json) ? r.json : r.json ? [r.json] : [];
+  const aberta = l.some((o) => o?.available === true || String(o?.state || '').toUpperCase() === 'OK');
+  const msg = l.map((o) => [o?.message?.title, o?.message?.subtitle].filter(Boolean).join(' - ')).filter(Boolean)[0] || '';
+  return { aberta, texto: (aberta ? 'Aberta no iFood' : 'Fechada no iFood') + (msg ? `: ${msg}` : '') };
+}

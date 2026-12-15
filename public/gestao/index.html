@@ -944,8 +944,8 @@ async function integExec(b,id,acao){const api=integApi();if(!api)return;const t=
     else{const n=cs.reduce((s,c)=>s+c.novos,0),u=cs.reduce((s,c)=>s+c.atualizados,0),er=cs.filter(c=>!c.ok);toast(er.length?'Erro em '+er.map(c=>c.nome).join(', ')+': '+(er[0].erro||''):n||u?`${n} pedido(s) novo(s), ${u} atualizado(s)`:'Nenhuma novidade nas plataformas')}
   }catch(e){toast(e.message||'Erro')}b.disabled=false;b.innerHTML=t;integCarrega()}
 function integLojas(id,lojas){const c=(itg.lista||[]).find(x=>x.id===id);
-  openModal(`<h2>Conexão funcionando</h2><p class="muted">Estas são as lojas que este aplicativo enxerga no iFood. Marque as que esta conta deve receber.</p>
-   <div style="display:grid;gap:8px;margin:12px 0">${lojas.map(l=>`<label style="display:flex;gap:10px;align-items:center;cursor:pointer"><input type="checkbox" data-lj="${esc(l.id)}" ${!c?.merchant_id||c.merchant_id.includes(l.id)?'checked':''} style="width:auto;min-height:0"><span><b>${esc(l.nome||'Loja')}</b><br><span class="small muted">${esc(l.id)}</span></span></label>`).join('')}</div>
+  openModal(`<h2>Conexão funcionando</h2><p class="muted">Aplicativo autenticado na API do iFood. Estas são as lojas que ele enxerga, com o status que o cliente vê no iFood. Marque as que esta conta deve receber.</p>
+   <div style="display:grid;gap:8px;margin:12px 0">${lojas.map(l=>`<label style="display:flex;gap:10px;align-items:center;cursor:pointer"><input type="checkbox" data-lj="${esc(l.id)}" ${!c?.merchant_id||c.merchant_id.includes(l.id)?'checked':''} style="width:auto;min-height:0"><span><b>${esc(l.nome||'Loja')}</b>${l.status?` <span class="tag ${l.aberta?'ok':'warn'}">${esc(l.status)}</span>`:''}<br><span class="small muted">${esc(l.id)}</span></span></label>`).join('')}</div>
    <div class="acts"><button class="btn g" id="iljx">Fechar</button><button class="btn" id="iljs">Usar estas lojas</button></div>`,()=>{
     $('#iljx').onclick=closeModal;
     $('#iljs').onclick=async()=>{const ids=[...document.querySelectorAll('#md [data-lj]:checked')].map(x=>x.dataset.lj);if(!ids.length){toast('Marque pelo menos uma loja.');return}
