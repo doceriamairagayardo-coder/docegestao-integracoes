@@ -1318,6 +1318,12 @@ VIEWS.relatorios={
    A cada versão que vai para a produção, acrescente um item NO TOPO (id = data + letra).
    tipo: 'novo' | 'melhoria' | 'correcao'; admin:true = só aparece para o administrador. */
 const NOVIDADES=[
+  {id:'2026-12-15d',dia:'2026-12-15',titulo:'iFood: cancelar e responder pelo sistema',itens:[
+    ['novo','Pedido do iFood aberto agora tem Cancelar no iFood (com os motivos do próprio iFood) e Avisar pronto para retirar nos pedidos de retirada.'],
+    ['novo','Quando o cliente pede para cancelar, aparece um aviso vermelho no pedido com o prazo e os botões Aceitar e Recusar.'],
+    ['melhoria','As observações do pedido do iFood mostram pedido agendado, troco, desconto, CPF na nota e código de coleta.'],
+    ['melhoria','Integrações: Testar conexão mostra se a loja está aberta no iFood.',true],
+  ]},
   {id:'2026-12-15c',dia:'2026-12-15',titulo:'Telas mais limpas e fáceis de ler',itens:[
     ['melhoria','Catálogos: as etiquetas de uso ficam numa linha só e "Caixa" passou a se chamar "Balcão", como no botão Nova venda. O Caixa do menu também virou Balcão.'],
     ['melhoria','Encomenda e orçamento: Catálogo ao lado da Etapa, entrega antes do desconto e bairro ao lado do endereço.'],
