@@ -107,6 +107,10 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--soft)}
 .tag.no2{background:#fee2e2;color:#b91c1c}html.dg-dark .tag.no2{background:#7f1d1d55;color:#fca5a5}
 #md td input[type=checkbox]{width:20px;height:20px;min-height:0;padding:0;accent-color:var(--acc)}
 .rgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:16px;margin-top:16px;align-items:start}.rgrid>.wide{grid-column:1/-1}
+input.fill{background:color-mix(in srgb,var(--acc) 10%,transparent);transition:background .4s}.ebus{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap}.ebus .btn{min-height:44px}.esec{font-size:15px;margin:22px 0 10px;padding-top:16px;border-top:1px solid var(--line)}
+.egrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}.egrid .c2{grid-column:span 2}.egrid .c3{grid-column:span 3}.egrid .c4{grid-column:span 4}@media(max-width:640px){.egrid{grid-template-columns:repeat(2,minmax(0,1fr))}.egrid .c3,.egrid .c4{grid-column:span 2}.egrid .c2{grid-column:span 1}}
+.hdia{display:grid;grid-template-columns:140px minmax(0,1fr);gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.hdia:last-child{border-bottom:0}.hdia .sw2{display:flex;gap:8px;align-items:center;font-weight:700;color:var(--ink);margin:0;font-size:15px}.hdia .sw2 input{flex:none}
+.hfx{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.hfx input[type=time]{width:auto;min-width:108px}.hfx .x{min-height:36px;padding:4px 10px}.hfec{color:var(--mute);font-size:14px}
 .rcd .ch{margin-bottom:12px;flex-wrap:wrap;row-gap:2px}.rcd .ch h2{white-space:nowrap}.rcd table th,.rcd table td{white-space:nowrap}.rk{margin:0;padding:0;list-style:none}.rk li{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--line)}.rk li:last-child{border-bottom:0}
 .rkn{width:20px;color:var(--mute);font-weight:700;flex:none;padding-top:1px}.rkb{flex:1;min-width:0}.rkt{display:flex;justify-content:space-between;gap:10px}
 .rkbar{display:block;height:7px;background:var(--soft);border-radius:9px;margin-top:7px;overflow:hidden}.rkbar i{display:block;height:100%;border-radius:9px}
@@ -1336,6 +1340,10 @@ VIEWS.relatorios={
    A cada versão que vai para a produção, acrescente um item NO TOPO (id = data + letra).
    tipo: 'novo' | 'melhoria' | 'correcao'; admin:true = só aparece para o administrador. */
 const NOVIDADES=[
+  {id:'2026-12-15i',dia:'2026-12-15',titulo:'Minha empresa mais fácil de preencher',itens:[
+    ['novo','Digite o CNPJ e toque em Buscar: razão social, nome, telefone, e-mail e endereço vêm preenchidos da Receita. Dá para mudar tudo depois.'],
+    ['novo','Endereço separado em CEP, rua, número, complemento, bairro, cidade e UF. O CEP preenche a rua, o bairro e a cidade sozinho.'],
+    ['melhoria','Horário de funcionamento por dia da semana, com até dois intervalos por dia (ex.: almoço) e botão para repetir o horário de segunda.']]},
   {id:'2026-12-15h',dia:'2026-12-15',titulo:'Relatórios mais organizados',itens:[
     ['melhoria','Em cada aba dos Relatórios: 4 indicadores no alto, o quadro principal sozinho na linha e os quadros menores lado a lado, na quantidade que cabe sem cortar nem quebrar o texto.']]},
   {id:'2026-12-15g',dia:'2026-12-15',titulo:'Tela inteira aproveitada',itens:[
@@ -2014,14 +2022,59 @@ function aplicaTema(e=EMP){
   if(e===EMP&&EMP&&Object.keys(EMP).length)try{localStorage.setItem('dg-marca',JSON.stringify({cor:e.cor||'',menu:e.menu||'',nome:e.nome||'',razao:e.razao||'',logo:e.logo&&e.logo.length<200000?e.logo:''}))}catch{}
   poeTitulo(e);const li=$('#lgimg');if(e.logo&&/^data:image\/(png|jpeg|webp);base64,/.test(e.logo)){li.innerHTML='';const im=new Image();im.src=e.logo;im.alt='';li.append(im);li.hidden=false;$('#lgsvg').style.display='none'}else{li.hidden=true;$('#lgsvg').style.display=''}
 }
+/* ---------- Minha empresa: endereço por CEP, dados pelo CNPJ e horário por dia ---------- */
+const soDig=x=>String(x||'').replace(/\D/g,'');
+const endEmp=(e=EMP)=>e.end&&typeof e.end==='object'?e.end:{rua:e.endereco||''};
+const endTxt=a=>{const l1=[a.rua,a.numero].filter(Boolean).join(', ')+(a.complemento?' - '+a.complemento:'');const l2=[a.bairro,[a.cidade,a.uf].filter(Boolean).join('/')].filter(Boolean).join(' - ');return [l1,l2,a.cep?'CEP '+a.cep:''].filter(Boolean).join('\n')};
+const fmtCep=v=>{const d=soDig(v).slice(0,8);return d.length>5?d.slice(0,5)+'-'+d.slice(5):d};
+async function jsonDe(url,ms=8000){const c=new AbortController();const t=setTimeout(()=>c.abort(),ms);try{const r=await fetch(url,{signal:c.signal});if(!r.ok)throw new Error(String(r.status));return await r.json()}finally{clearTimeout(t)}}
+async function buscaCep(cep){const d=soDig(cep);if(d.length!==8)throw new Error('cep');
+  try{const j=await jsonDe('https://viacep.com.br/ws/'+d+'/json/');if(!j.erro)return {cep:fmtCep(d),rua:j.logradouro||'',bairro:j.bairro||'',cidade:j.localidade||'',uf:j.uf||''}}catch{}
+  const j=await jsonDe('https://brasilapi.com.br/api/cep/v2/'+d);return {cep:fmtCep(d),rua:j.street||'',bairro:j.neighborhood||'',cidade:j.city||'',uf:j.state||''}}
+const tituloCaso=x=>String(x||'').toLowerCase().replace(/(^|[\s(/-])([a-zà-ú])/g,(m,a,b)=>a+b.toUpperCase()).replace(/\b(De|Da|Do|Das|Dos|E)\b/g,w=>w.toLowerCase());
+async function buscaCnpj(cnpj){const d=soDig(cnpj);if(d.length!==14)throw new Error('cnpj');
+  try{const j=await jsonDe('https://brasilapi.com.br/api/cnpj/v1/'+d);const tel=soDig(j.ddd_telefone_1||'');
+    return {razao:j.razao_social||'',nome:j.nome_fantasia||'',telefone:tel.length>=10?tel.replace(/^(\d{2})(\d{4,5})(\d{4})$/,'($1) $2-$3'):'',email:(j.email||'').toLowerCase(),situacao:j.descricao_situacao_cadastral||'',
+      end:{cep:fmtCep(j.cep),rua:tituloCaso([j.descricao_tipo_de_logradouro,j.logradouro].filter(Boolean).join(' ')),numero:j.numero&&j.numero!=='S/N'?String(j.numero):(j.numero||''),complemento:tituloCaso(j.complemento||''),bairro:tituloCaso(j.bairro||''),cidade:tituloCaso(j.municipio||''),uf:j.uf||''}}}catch(e){if(e.message==='cnpj')throw e}
+  const j=await jsonDe('https://open.cnpja.com/office/'+d);const a=j.address||{};const ph=(j.phones||[])[0];
+  return {razao:j.company?.name||'',nome:j.alias||'',telefone:ph?`(${ph.area}) ${ph.number.replace(/(\d{4,5})(\d{4})$/,'$1-$2')}`:'',email:((j.emails||[])[0]?.address||'').toLowerCase(),situacao:j.status?.text||'',
+    end:{cep:fmtCep(a.zip),rua:a.street||'',numero:a.number||'',complemento:a.details||'',bairro:a.district||'',cidade:a.city||'',uf:a.state||''}}}
+const HDIAS=[['seg','Segunda','Seg'],['ter','Terça','Ter'],['qua','Quarta','Qua'],['qui','Quinta','Qui'],['sex','Sexta','Sex'],['sab','Sábado','Sáb'],['dom','Domingo','Dom']];
+const hNovo=()=>Object.fromEntries(HDIAS.map(([k])=>[k,{on:false,i:[['09:00','18:00']]}]));
+const hHora=h=>{const [a,b]=String(h||'').split(':');return a?(+a)+'h'+(b&&b!=='00'?b:''):''};
+function horarioTxt(H){if(!H)return '';const ch=k=>H[k]?.on?H[k].i.filter(x=>x[0]&&x[1]).map(x=>hHora(x[0])+' às '+hHora(x[1])).join(' e '):'';
+  const gs=[];HDIAS.forEach(([k,,c],ix)=>{const v=ch(k);if(!v)return;const u=gs[gs.length-1];if(u&&u.v===v&&u.ate===ix-1){u.ate=ix;u.n.push(c)}else gs.push({v,de:ix,ate:ix,n:[c]})});
+  return gs.map(g=>(g.n.length===1?g.n[0]:g.n.length===2?g.n[0]+' e '+g.n[1].toLowerCase():g.n[0]+' a '+g.n[g.n.length-1].toLowerCase())+', '+g.v).join(' · ')}
+function horarioEditor(box,H,mudou){
+  const desenha=()=>{box.innerHTML=`<div>${HDIAS.map(([k,n])=>{const d=H[k];return `<div class="hdia" data-d="${k}"><label class="sw2"><input type="checkbox" data-on ${d.on?'checked':''}>${n}</label>
+    <div class="hfx">${d.on?d.i.map((x,j)=>`${j?'<span class="small muted">e</span>':''}<input type="time" data-j="${j}" data-p="0" value="${esc(x[0])}" aria-label="${n}: abre"><span class="small muted">às</span><input type="time" data-j="${j}" data-p="1" value="${esc(x[1])}" aria-label="${n}: fecha">${j?`<button class="btn l s x" type="button" data-rm="${j}" aria-label="Tirar intervalo">×</button>`:''}`).join('')+(d.i.length<2?'<button class="btn l s x" type="button" data-add>+ intervalo</button>':''):'<span class="hfec">Fechado</span>'}</div></div>`}).join('')}</div>
+    <div class="hfx" style="margin-top:10px"><button class="btn g s" type="button" id="hcp">Repetir o horário de segunda nos dias abertos</button><span class="small muted" id="hres"></span></div>`;
+    $('#hres').textContent=horarioTxt(H)?'Vai aparecer assim: '+horarioTxt(H):'Marque os dias em que a loja abre.';
+    box.querySelectorAll('.hdia').forEach(r=>{const d=H[r.dataset.d];
+      r.querySelector('[data-on]').onchange=e=>{d.on=e.target.checked;desenha();mudou()};
+      r.querySelectorAll('input[type=time]').forEach(i=>i.onchange=()=>{d.i[+i.dataset.j][+i.dataset.p]=i.value;$('#hres').textContent='Vai aparecer assim: '+horarioTxt(H);mudou()});
+      const ad=r.querySelector('[data-add]');if(ad)ad.onclick=()=>{d.i.push(['14:00','18:00']);desenha();mudou()};
+      r.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{d.i.splice(+b.dataset.rm,1);desenha();mudou()})});
+    $('#hcp').onclick=()=>{const s=H.seg;HDIAS.forEach(([k])=>{if(k!=='seg'&&H[k].on)H[k].i=s.i.map(x=>[...x])});if(!s.on)toast('Abra a segunda primeiro.');desenha();mudou()}};
+  desenha()}
 VIEWS.empresa={
   shell:()=>`<h1>Minha empresa</h1><p class="sub">Esses dados e o logo aparecem no menu, nos orçamentos, recibos, catálogos e relatórios em PDF.</p>
    <div class="grid g2">
-    <div class="card"><h2>Dados da empresa</h2><div class="fg grid g2" style="gap:12px">
-     ${[['enome','Nome fantasia','nome'],['erazao','Razão social','razao'],['ecnpj','CNPJ / CPF','cnpj'],['eie','Inscrição estadual','ie'],['etel','Telefone','telefone'],['ewpp','WhatsApp','whatsapp'],['eeml','E-mail','email'],['eig','Instagram','instagram'],['esite','Site','site'],['epix','Chave Pix','pix'],['ecid','Cidade / UF (para os preços da região)','cidade']].map(([id,l,k])=>field(id,l,EMP[k]||'')).join('')}
+    <div class="card"><h2>Dados da empresa</h2>
+    <div class="ebus"><div class="grow"><label for="ecnpj">CNPJ / CPF</label><input id="ecnpj" value="${esc(EMP.cnpj||'')}" inputmode="numeric" placeholder="Digite o CNPJ e toque em Buscar"></div><button class="btn g" id="ecnpjb" type="button"><svg class="i"><use href="#i-busca"/></svg>Buscar</button></div>
+    <p class="small muted" id="ecnpjs" role="status" style="margin:6px 0 0">Com o CNPJ, o sistema preenche razão social, nome, contato e endereço. Você pode mudar tudo depois.</p>
+    <div class="fg grid g2" style="gap:12px;margin-top:12px">
+     ${[['erazao','Razão social','razao'],['enome','Nome fantasia','nome'],['eie','Inscrição estadual','ie'],['etel','Telefone','telefone'],['ewpp','WhatsApp','whatsapp'],['eeml','E-mail','email'],['eig','Instagram','instagram'],['esite','Site','site'],['epix','Chave Pix','pix']].map(([id,l,k])=>field(id,l,EMP[k]||'')).join('')}
     </div>
-    <div style="margin-top:12px"><label for="eend">Endereço completo</label><textarea id="eend" style="min-height:60px">${esc(EMP.endereco||'')}</textarea></div>
-    <div style="margin-top:12px"><label for="ehor">Horário de funcionamento</label><input id="ehor" value="${esc(EMP.horario||'')}" placeholder="Ex.: Ter a dom, 10h às 20h"></div>
+    <h3 class="esec">Endereço</h3>
+    <div class="ebus"><div style="max-width:200px"><label for="ecep">CEP</label><input id="ecep" value="${esc(endEmp().cep||'')}" inputmode="numeric" placeholder="00000-000" maxlength="9"></div><button class="btn g" id="ecepb" type="button"><svg class="i"><use href="#i-busca"/></svg>Buscar CEP</button><span class="small muted" id="eceps" role="status"></span></div>
+    <div class="egrid" style="margin-top:12px">
+     <div class="c4">${field('erua','Rua / avenida',endEmp().rua||'')}</div><div class="c2">${field('enum','Número',endEmp().numero||'')}</div>
+     <div class="c3">${field('ecomp','Complemento',endEmp().complemento||'','text','placeholder="Sala, loja, bloco…"')}</div><div class="c3">${field('ebai','Bairro',endEmp().bairro||'')}</div>
+     <div class="c4">${field('ecidn','Cidade',endEmp().cidade||'')}</div><div class="c2">${field('euf','UF',endEmp().uf||'','text','maxlength="2" style="text-transform:uppercase"')}</div>
+    </div>
+    <p class="small muted" style="margin:8px 0 0">A cidade também serve para buscar os preços de mercado da sua região.</p>
+    <h3 class="esec">Horário de funcionamento</h3><div id="ehg"></div>
     <div style="margin-top:12px"><label for="erod">Mensagem no rodapé dos documentos</label><textarea id="erod" style="min-height:60px" placeholder="Ex.: Obrigado pela preferência! Encomendas com 48h de antecedência.">${esc(EMP.rodape||'')}</textarea></div>
     </div>
     <div class="grid" style="align-content:start">
@@ -2062,6 +2115,18 @@ VIEWS.empresa={
       $('#esw').querySelectorAll('button').forEach(b=>b.onclick=()=>{rasc.cor=b.dataset.c;$('#ecor').value=b.dataset.c;sw();aplicaTema(rasc)})};
     const lg=()=>{const b=$('#elgp');b.innerHTML='';if(rasc.logo){const im=new Image();im.src=rasc.logo;im.alt='Logo';b.append(im)}else b.textContent='Sem logo'};
     sw();lg();
+    const H=rasc.horarios?JSON.parse(JSON.stringify(rasc.horarios)):hNovo();HDIAS.forEach(([k])=>{if(!H[k])H[k]={on:false,i:[['09:00','18:00']]};if(!H[k].i?.length)H[k].i=[['09:00','18:00']]});
+    horarioEditor($('#ehg'),H,()=>{});
+    if(!rasc.horarios&&rasc.horario)$('#ehg').insertAdjacentHTML('afterbegin',`<p class="small muted" style="margin:0 0 6px">Horário cadastrado antes: <b>${esc(rasc.horario)}</b>. Marque os dias abaixo para trocar.</p>`);
+    const pz=(id,v)=>{if(v!=null&&v!==''){const i=$('#'+id);if(i){i.value=v;i.classList.add('fill');setTimeout(()=>i.classList.remove('fill'),1500)}}};
+    $('#ecep').oninput=e=>{const c=e.target.selectionStart,a=e.target.value;e.target.value=fmtCep(a);if(soDig(a).length===8)$('#ecepb').click()};
+    $('#ecepb').onclick=async()=>{const st=$('#eceps');st.textContent='Buscando…';try{const a=await buscaCep(val('ecep'));['erua','ebai','ecidn','euf'].forEach((id,ix)=>pz(id,[a.rua,a.bairro,a.cidade,a.uf][ix]));st.textContent='Endereço carregado. Confira e coloque o número.';$('#enum').focus()}catch(e){st.textContent=e.message==='cep'?'Digite os 8 números do CEP.':'Não achei esse CEP. Preencha à mão.'}};
+    $('#ecnpj').onblur=e=>{e.target.value=fmtCnpj(e.target.value)};
+    $('#ecnpjb').onclick=async()=>{const st=$('#ecnpjs');const b=$('#ecnpjb');st.textContent='Buscando na Receita…';b.disabled=true;try{const r=await buscaCnpj(val('ecnpj'));$('#ecnpj').value=fmtCnpj(val('ecnpj'));
+        pz('erazao',r.razao);if(r.nome)pz('enome',r.nome);else if(!val('enome'))pz('enome',tituloCaso(r.razao.replace(/[\s,.-]+(LTDA|ME|EPP|EIRELI|S\/?A|MEI|SLU)\.?$/i,'')));pz('etel',r.telefone);pz('eeml',r.email);
+        pz('ecep',r.end.cep);pz('erua',r.end.rua);pz('enum',r.end.numero);pz('ecomp',r.end.complemento);pz('ebai',r.end.bairro);pz('ecidn',r.end.cidade);pz('euf',r.end.uf);
+        st.innerHTML='Dados carregados'+(r.situacao?' (situação na Receita: <b>'+esc(r.situacao)+'</b>)':'')+'. Confira, mude o que quiser e toque em Salvar.'}
+      catch(e){st.textContent=e.message==='cnpj'?'A busca funciona com CNPJ (14 números). Para CPF, preencha à mão.':'Não consegui buscar agora. Preencha à mão ou tente de novo.'}finally{b.disabled=false}};
     $('#ecor').oninput=e=>{rasc.cor=e.target.value;sw();aplicaTema(rasc)};
     $('#emenu').onchange=e=>{rasc.menu=e.target.value;aplicaTema(rasc)};
     $('#elg').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{rasc.logo=await reduzImagem(f);lg();aplicaTema(rasc)}catch{toast('Não consegui ler essa imagem.')}};
@@ -2069,7 +2134,7 @@ VIEWS.empresa={
     const cp=()=>{const b=$('#ecpp');b.style.backgroundImage=rasc.capa?`url("${rasc.capa}")`:'';b.textContent=rasc.capa?'':'Sem capa'};cp();
     $('#ecp').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{rasc.capa=await reduzCapa(f);cp()}catch{toast('Não consegui ler essa imagem.')}};
     $('#ecpx').onclick=()=>{rasc.capa='';cp()};
-    const ler=()=>({...rasc,nome:val('enome'),razao:val('erazao'),cnpj:val('ecnpj'),ie:val('eie'),telefone:val('etel'),whatsapp:val('ewpp'),email:val('eeml'),instagram:val('eig'),site:val('esite'),pix:val('epix'),cidade:val('ecid'),margem:val('emg')===''?'':Math.min(95,Math.max(0,num(val('emg')))),taxaIfood:Math.min(100,Math.max(0,num(val('etxi')))),taxaKeeta:Math.min(100,Math.max(0,num(val('etxk')))),endereco:val('eend'),horario:val('ehor'),rodape:val('erod'),impressora:{modo:$('#eimo').value,modelo:$('#eimm').value,papel:$('#eimp').value,vias:num($('#eimv').value)||1,auto:$('#eima').checked,producao:$('#eimc').checked,fonte:$('#eimf').value}});
+    const ler=()=>({...rasc,nome:val('enome'),razao:val('erazao'),cnpj:val('ecnpj'),ie:val('eie'),telefone:val('etel'),whatsapp:val('ewpp'),email:val('eeml'),instagram:val('eig'),site:val('esite'),pix:val('epix'),end:{cep:fmtCep(val('ecep')),rua:val('erua'),numero:val('enum'),complemento:val('ecomp'),bairro:val('ebai'),cidade:val('ecidn'),uf:val('euf').toUpperCase()},cidade:[val('ecidn'),val('euf').toUpperCase()].filter(Boolean).join('/')||rasc.cidade||'',margem:val('emg')===''?'':Math.min(95,Math.max(0,num(val('emg')))),taxaIfood:Math.min(100,Math.max(0,num(val('etxi')))),taxaKeeta:Math.min(100,Math.max(0,num(val('etxk')))),endereco:endTxt({cep:fmtCep(val('ecep')),rua:val('erua'),numero:val('enum'),complemento:val('ecomp'),bairro:val('ebai'),cidade:val('ecidn'),uf:val('euf').toUpperCase()}),horarios:H,horario:horarioTxt(H)||(HDIAS.some(([k])=>H[k].on)?'':rasc.horario||''),rodape:val('erod'),impressora:{modo:$('#eimo').value,modelo:$('#eimm').value,papel:$('#eimp').value,vias:num($('#eimv').value)||1,auto:$('#eima').checked,producao:$('#eimc').checked,fonte:$('#eimf').value}});
     $('#edesf').onclick=()=>{aplicaTema(EMP);route()};
     $('#epdf').onclick=()=>pdfOrcamento({numero:'EXEMPLO',clienteNome:'Cliente de exemplo',evento:addDays(today(),10),validade:addDays(today(),7),itens:[{nome:'Bolo de aniversário 2 kg',qtd:1,preco:180},{nome:'Cento de brigadeiros',qtd:2,preco:140}],frete:15,sinal:150,obs:'Exemplo para conferir o layout.'},ler());
     $('#eimt').onclick=()=>{const e=ler(),cfg=impCfg(e);const C=Cupom(cfg);const sv=EMP;EMP=e;
