@@ -434,16 +434,22 @@ function integPainel(p){const e=p.externo,d=integDisp(p),pl=platNome(p),fim=inte
     <div id="igdRx" hidden style="margin-top:8px"><label for="igdRm">Motivo da recusa (o cliente vê)</label><textarea id="igdRm" maxlength="250" placeholder="Ex.: o pedido já saiu para entrega"></textarea><button class="btn s" id="igdRok" style="margin-top:6px">Enviar recusa</button></div></div>`;
   else if(e.disputa?.resposta)h+=`<p class="small muted">Pedido de cancelamento do cliente ${e.disputa.resposta==='aceitar'?'aceito':'recusado'} por ${esc(e.disputa.respondidaPor||'')} às ${hr(e.disputa.respondidaEm)}.</p>`;
   if(e.cancelamentoPedido&&!p.cancelado)h+=`<p class="small muted">Cancelamento pedido por ${esc(e.cancelamentoPedido.por||'')} às ${hr(e.cancelamentoPedido.em)} (${esc(e.cancelamentoPedido.motivo||'')}). Aguardando o ${pl}.</p>`;
-  if(!fim){const pr=p.tipoEntrega==='retirada'&&!e.prontoAvisadoEm&&!['RTP','READY_FOR_PICKUP'].includes(String(e.status||''));
-    h+=`<div style="display:flex;gap:8px;flex-wrap:wrap;margin:-4px 0 14px">${pr?'<button class="btn s" id="igPr">Avisar pronto para retirar</button>':''}${e.cancelamentoPedido?'':`<button class="btn l del s" id="igCa">Cancelar no ${pl}</button>`}</div>
-    <div id="igCx" hidden class="albar atn" style="display:block"><label for="igCm">Motivo do cancelamento</label><select id="igCm"><option value="">Carregando…</option></select><div style="display:flex;gap:8px;margin-top:8px"><button class="btn l del s" id="igCok">Confirmar cancelamento</button><button class="btn g s" id="igCno">Voltar</button></div></div>`}
   return h}
+/* Aviso de pedido cancelado: aparece por 10 s na primeira vez que a tela vê o cancelamento. */
+let cancTm=null;
+function cancRecentes(){const ag=Date.now(),K='dg-canc-visto';let v={};try{v=JSON.parse(localStorage.getItem(K)||'{}')}catch{}
+  const l=S.cancelados.filter(p=>(p.canceladoEm||0)>ag-864e5);let mud=false;l.forEach(p=>{if(!v[p.id]){v[p.id]=ag;mud=true}});
+  for(const k in v)if(v[k]<ag-1728e5){delete v[k];mud=true}if(mud)try{localStorage.setItem(K,JSON.stringify(v))}catch{}
+  const m=l.filter(p=>ag-v[p.id]<1e4);if(m.length){clearTimeout(cancTm);cancTm=setTimeout(()=>{try{refresh()}catch{}},Math.max(500,1e4-(ag-Math.min(...m.map(p=>v[p.id])))+300))}return m}
+function integBtns(p){if(integFim(p))return '';const e=p.externo;const pr=p.tipoEntrega==='retirada'&&!e.prontoAvisadoEm&&!['RTP','READY_FOR_PICKUP'].includes(String(e.status||''));
+  return (pr?'<button class="btn g" id="igPr">Avisar pronto para retirar</button>':'')+(e.cancelamentoPedido?'':`<button class="btn del" id="igCa">Cancelar no ${platNome(p)}</button>`)}
+function integCaixa(p){return integFim(p)||p.externo.cancelamentoPedido?'':`<div id="igCx" hidden class="albar atn" style="display:block;margin-top:12px"><label for="igCm">Motivo do cancelamento no ${platNome(p)}</label><select id="igCm"><option value="">Carregando…</option></select><div style="display:flex;gap:8px;margin-top:8px"><button class="btn del s" id="igCok">Confirmar cancelamento</button><button class="btn g s" id="igCno">Voltar</button></div></div>`}
 function bindIntegPainel(p){const q=s=>document.getElementById(s);const fim=r=>{if(r)closeModal()};
   if(q('igdA'))q('igdA').onclick=()=>confirmar('Aceitar o cancelamento pedido pelo cliente?',async()=>fim(await integAcao(p,'aceitar')),'Aceitar');
   if(q('igdR'))q('igdR').onclick=()=>{q('igdRx').hidden=false;q('igdRm').focus()};
   if(q('igdRok'))q('igdRok').onclick=async()=>{const m=q('igdRm').value.trim();if(!m){toast('Escreva o motivo da recusa.');return}q('igdRok').disabled=true;const r=await integAcao(p,'recusar',{motivo:m});q('igdRok').disabled=false;fim(r)};
   if(q('igPr'))q('igPr').onclick=async()=>{q('igPr').disabled=true;const r=await integAcao(p,'pronto');q('igPr').disabled=false;fim(r)};
-  if(q('igCa'))q('igCa').onclick=async()=>{q('igCx').hidden=false;q('igCa').disabled=true;const r=await integAcao(p,'motivos');q('igCa').disabled=false;const l=r?.motivos||[];
+  if(q('igCa'))q('igCa').onclick=async()=>{q('igCx').hidden=false;q('igCx').scrollIntoView({behavior:'smooth',block:'center'});q('igCa').disabled=true;const r=await integAcao(p,'motivos');q('igCa').disabled=false;const l=r?.motivos||[];
     q('igCm').innerHTML=l.length?'<option value="">Escolha o motivo</option>'+l.map(m=>`<option value="${esc(m.codigo)}">${esc(m.texto)}</option>`).join(''):'<option value="">O '+platNome(p)+' não liberou o cancelamento agora</option>'};
   if(q('igCno'))q('igCno').onclick=()=>{q('igCx').hidden=true};
   if(q('igCok'))q('igCok').onclick=()=>{const s=q('igCm');if(!s.value){toast('Escolha o motivo do cancelamento.');return}const motivo=s.options[s.selectedIndex].text;
@@ -2525,8 +2531,8 @@ VIEWS.producao={
   fill(){
     const t=today();const lim=addDays(t,-7);const ativos=S.pedidos.filter(p=>p.etapa!=='entregue');
     const pz=new Map();S.pedidos.forEach(p=>{const z=prazoPed(p);if(z)pz.set(p.id,z)});const nAtr=[...pz.values()].filter(z=>z.nivel==='atr').length,nAtn=[...pz.values()].filter(z=>z.nivel==='atn').length;
-    const canc=S.cancelados.filter(p=>(p.canceladoEm||0)>Date.now()-864e5);
-    $('#kal').innerHTML=(canc.length?`<div class="albar atr"><svg class="i"><use href="#i-alerta"/></svg>Cancelado${canc.length>1?'s':''} pela plataforma nas últimas 24 h: ${canc.map(p=>esc(platNome(p)+' #'+(p.codigo||numPed(p))+(p.clienteNome?' ('+p.clienteNome+')':''))).join(', ')}</div>`:'')+(nAtr||nAtn?`<div class="albar ${nAtr?'atr':'atn'}"><svg class="i"><use href="#i-alerta"/></svg>${[nAtr?nAtr+' pedido(s) atrasado(s)':'',nAtn?nAtn+' perto do prazo':''].filter(Boolean).join(' · ')}</div>`:'');
+    const canc=cancRecentes();
+    $('#kal').innerHTML=(canc.length?`<div class="albar atr"><svg class="i"><use href="#i-alerta"/></svg>${canc.map(p=>esc('Pedido '+platNome(p)+' #'+(p.codigo||numPed(p))+(p.clienteNome?' ('+p.clienteNome+')':''))+' cancelado'+(p.externo?.cancelamentoPedido?' pela loja':' no '+platNome(p))).join(' · ')}</div>`:'')+(nAtr||nAtn?`<div class="albar ${nAtr?'atr':'atn'}"><svg class="i"><use href="#i-alerta"/></svg>${[nAtr?nAtr+' pedido(s) atrasado(s)':'',nAtn?nAtn+' perto do prazo':''].filter(Boolean).join(' · ')}</div>`:'');
     $('#kfc').innerHTML=[['','Todos'],...ORIGENS].map(([k,n])=>`<button class="chip ${kf===k?'on':''}" data-o="${k}">${n} <span class="muted small">${ativos.filter(p=>!k||origemDe(p)===k).length}</span></button>`).join('');
     $('#kfc').querySelectorAll('button').forEach(b=>b.onclick=()=>{kf=b.dataset.o;this.fill()});
     $('#kvw').innerHTML=[['quadro','Quadro'],['lista','Lista']].map(([k,n])=>`<button class="chip ${kv===k?'on':''}" data-v="${k}">${n}</button>`).join('');
@@ -2698,7 +2704,7 @@ function editPedido(p){const ig=integ(p);
    ${entregaUI('qx',p)}<div style="height:12px"></div>
    ${it.html()}
    <div style="margin-top:12px"><label for="qo">Observações (sabor, recheio, decoração, endereço)</label><textarea id="qo">${esc(p.obs||'')}</textarea></div>
-   <div class="acts">${p.id&&!ig?'<button class="btn l del" id="pdl">Apagar</button>':''}${p.id?'<button class="btn g" id="pim">Imprimir</button>':''}<button class="btn g" id="pcn">Cancelar</button><button class="btn" id="psv">Salvar</button></div>`,()=>{
+   ${ig?integCaixa(p):''}<div class="acts">${ig?integBtns(p):''}${p.id&&!ig?'<button class="btn l del" id="pdl">Apagar</button>':''}${p.id?'<button class="btn g" id="pim">Imprimir</button>':''}<button class="btn g" id="pcn">Cancelar</button><button class="btn" id="psv">Salvar</button></div>`,()=>{
     const qs=()=>{const t=num(val('qv')),g=num(val('qg'));$('#qsum').innerHTML=`<span class="big">Total</span><span class="num big">${brl(t)}</span><span>Já pago / sinal</span><span class="num">−${brl(g)}</span><span class="big">Saldo a pagar</span><span class="num big">${brl(Math.max(0,t-g))}</span>`};
     it.bind(()=>{const v=$('#qv');if(!v.dataset.touched)v.value=totalItens(it.value())?String(totalItens(it.value()).toFixed(2)).replace('.',','):v.value;qs()});
     if(ig)bindIntegPainel(p);bindEntrega('qx','#qc');$('#qv').oninput=e=>{e.target.dataset.touched=1;qs()};$('#qg').oninput=qs;qs();if(p.valor)$('#qv').dataset.touched=1;

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { aplicarDisputa, aplicarEvento, assinaturaKeeta, ehDisputa, converterIfood, converterKeeta, ehNovo, idPedido, lerEvento, precisaDespachar, rotasDe, situacao, type Conta } from '../lib/integracoes.js';
+import { acharClienteDaPlataforma, foneReal, aplicarDisputa, aplicarEvento, assinaturaKeeta, ehDisputa, converterIfood, converterKeeta, ehNovo, idPedido, lerEvento, precisaDespachar, rotasDe, situacao, type Conta } from '../lib/integracoes.js';
 import { buscarEventos, confirmarEventos, pedirToken } from '../lib/integ-api.js';
 
 const conta = (p: 'ifood' | 'keeta', extra: Partial<Conta> = {}): Conta => ({
@@ -193,4 +193,19 @@ test('cancelar e responder disputa mandam o corpo certo', async () => {
   assert.equal(chamadas[1].url, 'https://merchant-api.ifood.com.br/order/v1.0/disputes/d-1/reject');
   assert.deepEqual(JSON.parse(chamadas[1].init.body), { reason: 'Já saiu' });
   assert.equal(chamadas[2].url, 'https://merchant-api.ifood.com.br/order/v1.0/orders/o1/readyToPickup');
+});
+
+test('cliente do pedido: acha pelo id do iFood, CPF ou telefone real; 0800 do iFood não conta', () => {
+  const lista = [
+    { id: 'a', dados: { nome: 'Ana', ifoodId: 'cust-1' } },
+    { id: 'b', dados: { nome: 'Bia', cpf: '123.456.789-00' } },
+    { id: 'c', dados: { nome: 'Caio', telefone: '(11) 98888-7777' } },
+  ];
+  assert.equal(acharClienteDaPlataforma(lista, 'ifood', { nome: 'X', telefone: '', endereco: '', idPlataforma: 'cust-1' }), 'a');
+  assert.equal(acharClienteDaPlataforma(lista, 'ifood', { nome: 'X', telefone: '', endereco: '', cpf: '12345678900' }), 'b');
+  assert.equal(acharClienteDaPlataforma(lista, 'ifood', { nome: 'X', telefone: '11988887777', endereco: '' }), null);
+  assert.equal(acharClienteDaPlataforma(lista, 'keeta', { nome: 'X', telefone: '+55 11 98888-7777', endereco: '' }), 'c');
+  assert.equal(foneReal('keeta', '0800 123 4567'), '');
+  const r = converterIfood({ ...ifood, customer: { id: 'cust-9', name: 'Ana', documentNumber: '1', phone: { number: '0800 123' } } }, { id: 'c1', nome: 'L' }, 0);
+  assert.equal(r.cliente.idPlataforma, 'cust-9');
 });

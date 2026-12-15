@@ -212,7 +212,7 @@ function itensDe(lista: any[]): ItemDG[] {
   });
 }
 
-export interface PedidoConvertido { id: string; dados: Record<string, any>; cliente: { nome: string; telefone: string; endereco: string } }
+export interface PedidoConvertido { id: string; dados: Record<string, any>; cliente: { nome: string; telefone: string; endereco: string; idPlataforma?: string; cpf?: string; bairro?: string } }
 
 export const idPedido = (plataforma: Plataforma, orderId: string) => `${plataforma}-${orderId}`.replace(/[^A-Za-z0-9_-]/g, '');
 
@@ -242,7 +242,7 @@ export function converterIfood(o: any, conta: Pick<Conta, 'id' | 'nome'>, agora:
   const janela = agendado ? [ms(o?.schedule?.deliveryDateTimeStart), ms(o?.schedule?.deliveryDateTimeEnd)].filter(Boolean) : [];
   return {
     id: idPedido('ifood', txt(o?.id)),
-    cliente: { nome: txt(o?.customer?.name), telefone: tel, endereco: enderecoCompleto },
+    cliente: { nome: txt(o?.customer?.name), telefone: tel, endereco: tipo === 'DELIVERY' ? enderecoCompleto : '', idPlataforma: txt(o?.customer?.id), cpf, bairro: txt(end.neighborhood) },
     dados: {
       origem: 'ifood',
       codigo: txt(o?.displayId) || txt(o?.id).slice(0, 8),
@@ -292,7 +292,7 @@ export function converterKeeta(o: any, conta: Pick<Conta, 'id' | 'nome'>, agora:
   const tel = txt(o?.customer?.phone?.number);
   return {
     id: idPedido('keeta', txt(o?.id)),
-    cliente: { nome: txt(o?.customer?.name), telefone: tel, endereco: enderecoCompleto },
+    cliente: { nome: txt(o?.customer?.name), telefone: tel, endereco: tipo === 'DELIVERY' ? enderecoCompleto : '', idPlataforma: txt(o?.customer?.id), cpf: txt(o?.customer?.documentNumber), bairro: txt(end.district) },
     dados: {
       origem: 'keeta',
       codigo: txt(o?.displayId) || txt(o?.id).slice(0, 8),
@@ -342,4 +342,22 @@ export function precisaDespachar(d: Record<string, any>): boolean {
   if (!e.integrado || e.entregaPor !== 'MERCHANT' || e.despachadoEm || d.cancelado) return false;
   if (['DSP', 'CON', 'CAN', 'DISPATCHED', 'DELIVERED', 'CONCLUDED', 'CANCELLED', 'PICKED_UP', 'ORDER_COLLECTED'].includes(String(e.status || ''))) return false;
   return !!(d.entregadorId && d.pegaEm);
+}
+
+/** O telefone do iFood é um 0800 com localizador que muda a cada pedido: não serve para achar o cliente. */
+export const foneReal = (plataforma: Plataforma, tel: string) => {
+  const d = String(tel || '').replace(/\D/g, '');
+  return plataforma === 'ifood' || /^0800/.test(d) || d.length < 10 ? '' : tel;
+};
+const soDig = (v: unknown) => String(v ?? '').replace(/\D/g, '');
+
+/** Escolhe o cliente já cadastrado: pelo id do cliente na plataforma, depois pelo CPF, depois pelo telefone real. */
+export function acharClienteDaPlataforma(lista: { id: string; dados: Record<string, any> }[], plataforma: Plataforma, cli: PedidoConvertido['cliente']): string | null {
+  const campo = plataforma === 'ifood' ? 'ifoodId' : 'keetaId';
+  if (cli.idPlataforma) { const a = lista.find((c) => String(c.dados?.[campo] || '') === cli.idPlataforma); if (a) return a.id; }
+  const cpf = soDig(cli.cpf);
+  if (cpf.length === 11 || cpf.length === 14) { const a = lista.find((c) => soDig(c.dados?.cpf ?? c.dados?.cnpj) === cpf); if (a) return a.id; }
+  const tel = soDig(foneReal(plataforma, cli.telefone));
+  if (tel.length >= 10) { const a = lista.find((c) => { const t = soDig(c.dados?.telefone); return t.length >= 8 && t.slice(-8) === tel.slice(-8); }); if (a) return a.id; }
+  return null;
 }
