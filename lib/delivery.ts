@@ -28,6 +28,7 @@ export interface Loja {
   endereco: string;
   instagram: string;
   logo: string;          // endereço da imagem ('' = sem logo)
+  capa: string;          // foto da capa do delivery ('' = sem capa)
   cor: string;
   pix: string;
   aberto: boolean;
@@ -87,6 +88,7 @@ export function montarLoja(empresa: Dados): Loja {
     .filter((b: Bairro) => b.nome)
     .sort((a: Bairro, b: Bairro) => a.nome.localeCompare(b.nome, 'pt-BR'));
   const logo = typeof empresa.logo === 'string' && empresa.logo.startsWith('data:image/') ? empresa.logo : '';
+  const capa = typeof empresa.capa === 'string' && empresa.capa.startsWith('data:image/') ? empresa.capa : '';
   return {
     nome: txt(empresa.nome, 80) || 'Maira Gayardo Doceria',
     razao: txt(empresa.razao, 120),
@@ -95,6 +97,7 @@ export function montarLoja(empresa: Dados): Loja {
     endereco: txt(empresa.endereco, 200),
     instagram: txt(empresa.instagram, 80).replace(/^@/, ''),
     logo: logo ? '/api/delivery/foto?logo=1&v=' + versao(logo) : '',
+    capa: capa ? '/api/delivery/foto?capa=1&v=' + versao(capa) : '',
     cor: /^#[0-9a-f]{6}$/i.test(String(d.cor || '')) ? d.cor : '#545447',
     pix: txt(empresa.pix, 120),
     aberto: d.aberto !== false,
@@ -152,6 +155,8 @@ export interface EntradaPedido {
   endereco?: string;
   complemento?: string;
   referencia?: string;
+  cep?: string;
+  cidade?: string;
   pagamento: string;
   trocoPara?: number;
   quando?: 'agora' | 'agendar';
@@ -221,7 +226,7 @@ export function conferirPedido(cardapio: Cardapio, e: EntradaPedido, hoje: strin
 }
 
 /** Documento do pedido no formato que a tela de Produção do DoceGestão já entende. */
-export function docPedido(e: EntradaPedido, c: PedidoConferido, extra: { numero: number; clienteId: string; agora: Date; hoje: string; horaAgora: string }) {
+export function docPedido(e: EntradaPedido, c: PedidoConferido, extra: { numero: number; clienteId: string; clienteNome?: string; token?: string; agora: Date; hoje: string; horaAgora: string }) {
   const agendado = e.quando === 'agendar';
   const endereco = e.tipo === 'entrega'
     ? [txt(e.endereco, 200), txt(e.complemento, 100), c.bairro, txt(e.referencia, 150) && 'Ref.: ' + txt(e.referencia, 150)].filter(Boolean).join(' · ')
@@ -235,9 +240,9 @@ export function docPedido(e: EntradaPedido, c: PedidoConferido, extra: { numero:
   const ts = extra.agora.getTime();
   return {
     origem: 'delivery',
-    titulo: txt(e.nome, 80),
+    titulo: txt(extra.clienteNome || e.nome, 80),
     clienteId: extra.clienteId,
-    clienteNome: txt(e.nome, 80),
+    clienteNome: txt(extra.clienteNome || e.nome, 80),
     telefone: digitos(e.telefone),
     numero: extra.numero,
     entrega: agendado ? e.data : extra.hoje,
@@ -253,7 +258,7 @@ export function docPedido(e: EntradaPedido, c: PedidoConferido, extra: { numero:
     frete: c.frete,
     pagamentoPrevisto: e.pagamento,
     trocoPara: troco || '',
-    delivery: { canal: 'site', agendado, subtotal: c.subtotal },
+    delivery: { canal: 'site', agendado, subtotal: c.subtotal, ...(extra.token ? { token: extra.token } : {}), ...(txt(e.cep) ? { cep: digitos(e.cep).slice(0, 8) } : {}) },
     criadoEm: ts,
     atualizadoEm: ts,
   };
@@ -278,4 +283,73 @@ export function textoWhats(numero: number, e: EntradaPedido, c: PedidoConferido)
     ...(txt(e.obs) ? [`Obs.: ${txt(e.obs, 500)}`] : []),
   ];
   return linhas.join('\n');
+}
+
+/* ------------------------------ cliente ------------------------------ */
+
+/** Chave do telefone: DDD + últimos 8 dígitos (assim o 9º dígito e o 55 não atrapalham). */
+export function chaveFone(t: unknown): string {
+  const d = digitos(t).replace(/^55(?=\d{10,11}$)/, '');
+  return d.length >= 10 ? d.slice(0, 2) + d.slice(-8) : '';
+}
+
+/** Endereço guardado no cadastro pelo delivery. */
+export interface EnderecoCliente { cep: string; rua: string; numero: string; complemento: string; bairro: string; cidade: string; referencia: string }
+
+export function enderecoDaEntrada(e: EntradaPedido, bairro: string): EnderecoCliente {
+  const end = txt(e.endereco, 200);
+  const m = /^(.*?)[,\s]+(\d+[a-zA-Z]?|s\/?n)\s*$/i.exec(end);
+  return {
+    cep: digitos(e.cep).slice(0, 8), rua: m ? m[1].trim() : end, numero: m ? m[2] : '',
+    complemento: txt(e.complemento, 100), bairro, cidade: txt(e.cidade, 80), referencia: txt(e.referencia, 150),
+  };
+}
+
+export function enderecoTexto(a: Partial<EnderecoCliente>): string {
+  const cep = digitos(a.cep);
+  return [[a.rua, a.numero].filter(Boolean).join(', '), a.complemento, a.bairro, a.cidade, cep.length === 8 ? 'CEP ' + cep.slice(0, 5) + '-' + cep.slice(5) : '', a.referencia && 'Ref.: ' + a.referencia]
+    .filter(Boolean).join(' · ');
+}
+
+/**
+ * O que o site pode mostrar de um cliente achado pelo telefone. Só o primeiro nome e o endereço
+ * sem número, complemento e referência: quem digitar o telefone de outra pessoa não vê o endereço dela.
+ */
+export function clientePublico(c: Dados | null) {
+  if (!c) return { encontrado: false as const };
+  const a = (c.enderecoDelivery ?? {}) as Partial<EnderecoCliente>;
+  const temEnd = !!(a.rua && a.bairro);
+  return {
+    encontrado: true as const,
+    nome: txt(c.nome, 80).split(/\s+/)[0] || '',
+    endereco: temEnd ? { dica: `${a.rua}, nº ${a.numero ? '•'.repeat(Math.min(4, String(a.numero).length)) : 's/n'}${a.complemento ? ' (com complemento)' : ''}`, bairro: txt(a.bairro, 80) } : null,
+  };
+}
+
+/* ------------------------------ acompanhar ------------------------------ */
+
+export const PASSOS = ['Pedido recebido', 'Em preparo', 'Pronto', 'Entregue'];
+
+/** Andamento do pedido para a pessoa acompanhar no site. */
+export function andamento(p: Dados) {
+  const ret = p.tipoEntrega === 'retirada';
+  const passos = ret ? ['Pedido recebido', 'Em preparo', 'Pronto para retirar', 'Retirado'] : ['Pedido recebido', 'Em preparo', 'Saiu para entrega', 'Entregue'];
+  const et = String(p.etapa || 'fila');
+  let passo = et === 'entregue' ? 3 : et === 'pronto' ? 2 : et === 'preparo' || et === 'decoracao' ? 1 : 0;
+  // pronto mas ainda sem entregador: mostra "Pronto" em vez de "Saiu para entrega"
+  if (!ret && passo === 2 && !p.pegaEm && !p.entregadorId) passos[2] = 'Pronto, aguardando o entregador';
+  const cancelado = !!p.cancelado;
+  return {
+    numero: p.numero ?? '',
+    passo: cancelado ? -1 : passo,
+    passos,
+    situacao: cancelado ? 'Pedido cancelado' : passos[passo],
+    tipoEntrega: ret ? 'retirada' : 'entrega',
+    total: num(p.valor),
+    itens: (Array.isArray(p.itens) ? p.itens : []).slice(0, 30).map((i: Dados) => ({ nome: txt(i.nome, 120), qtd: num(i.qtd) })),
+    para: p.delivery?.agendado ? `${String(p.entrega || '').split('-').reverse().join('/')} às ${txt(p.hora, 5)}` : '',
+    criadoEm: num(p.criadoEm),
+    atualizadoEm: num(p.atualizadoEm),
+    fim: cancelado || passo === 3,
+  };
 }
