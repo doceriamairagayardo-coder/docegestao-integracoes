@@ -654,7 +654,7 @@ footer a{color:var(--cor);font-weight:600}
       <fieldset><legend>Seu WhatsApp</legend>
         <label for="ft" class="sr">WhatsApp com DDD</label><input type="tel" id="ft" autocomplete="tel" inputmode="tel" maxlength="20" value="${esc(cli.telefone || '')}" placeholder="(47) 99999-9999" required>
         <p class="dica" id="fcli">Com ele a gente acha o seu cadastro ou cria um novo.</p>
-        <label for="fn">Nome</label><input type="text" id="fn" autocomplete="name" maxlength="80" value="${esc(cli.nome || '')}" required>
+        <div id="nomeBox" hidden><label for="fn" id="fnRot">Nome</label><input type="text" id="fn" autocomplete="name" maxlength="80" required></div>
       </fieldset>
       <fieldset><legend>Como você quer receber?</legend><div class="opcoes">${tipos.map(([v, t, s]) => opc('tipo', v, t, s, v === tipo)).join('')}</div></fieldset>
       <fieldset id="fsEnd"><legend>Endereço de entrega</legend>
@@ -726,18 +726,29 @@ footer a{color:var(--cor);font-weight:600}
         const j = await r.json();
         if (!r.ok) throw new Error(j.erro);
         if (d !== $('#ft', f).value.replace(/\D/g, '')) return;
-        if (j.encontrado) {
-          msg.innerHTML = `Que bom te ver de novo${j.nome ? ', <b>' + esc(j.nome) + '</b>' : ''}! Achamos o seu cadastro.`;
-          if (j.nome && !$('#fn', f).value.trim()) $('#fn', f).value = j.nome;
+        const fn = $('#fn', f);
+        $('#nomeBox', f).hidden = false;
+        if (j.encontrado && j.nome) {
+          msg.innerHTML = `Que bom te ver de novo, <b>${esc(j.nome)}</b>! Achamos o seu cadastro.`;
+          fn.value = j.nome; fn.readOnly = true; $('#fnRot', f).textContent = 'Nome (do seu cadastro)';
           cad = j.endereco;
-        } else { msg.textContent = 'Primeira vez por aqui? O seu cadastro é feito junto com este pedido.'; cad = null; }
-      } catch { msg.textContent = 'Com ele a gente acha o seu cadastro ou cria um novo.'; cad = null; }
+        } else {
+          msg.textContent = j.encontrado ? 'Achamos o seu cadastro. Confirme o seu nome.' : 'Primeira vez por aqui? Informe o seu nome para criarmos o seu cadastro.';
+          fn.readOnly = false; if (!j.encontrado) fn.value = ''; $('#fnRot', f).textContent = 'Seu nome';
+          cad = j.encontrado ? j.endereco : null;
+          fn.focus({ preventScroll: true });
+        }
+      } catch { msg.textContent = 'Não conseguimos procurar o seu cadastro agora. Informe o seu nome.'; cad = null; $('#nomeBox', f).hidden = false; $('#fn', f).readOnly = false; $('#fnRot', f).textContent = 'Seu nome'; ultTel = ''; }
       $('#cadOpc', f).hidden = !cad;
       $('#cadOpc', f).innerHTML = cad ? opc('endq', 'cad', 'Endereço do cadastro', `${cad.dica} · ${cad.bairro}`, true) + opc('endq', 'novo', 'Outro endereço', 'Informe abaixo', false) : '';
       if (cad) poeBairro(cad.bairro);
       atual();
     };
-    let tTel; $('#ft', f).addEventListener('input', () => { clearTimeout(tTel); tTel = setTimeout(buscaCliente, 600); });
+    let tTel; $('#ft', f).addEventListener('input', () => {
+      clearTimeout(tTel);
+      if ($('#ft', f).value.replace(/\D/g, '') !== ultTel) { ultTel = ''; $('#nomeBox', f).hidden = true; $('#fcli', f).textContent = 'Com ele a gente acha o seu cadastro ou cria um novo.'; cad = null; $('#cadOpc', f).hidden = true; $('#cadOpc', f).innerHTML = ''; atual(); }
+      tTel = setTimeout(buscaCliente, 600);
+    });
     $('#ft', f).addEventListener('blur', buscaCliente);
     if ($('#ft', f).value) buscaCliente();
 
@@ -773,6 +784,7 @@ footer a{color:var(--cor);font-weight:600}
       const quando = $('input[name=quando]:checked', f).value;
       const pag = $('input[name=pag]:checked', f).value;
       if (v('ft').replace(/\D/g, '').length < 10) return erro('Informe o WhatsApp com DDD.', 'ft');
+      if ($('#nomeBox', f).hidden) await buscaCliente();
       if (v('fn').length < 2) return erro('Informe o seu nome.', 'fn');
       if (ent && !cadUso && v('frua').length < 3) return erro('Informe a rua.', 'frua');
       if (ent && !cadUso && !v('fnum')) return erro('Informe o número (ou "s/n").', 'fnum');
