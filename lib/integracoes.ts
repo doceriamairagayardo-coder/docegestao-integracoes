@@ -1,7 +1,7 @@
 // Integração iFood e Keeta: regras puras (sem rede nem banco), testadas em test/integracoes.test.ts.
 import { createHmac } from 'node:crypto';
 
-export type Plataforma = 'ifood' | 'keeta';
+export type Plataforma = 'ifood' | 'keeta' | 'whatsapp' | 'instagram';
 
 export interface Conta {
   id: string;
@@ -29,7 +29,7 @@ export interface Rotas {
 }
 
 /** Endereços padrão de cada plataforma. Tudo pode ser trocado em Integrações > Avançado. */
-export const PADRAO: Record<Plataforma, { url: string; rotas: Rotas }> = {
+export const PADRAO: Record<'ifood' | 'keeta', { url: string; rotas: Rotas }> = {
   ifood: {
     url: 'https://merchant-api.ifood.com.br',
     rotas: {
@@ -57,7 +57,7 @@ export const PADRAO: Record<Plataforma, { url: string; rotas: Rotas }> = {
 };
 
 export function rotasDe(c: Pick<Conta, 'plataforma' | 'url_base' | 'rotas'>): { url: string; rotas: Rotas } {
-  const p = PADRAO[c.plataforma];
+  const p = PADRAO[c.plataforma === 'keeta' ? 'keeta' : 'ifood'];
   const rotas = { ...p.rotas };
   for (const k of Object.keys(rotas) as (keyof Rotas)[]) {
     const v = String(c.rotas?.[k] ?? '').trim();
