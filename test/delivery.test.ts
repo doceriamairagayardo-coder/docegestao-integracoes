@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { montarCardapio, conferirPedido, docPedido, textoWhats, ErroPedido, num, type EntradaPedido } from '../lib/delivery.js';
+import { montarCardapio, conferirPedido, docPedido, textoWhats, ErroPedido, num, chaveFone, enderecoDaEntrada, enderecoTexto, clientePublico, andamento, montarLoja, type EntradaPedido } from '../lib/delivery.js';
 
 const empresa = { nome: 'Maira Gayardo Doceria', whatsapp: '(47) 99999-1234', bairros: [{ nome: 'Centro', taxa: 8 }, { nome: 'Fazenda', taxa: '10,50' }], pix: 'pix@exemplo.com' };
 const catalogos = [
@@ -77,4 +77,34 @@ test('pedido gravado no formato da Produção', () => {
   const t = textoWhats(42, base, c);
   assert.match(t, /Pedido nº 42/);
   assert.match(t, /Total: R\$ 145,40/);
+});
+
+test('cliente pelo WhatsApp: chave do telefone e o que o site pode ver', () => {
+  assert.equal(chaveFone('+55 (47) 98888-7777'), chaveFone('47 8888-7777'));
+  assert.equal(chaveFone('123'), '');
+  const end = enderecoDaEntrada({ ...base, endereco: 'Rua das Flores, 45', complemento: 'Apto 2', cep: '88301-000', cidade: 'Itajaí' }, 'Centro');
+  assert.deepEqual(end, { cep: '88301000', rua: 'Rua das Flores', numero: '45', complemento: 'Apto 2', bairro: 'Centro', cidade: 'Itajaí', referencia: '' });
+  assert.equal(enderecoTexto(end), 'Rua das Flores, 45 · Apto 2 · Centro · Itajaí · CEP 88301-000');
+  const pub = clientePublico({ nome: 'Ana Souza', telefone: '47988887777', enderecoDelivery: end });
+  assert.equal(pub.encontrado, true);
+  assert.equal(JSON.stringify(pub).includes('45'), false);
+  assert.equal(JSON.stringify(pub).includes('Souza'), false);
+  assert.equal(JSON.stringify(pub).includes('Apto'), false);
+  assert.deepEqual(clientePublico(null), { encontrado: false });
+});
+
+test('andamento do pedido para acompanhar', () => {
+  assert.equal(andamento({ etapa: 'fila', tipoEntrega: 'entrega' }).situacao, 'Pedido recebido');
+  assert.equal(andamento({ etapa: 'decoracao' }).passo, 1);
+  assert.equal(andamento({ etapa: 'pronto', tipoEntrega: 'entrega' }).situacao, 'Pronto, aguardando o entregador');
+  assert.equal(andamento({ etapa: 'pronto', tipoEntrega: 'entrega', entregadorId: 'x' }).situacao, 'Saiu para entrega');
+  assert.equal(andamento({ etapa: 'pronto', tipoEntrega: 'retirada' }).situacao, 'Pronto para retirar');
+  assert.equal(andamento({ etapa: 'entregue' }).fim, true);
+  assert.equal(andamento({ etapa: 'preparo', cancelado: true }).passo, -1);
+  assert.equal(JSON.stringify(andamento({ etapa: 'fila', telefone: '47988887777', enderecoEntrega: 'Rua X' })).includes('Rua X'), false);
+});
+
+test('capa da loja vira endereço de imagem', () => {
+  assert.match(montarLoja({ capa: 'data:image/jpeg;base64,AAAA' }).capa, /^\/api\/delivery\/foto\?capa=1&v=/);
+  assert.equal(montarLoja({ capa: 'http://x' }).capa, '');
 });
