@@ -674,7 +674,7 @@ footer a{color:var(--cor);font-weight:600}
     const L = C.loja;
     const f = janela('janEu', 'Bem-vindo', `<div class="entrada">
       <div class="logo" aria-hidden="true">${logoHtml()}</div>
-      <h3>${esc(L.nome)}</h3>
+      <h3>${esc(L.razao || L.nome)}</h3>
       <p class="dica" style="font-size:14.5px">Para começar, informe o seu WhatsApp. Se você já comprou com a gente, achamos o seu cadastro.</p>
       <form id="euForm" novalidate>
         <label for="eut">WhatsApp com DDD</label><input type="tel" id="eut" autocomplete="tel" inputmode="tel" maxlength="20" placeholder="(47) 99999-9999" autofocus>

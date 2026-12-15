@@ -21,6 +21,10 @@
     background:var(--bg,#f7f5f2);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--tx,#1f1a17)}
   #dg-login .cx{width:100%;max-width:380px;background:var(--card,#fff);border:1px solid var(--bd,#e7e2dc);border-radius:16px;padding:28px;box-shadow:0 10px 30px rgba(0,0,0,.06)}
   #dg-login h1{font-size:22px;margin:0 0 4px}
+  #dg-login .mc{display:flex;flex-direction:column;align-items:center;gap:10px;margin:-4px 0 18px;text-align:center}
+  #dg-login .mc img{width:72px;height:72px;object-fit:contain;border-radius:16px;background:#fff}
+  #dg-login .mc b{font-size:16px;line-height:1.3}
+  #dg-login .mc:empty{display:none}
   #dg-login p{margin:0 0 18px;color:var(--mut,#6b625b);font-size:14px;line-height:1.45}
   #dg-login label{display:block;font-size:13px;font-weight:600;margin:12px 0 6px}
   #dg-login input{width:100%;box-sizing:border-box;padding:11px 12px;border:1px solid var(--bd,#d9d2ca);border-radius:10px;font-size:15px;background:transparent;color:inherit}
@@ -35,6 +39,24 @@
 
   function el(html) { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; }
 
+  // Logo, cor e razão social de Minha empresa (antes do login o banco não deixa ler: vem de /api/marca)
+  let marcaP = null;
+  const marca = () => (marcaP ??= fetch('/api/marca').then((r) => (r.ok ? r.json() : {})).catch(() => ({})));
+  function poeMarca(w) {
+    marca().then((m) => {
+      const nome = m.razao || m.nome || '';
+      if (m.cor) w.style.setProperty('--acc', m.cor);
+      const mc = $('.mc', w);
+      if (mc && (m.logo || nome)) {
+        mc.innerHTML = (m.logo ? '<img alt="">' : '') + (nome ? '<b></b>' : '');
+        if (m.logo) $('img', mc).src = m.logo;
+        if (nome) $('b', mc).textContent = nome;
+      }
+      if (nome) document.title = 'Entrar · ' + nome;
+      if (m.logo) { let ic = document.querySelector('link[rel="icon"]'); if (!ic) { ic = document.createElement('link'); ic.rel = 'icon'; document.head.appendChild(ic); } ic.href = m.logo; }
+    });
+  }
+
   function telaLogin(modo = 'entrar', aviso = '') {
     let w = $('#dg-login');
     if (!w) {
@@ -43,13 +65,14 @@
       document.body.appendChild(w);
     }
     const titulos = {
-      entrar: ['Entrar no DoceGestão', 'Use o e-mail e a senha da sua conta.'],
+      entrar: ['Entrar', 'Use o e-mail e a senha da sua conta.'],
       criar: ['Criar conta', 'Depois de criar, peça ao administrador para liberar o seu acesso.'],
       esqueci: ['Esqueci a senha', 'Enviamos um link para você criar uma senha nova.'],
       nova: ['Nova senha', 'Escolha a senha nova da sua conta.'],
     };
     const [t, d] = titulos[modo];
     w.innerHTML = `<form class="cx" novalidate>
+      <div class="mc"></div>
       <h1 id="dg-lt"></h1><p></p>
       ${modo === 'criar' ? '<label for="dg-nome">Seu nome</label><input id="dg-nome" autocomplete="name" required>' : ''}
       ${modo !== 'nova' ? '<label for="dg-email">E-mail</label><input id="dg-email" type="email" autocomplete="email" required>' : ''}
@@ -58,6 +81,7 @@
       <div class="lk">${modo === 'entrar' ? '<a data-m="criar">Criar conta</a><a data-m="esqueci">Esqueci a senha</a>' : modo !== 'nova' ? '<a data-m="entrar">Voltar para entrar</a>' : ''}</div>
       <div class="msg" role="status"></div></form>`;
     $('#dg-lt', w).textContent = t;
+    poeMarca(w);
     $('p', w).textContent = d;
     $('button', w).textContent = { entrar: 'Entrar', criar: 'Criar conta', esqueci: 'Enviar link', nova: 'Salvar senha' }[modo];
     const msg = $('.msg', w);
