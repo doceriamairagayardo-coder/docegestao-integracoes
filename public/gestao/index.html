@@ -126,6 +126,11 @@ input.fill{background:color-mix(in srgb,var(--acc) 10%,transparent);transition:b
 table.heat{border-collapse:separate;border-spacing:3px;width:100%}table.heat th{font-size:11.5px;color:var(--mute);font-weight:600;padding:2px;text-align:center}table.heat tbody th{text-align:left;padding-right:6px}
 table.heat td{height:30px;min-width:28px;border-radius:6px;text-align:center;font-size:12px;font-weight:700;padding:0;border:0}
 #rlper{width:auto;min-height:42px}
+.pxl{display:grid!important;grid-template-columns:62px minmax(0,1fr) auto 108px;gap:12px!important;padding:7px 4px!important;cursor:pointer;border-radius:8px}.pxl:hover{background:var(--soft)}
+.pxq{display:flex;flex-direction:column;line-height:1.15;font-size:13px}.pxq small,.pxv small{font-size:12px;color:var(--mute)}.pxq.hj b{color:var(--ok)}.pxq.atr b{color:var(--warn)}
+.pxm{display:flex;align-items:center;gap:8px;min-width:0;white-space:nowrap}.pxt,.pxm>.tag{flex:none}.pxi{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.pxv{display:flex;flex-direction:column;align-items:flex-end;line-height:1.15;white-space:nowrap}.pxv small.wa{color:var(--warn)}.pxv small.ok{color:var(--ok)}
+@media(max-width:700px){.pxl{grid-template-columns:52px minmax(0,1fr) auto}.pxe{display:none}.pxm{flex-wrap:wrap;row-gap:2px}.pxi{flex-basis:100%}}
 .pgrid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px;margin-top:16px;align-items:stretch}
 .pgrid>.tall{grid-row:span 2}
 @media(max-width:900px){.pgrid{grid-template-columns:minmax(0,1fr)}.pgrid>.tall{grid-row:auto}}
@@ -1107,7 +1112,14 @@ VIEWS.painel={
       k('dinheiro','Recebido no mês',brl(F.recebido),F.taxas?'taxas das plataformas: '+brl(F.taxas):'entradas do fluxo de caixa','','ok')+
       k('receber','A receber',brl(aRec),abertos.length?abertos.length+' conta'+(abertos.length===1?'':'s')+' em aberto':'nenhum pedido em aberto','','wa');
     const pe=prod.filter(p=>p.entrega&&p.entrega>=addDays(t,-1)).sort((a,b)=>(a.entrega+(a.hora||'')).localeCompare(b.entrega+(b.hora||''))).slice(0,10);
-    $('#pe').innerHTML=pe.length?pe.map(p=>`<li><span style="min-width:0">${origemTag(p)} <b>${esc(tituloPed(p))}</b><br><span class="small muted">${subPed(p)?esc(subPed(p))+' · ':''}${esc(ETAPAS.find(e=>e[0]===etapaDe(p))?.[1]||'')}${num(p.valor)?' · '+brl(p.valor):''}</span></span><span class="tag ${p.entrega<t?'warn':p.entrega===t?'ok':''}">${p.entrega===t?'Hoje':esc(fdate(p.entrega))}${p.hora?' '+esc(p.hora):''}</span></li>`).join(''):'<li style="display:block;border:0">'+vazio('cal','Agenda tranquila','Nenhum pedido nos próximos dias.')+'</li>';
+    const pqi=p=>(p.itens||[]).filter(i=>i.nome).map(i=>fmtQ(i.qtd)+'× '+i.nome).join(', ');
+    const pqe=p=>p.tipoEntrega==='entrega'?'Entrega'+(p.bairro?' · '+p.bairro:''):p.tipoEntrega==='plataforma'?'Entrega do app':p.tipoEntrega==='retirada'?'Retirada':'';
+    $('#pe').innerHTML=pe.length?pe.map(p=>{const fl=faltaPed(p),et=etapaDe(p),sb=subPed(p),it=pqi(p),en=pqe(p);
+      return `<li class="pxl" data-pid="${esc(p.id)}" tabindex="0"><span class="pxq ${p.entrega<t?'atr':p.entrega===t?'hj':''}"><b>${p.entrega===t?'Hoje':esc(fdate(p.entrega).slice(0,5))}</b>${p.hora?'<small>'+esc(p.hora)+'</small>':''}</span>
+      <span class="pxm">${origemTag(p)}<b class="pxt">${esc(tituloPed(p))}</b>${sb?'<span class="muted small">'+esc(sb)+'</span>':''}<span class="pxi small muted" title="${esc(it)}">${esc([it||'Sem itens',en].filter(Boolean).join(' · '))}</span></span>
+      <span class="tag pxe ${et==='pronto'?'ok':et==='preparo'?'warn':''}">${esc(ETAPAS.find(e=>e[0]===et)?.[1]||'')}</span>
+      <span class="pxv"><b>${num(p.valor)?brl(p.valor):'—'}</b><small class="${fl>0.004?'wa':'ok'}">${fl>0.004?'falta '+brl(fl):'pago'}</small></span></li>`}).join(''):'<li style="display:block;border:0">'+vazio('cal','Agenda tranquila','Nenhum pedido nos próximos dias.')+'</li>';
+    $('#pe').querySelectorAll('[data-pid]').forEach(li=>{const go=()=>{const p=S.pedidos.find(x=>x.id===li.dataset.pid);if(p)editPedido(p)};li.onclick=go;li.onkeydown=e=>{if(e.key==='Enter')go()}});
     const cp=contasAbertas().filter(c=>!c.vencimento||c.vencimento<=addDays(t,7)).slice(0,6);
     $('#pcp').innerHTML=cp.length?cp.map(c=>{const [q,cl]=quando(c.vencimento);return `<li><span style="min-width:0"><b>${esc(c.descricao)}</b><br><span class="small muted">${esc(c.categoria||'')}</span></span><span style="text-align:right"><b>${brl(c.valor)}</b><br><span class="tag ${cl}">${esc(q)}</span></span></li>`}).join(''):'<li style="display:block;border:0">'+vazio('check','Tudo em dia','Nenhuma conta vencendo nos próximos dias.')+'</li>';
     const eb=estoqueBaixo().slice(0,6);
@@ -1386,6 +1398,8 @@ VIEWS.relatorios={
    A cada versão que vai para a produção, acrescente um item NO TOPO (id = data + letra).
    tipo: 'novo' | 'melhoria' | 'correcao'; admin:true = só aparece para o administrador. */
 const NOVIDADES=[
+  {id:'2026-12-15o',dia:'2026-12-15',titulo:'Próximos pedidos mais completos',itens:[
+    ['melhoria','No Painel, cada pedido ocupa uma linha só: dia e hora, origem, cliente, produtos, entrega ou retirada, etapa, valor e quanto falta pagar. Toque no pedido para abrir.']]},
   {id:'2026-12-15n',dia:'2026-12-15',titulo:'Mesas com várias comandas',itens:[
     ['novo','Uma mesa pode ter várias comandas, cada uma com conta separada (ex.: casais na mesma mesa). Dentro da comanda, use "+ Nova comanda" e troque entre elas pelas abas no alto.'],
     ['novo','Com a mesa aberta, dá para incluir ou trocar o cliente. A comanda aparece com o nome do cliente (ou Comanda 1, 2…).'],
