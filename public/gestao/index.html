@@ -1388,7 +1388,7 @@ VIEWS.relatorios={
 const NOVIDADES=[
   {id:'2026-12-15n',dia:'2026-12-15',titulo:'Mesas com várias comandas',itens:[
     ['novo','Uma mesa pode ter várias comandas, cada uma com conta separada (ex.: casais na mesma mesa). Dentro da comanda, use "+ Nova comanda" e troque entre elas pelas abas no alto.'],
-    ['novo','Com a mesa aberta, dá para incluir ou trocar o cliente e dar um nome à comanda.'],
+    ['novo','Com a mesa aberta, dá para incluir ou trocar o cliente. A comanda aparece com o nome do cliente (ou Comanda 1, 2…).'],
     ['melhoria','Os produtos da mesa aparecem em lista, igual ao Balcão, com categorias e opção de grade.']]},
   {id:'2026-12-15m',dia:'2026-12-15',titulo:'Entregas redesenhada',itens:[
     ['melhoria','Tela de Entregas refeita para celular e computador: abas grandes (Para pegar, Com entregador, Entregues hoje), cartões com número, cliente e horário numa linha, endereço com ícone, e botões Mapa, WhatsApp e Pegar/Entregue no rodapé do cartão.'],
@@ -2452,7 +2452,7 @@ function relatorioModal(){
 /* ================= MESAS ================= */
 const comandasDe=mid=>S.comandas.filter(c=>c.aberta&&c.mesaId===mid).sort((a,b)=>(a.abertaEm||0)-(b.abertaEm||0));
 const comandaDe=mid=>comandasDe(mid)[0];
-const cmdNome=c=>{if(c.nome)return c.nome;const cl=c.clienteId&&byId('clientes',c.clienteId);if(cl)return cl.nome.split(' ')[0];const l=comandasDe(c.mesaId);return l.length>1||c.nComanda?'Comanda '+(c.nComanda||l.findIndex(x=>x.id===c.id)+1):''};
+const cmdNome=c=>{const cl=c.clienteId&&byId('clientes',c.clienteId);if(cl)return cl.nome.split(' ')[0];const l=comandasDe(c.mesaId);return l.length>1||c.nComanda?'Comanda '+(c.nComanda||l.findIndex(x=>x.id===c.id)+1):''};
 const mesaRot=c=>'Mesa '+c.mesaNumero+(cmdNome(c)?' · '+cmdNome(c):'');
 const minutos=ts=>{const m=Math.floor((Date.now()-ts)/60000);return m<60?m+' min':Math.floor(m/60)+'h'+String(m%60).padStart(2,'0')};
 let filaCmd=Promise.resolve();
@@ -2498,10 +2498,10 @@ function escolheComanda(m){const cs=comandasDe(m.id);
     $('#mxc').onclick=closeModal;$('#mnc').onclick=()=>{closeModal();abrirMesa(m)};
     document.querySelectorAll('.cmdl [data-c]').forEach(b=>b.onclick=()=>{const c=byId('comandas',b.dataset.c);closeModal();if(c)abrirComanda(c)})})}
 function abrirMesa(m){const n=comandasDe(m.id).length;
-  openModal(`<h2>${n?'Nova comanda · Mesa '+esc(m.numero):'Abrir mesa '+esc(m.numero)}</h2>${n?`<p class="small muted" style="margin-top:-6px">A mesa já tem ${qtdTxt(n,'comanda aberta','comandas abertas')}. Esta comanda tem conta separada.</p>`:''}<div class="fg">${field('mps','Pessoas',String(n?1:(m.lugares||2)),'number','min="1"')}${field('mnm','Nome da comanda (opcional)','','text','placeholder="'+(n?'Ex.: João ou Comanda '+(n+1):'Ex.: Família Souza')+'"')}<div class="sp2"><label for="mcl">Cliente (opcional)</label><select id="mcl" data-cli>${clienteOpts('')}</select></div></div>
+  openModal(`<h2>${n?'Nova comanda · Mesa '+esc(m.numero):'Abrir mesa '+esc(m.numero)}</h2>${n?`<p class="small muted" style="margin-top:-6px">A mesa já tem ${qtdTxt(n,'comanda aberta','comandas abertas')}. Esta comanda tem conta separada.</p>`:''}<div class="fg">${field('mps','Pessoas',String(n?1:(m.lugares||2)),'number','min="1"')}<div><label for="mcl">Cliente (opcional)</label><select id="mcl" data-cli>${clienteOpts('')}</select></div></div>
    <div class="acts"><button class="btn g" id="mxc">Cancelar</button><button class="btn" id="mab">Abrir comanda</button></div>`,()=>{
     $('#mxc').onclick=closeModal;
-    $('#mab').onclick=async()=>{const b=$('#mab');b.disabled=true;const c={mesaId:m.id,mesaNumero:String(m.numero),nome:val('mnm'),nComanda:comandasDe(m.id).length+1,pessoas:num(val('mps'))||1,clienteId:$('#mcl').value,abertaEm:Date.now(),aberta:true,itens:[]};
+    $('#mab').onclick=async()=>{const b=$('#mab');b.disabled=true;const c={mesaId:m.id,mesaNumero:String(m.numero),nComanda:comandasDe(m.id).length+1,pessoas:num(val('mps'))||1,clienteId:$('#mcl').value,abertaEm:Date.now(),aberta:true,itens:[]};
       try{const id=await save('comandas',c);closeModal();abrirComanda({...c,id})}catch{b.disabled=false}};
   });
 }
@@ -2532,15 +2532,13 @@ function abrirComanda(c0){
    <div class="cmd"><div><div style="display:flex;gap:8px;align-items:stretch"><div class="srch" style="flex:1;min-width:0"><svg class="i"><use href="#i-busca"/></svg><input id="cmq" type="search" placeholder="Buscar produto…" autocomplete="off"></div><span class="dseg" id="cmvw" role="group" aria-label="Exibição"></span></div>
      <div class="chips" id="cmc" style="margin-top:10px;padding:0"></div>
      <input id="cmo" placeholder="Observação para o próximo item (ex.: sem açúcar)" style="margin-top:8px"><div class="plist" id="cmp"></div></div>
-    <div><div class="row">${field('cmnm','Nome da comanda',c.nome||'','text','placeholder="'+esc(cmdNome({...c,nome:''})||'Ex.: João')+'"')}${field('cmps','Pessoas',String(c.pessoas||1),'number','min="1"')}</div>
-     <div style="margin-top:10px"><label for="cmcl">Cliente</label><select id="cmcl" data-cli>${clienteOpts(c.clienteId||'')}</select></div><div style="margin-top:10px"><div><label for="cmmv">Trocar de mesa</label><select id="cmmv"><option value="">Manter</option>${S.mesas.filter(m=>m.id!==c.mesaId).sort((a,b)=>num(a.numero)-num(b.numero)).map(m=>`<option value="${esc(m.id)}">Mesa ${esc(m.numero)}${comandaDe(m.id)?' (ocupada)':''}</option>`).join('')}</select></div></div>
+    <div><div><label for="cmcl">Cliente</label><select id="cmcl" data-cli>${clienteOpts(c.clienteId||'')}</select></div><div class="row" style="margin-top:10px">${field('cmps','Pessoas',String(c.pessoas||1),'number','min="1"')}<div><label for="cmmv">Trocar de mesa</label><select id="cmmv"><option value="">Manter</option>${S.mesas.filter(m=>m.id!==c.mesaId).sort((a,b)=>num(a.numero)-num(b.numero)).map(m=>`<option value="${esc(m.id)}">Mesa ${esc(m.numero)}${comandaDe(m.id)?' (ocupada)':''}</option>`).join('')}</select></div></div>
      <div id="cmi" style="margin-top:8px"></div>
      <div class="tot"><span>Consumo</span><span id="cmt"></span></div><div class="muted small" id="cmpp" style="text-align:right"></div></div></div>
    <div class="acts"><button class="btn l del" id="cmx">Cancelar comanda</button><button class="btn g" id="cmcp">${c.contaPedida?'Desmarcar conta pedida':'Conta pedida'}</button><button class="btn g" id="cmim">Imprimir conta</button><button class="btn g" id="cme">Enviar para a produção</button><button class="btn" id="cmf">Fechar conta</button></div>`,()=>{
     lista();grade();
     $('#cmq').oninput=e=>{q=e.target.value;grade()};
     $('#cmps').onchange=e=>{c.pessoas=num(e.target.value)||1;mudou()};
-    $('#cmnm').onchange=e=>{c.nome=e.target.value.trim();salvaCmd(c);document.querySelector('#md h2').textContent=mesaRot(c)};
     $('#cmcl').onchange=e=>{c.clienteId=e.target.value;salvaCmd(c);document.querySelector('#md h2').textContent=mesaRot(c);toast(c.clienteId?'Cliente ligado à comanda':'Cliente tirado da comanda')};
     document.querySelectorAll('.cmdt [data-c]').forEach(b=>b.onclick=async()=>{if(b.dataset.c===c.id)return;await filaCmd;const x=byId('comandas',b.dataset.c);closeModal();if(x)abrirComanda(x)});
     $('#cmnv').onclick=async()=>{await filaCmd;const m=byId('mesas',c.mesaId);closeModal();if(m)abrirMesa(m)};
