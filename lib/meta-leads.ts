@@ -91,26 +91,28 @@ async function getJson(url: string): Promise<any> {
 /** Conversas do direct atualizadas nos últimos `dias` dias.
  * Token do login do Instagram → graph.instagram.com/me; token do login unificado (usuário do sistema)
  * → graph.facebook.com/{id da conta}. Tenta o primeiro e, se a Meta recusar o token, o segundo. */
-export async function conversasInstagram(conta: Conta, dias: number): Promise<{ eu: string; conversas: Conversa[] }> {
+export async function conversasInstagram(conta: Conta, dias: number, ate = Date.now() + 40_000): Promise<{ eu: string; conversas: Conversa[]; parcial: boolean }> {
   const tk = encodeURIComponent(conta.client_secret || '');
   if (!tk) throw new Error('A conta do Instagram em Integrações está sem o token de acesso.');
   const igId = String(conta.merchant_id || '').trim();
-  try { return await conversasEm(`https://graph.instagram.com/${GRAPH_VERSION()}`, 'me', tk, igId, dias); }
+  try { return await conversasEm(`https://graph.instagram.com/${GRAPH_VERSION()}`, 'me', tk, igId, dias, ate); }
   catch (e: any) {
     if (!igId || !/\((400|401|403)\)/.test(String(e?.message))) throw e;
-    try { return await conversasEm(`https://graph.facebook.com/${GRAPH_VERSION()}`, igId, tk, igId, dias); }
+    try { return await conversasEm(`https://graph.facebook.com/${GRAPH_VERSION()}`, igId, tk, igId, dias, ate); }
     catch (e2: any) { throw new Error(String(e2?.message || e2) + ' (antes: ' + String(e?.message || e) + ')'); }
   }
 }
 
-async function conversasEm(base: string, no: string, tk: string, igId: string, dias: number): Promise<{ eu: string; conversas: Conversa[] }> {
+async function conversasEm(base: string, no: string, tk: string, igId: string, dias: number, ate: number): Promise<{ eu: string; conversas: Conversa[]; parcial: boolean }> {
   const me = await getJson(`${base}/${no}?fields=${no === 'me' ? 'user_id,username' : 'id,username'}&access_token=${tk}`);
   const eu = new Set([String(me.user_id || ''), String(me.id || ''), igId].filter(Boolean));
   const limite = Date.now() - dias * 86400e3;
-  const campos = 'participants,updated_time,messages.limit(15){from,message,created_time}';
-  let url: string | null = `${base}/${no}/conversations?platform=instagram&limit=50&fields=${encodeURIComponent(campos)}&access_token=${tk}`;
+  const campos = 'participants,updated_time,messages.limit(6){from,message,created_time}';
+  let url: string | null = `${base}/${no}/conversations?platform=instagram&limit=25&fields=${encodeURIComponent(campos)}&access_token=${tk}`;
   const lista: Conversa[] = [];
-  for (let pag = 0; url && pag < 10; pag++) {
+  let parcial = false;
+  for (let pag = 0; url && pag < 40; pag++) {
+    if (Date.now() > ate) { parcial = true; break; } // perto do limite de tempo do servidor: devolve o que já tem
     const j: any = await getJson(url);
     let parar = false;
     for (const cv of j.data ?? []) {
@@ -129,7 +131,7 @@ async function conversasEm(base: string, no: string, tk: string, igId: string, d
     }
     url = parar ? null : j.paging?.next ?? null;
   }
-  return { eu: me.username || '', conversas: lista };
+  return { eu: me.username || '', conversas: lista, parcial };
 }
 
 async function todos(colecao: string): Promise<Doc[]> {
@@ -143,13 +145,15 @@ async function todos(colecao: string): Promise<Doc[]> {
 }
 
 export async function atualizarLeads(dias = 30) {
-  dias = Math.min(60, Math.max(1, Math.round(dias) || 30));
+  dias = Math.min(30, Math.max(1, Math.round(dias) || 7));
+  const ate = Date.now() + 40_000;
   const { data, error } = await db().from('integracoes_contas').select('*').eq('plataforma', 'instagram').eq('ativo', true);
   if (error) throw new Error(error.message);
   const contas = (data ?? []) as Conta[];
   if (!contas.length) throw new Error('Ligue a conta do Instagram da loja em Configurações › Integrações para buscar os leads.');
   const conversas: Conversa[] = [];
-  for (const c of contas) conversas.push(...(await conversasInstagram(c, dias)).conversas);
+  let parcial = false;
+  for (const c of contas) { const r = await conversasInstagram(c, dias, ate); conversas.push(...r.conversas); parcial ||= r.parcial; }
   const [clientes, orcamentos, pedidos] = await Promise.all([todos('clientes'), todos('orcamentos'), todos('pedidos')]);
   const p = planejarLeads(conversas, clientes, orcamentos, pedidos, Date.now(), dias);
   const b = db();
@@ -161,9 +165,9 @@ export async function atualizarLeads(dias = 30) {
     const r = await b.from('docs').upsert(p.novosOrcamentos.map(({ id, ...d }) => ({ colecao: 'orcamentos', id, dados: d })), { onConflict: 'colecao,id', ignoreDuplicates: true });
     if (r.error) throw new Error(r.error.message);
   }
-  for (const u of p.atualizar) {
-    const r = await b.from('docs').update({ dados: u.dados }).eq('colecao', 'orcamentos').eq('id', u.id);
+  if (p.atualizar.length) {
+    const r = await b.from('docs').upsert(p.atualizar.map((u) => ({ colecao: 'orcamentos', id: u.id, dados: u.dados })), { onConflict: 'colecao,id' });
     if (r.error) throw new Error(r.error.message);
   }
-  return { conversas: conversas.length, novos: p.novosOrcamentos.length, atualizados: p.atualizar.length, ...p.ignorados };
+  return { dias, parcial, conversas: conversas.length, novos: p.novosOrcamentos.length, atualizados: p.atualizar.length, ...p.ignorados };
 }

@@ -9,7 +9,7 @@ import { avisarPronto, ErroPlataforma, motivosCancelamento, pedirCancelamento, r
 //   pronto    → pedido de retirada pronto no balcão
 //   aceitar / recusar → { motivo } resposta ao pedido de cancelamento do cliente
 // POST /api/integracoes/acao  { pedido: 'ifood-<orderId>', acao, codigo?, motivo? }
-//   leads     → { dias? } Funil de vendas: conversas do direct do Instagram viram leads na Agenda (sem pedido)
+//   leads     → { dias? (1–30, padrão 7) } Funil de vendas: conversas do direct do Instagram viram leads na Agenda (sem pedido)
 
 class SemPermissao extends Error {}
 
@@ -36,7 +36,7 @@ export async function POST(req: Request): Promise<Response> {
   try {
     const b: any = await req.json().catch(() => ({}));
     const acao = String(b.acao || '');
-    if (acao === 'leads') return Response.json({ ok: true, ...(await atualizarLeads(Number(b.dias) || 30)) });
+    if (acao === 'leads') return Response.json({ ok: true, ...(await atualizarLeads(Number(b.dias) || 7)) });
     const id = String(b.pedido || '');
     const p = await lerPedido(id);
     const ext = p?.externo;
