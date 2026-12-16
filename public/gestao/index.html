@@ -1386,6 +1386,8 @@ VIEWS.relatorios={
    A cada versão que vai para a produção, acrescente um item NO TOPO (id = data + letra).
    tipo: 'novo' | 'melhoria' | 'correcao'; admin:true = só aparece para o administrador. */
 const NOVIDADES=[
+  {id:'2026-12-16d',dia:'2026-12-16',titulo:'Conferir totais dos pedidos',itens:[
+    ['novo','Em Pedidos, o botão Conferir totais mostra os pedidos cujo valor não fecha com itens − desconto + taxa de entrega, e corrige um a um ou todos de uma vez.']]},
   {id:'2026-12-16c',dia:'2026-12-16',titulo:'Valores da encomenda sempre atualizados',itens:[
     ['correcao','Ao trocar o bairro, mudar para retirada ou incluir e remover itens, a taxa de entrega e o total se atualizam na hora (no orçamento e ao editar a encomenda em Pedidos).'],
     ['novo','Ao editar a encomenda, aparecem o campo Taxa de entrega e o resumo com subtotal, desconto, taxa, total e saldo.']]},
@@ -2613,15 +2615,39 @@ function ajudaPed(){openModal(`<h2>Como usar Pedidos</h2><ul class="help">
   <li>Marque <b>Pago</b> para registrar o recebimento. Ele entra no Financeiro.</li>
   <li>Em <b>Pedidos do período</b> você filtra por datas, cliente, status e pagamento.</li>
   <li>Pedidos de mesa ficam na tela Mesas; aqui aparecem loja, encomendas, iFood e Keeta.</li></ul><div class="acts"><button class="btn" id="hok">Entendi</button></div>`,()=>$('#hok').onclick=closeModal)}
+/* Conferência dos totais: valor gravado x itens − desconto + taxa de entrega */
+function contaPed(p){
+  const its=(p.itens||[]).filter(i=>i.nome||i.produtoId);if(!its.length||integ(p)||p.cancelado||['ifood','keeta'].includes(origemDe(p)))return null;
+  const orc=p.orcamentoId&&byId('orcamentos',p.orcamentoId);const sub=totalItens(its);
+  const desc=num(p.desconto)?num(p.desconto):orc?(orc.descontoTipo==='p'&&num(orc.descontoPct)?sub*num(orc.descontoPct)/100:num(orc.desconto)):0;
+  const frete=num(p.frete)?num(p.frete):p.tipoEntrega==='entrega'?(num(orc?.frete)||taxaBairro(p.bairro||'')):0;
+  const calc=Math.round((Math.max(0,sub-desc)+frete)*100)/100;
+  return {sub,desc,frete,calc,valor:num(p.valor),pago:num(p.pago)}}
+function divergentes(){return pedsGestao().map(p=>({p,c:contaPed(p)})).filter(x=>x.c&&Math.abs(x.c.calc-x.c.valor)>0.009)
+  .sort((a,b)=>String(diaPed(b.p)).localeCompare(String(diaPed(a.p))))}
+function conferirTotais(){
+  const draw=()=>{const l=divergentes();const pm=pedsGestao().map(p=>({p,c:contaPed(p)})).filter(x=>x.c&&Math.abs(x.c.calc-x.c.valor)<=0.009&&x.c.pago-x.c.valor>0.009);const sem=pedsGestao().filter(p=>!['ifood','keeta'].includes(origemDe(p))&&!(p.itens||[]).some(i=>i.nome||i.produtoId)).length;
+    const lin=({p,c},fx=1)=>`<tr data-cf="${esc(p.id)}"><td><b>Nº ${esc(numPed(p))}</b> ${origemTag(p)}<br><span class="small muted">${esc(tituloPed(p))} · ${esc(fdate(diaPed(p)))}</span></td><td class="num">${brl(c.sub)}</td><td class="num">${c.desc?'−'+brl(c.desc):'—'}</td><td class="num">${c.frete?brl(c.frete):'—'}</td><td class="num"><b>${brl(c.calc)}</b></td><td class="num ${Math.abs(c.calc-c.valor)>0.009?'wa':''}">${brl(c.valor)}</td><td class="num ${c.pago-c.calc>0.009?'wa':''}">${brl(c.pago)}</td><td>${fx?'<button class="btn s" data-fix>Corrigir</button>':''}</td></tr>`;
+    $('#md').classList.add('wide');
+    $('#md').innerHTML=`<h2>Conferir totais dos pedidos</h2><p class="muted" style="margin-top:-6px">Conta certa = itens − desconto + taxa de entrega. ${l.length?qtdTxt(l.length,'pedido não fecha','pedidos não fecham')+'.':'Todos os pedidos com itens fecham certinho.'} Pedidos do iFood e da Keeta ficam de fora (o valor vem do app)${sem?'; '+qtdTxt(sem,'pedido sem itens não dá','pedidos sem itens não dão')+' para conferir':''}.</p>
+     ${l.length?`<div class="scroll"><table class="stack"><thead><tr><th>Pedido</th><th class="num">Itens</th><th class="num">Desconto</th><th class="num">Taxa</th><th class="num">Conta certa</th><th class="num">Gravado</th><th class="num">Já pago</th><th></th></tr></thead><tbody>${l.map(x=>lin(x)).join('')}</tbody></table></div><p class="small muted">Corrigir grava a conta certa como valor do pedido e a taxa de entrega.</p>`:''}
+     ${pm.length?`<h2 style="margin-top:14px">Pago a mais que o total</h2><p class="small muted" style="margin-top:-4px">O total está certo, mas o recebido passou dele. Confira o recebimento no pedido.</p><div class="scroll"><table class="stack"><thead><tr><th>Pedido</th><th class="num">Itens</th><th class="num">Desconto</th><th class="num">Taxa</th><th class="num">Conta certa</th><th class="num">Gravado</th><th class="num">Já pago</th><th></th></tr></thead><tbody>${pm.map(x=>lin(x,0)).join('')}</tbody></table></div>`:''}
+     <div class="acts"><button class="btn g" id="cfcp">Copiar lista</button><button class="btn g" id="cfx">Fechar</button>${l.length?'<button class="btn" id="cfall">Corrigir todos</button>':''}</div>`;
+    const fix=async({p,c})=>{await save('pedidos',{...p,valor:c.calc,frete:c.frete})};
+    $('#cfx').onclick=closeModal;
+    $('#cfcp').onclick=()=>copiar((l.length?'Pedidos com total diferente da conta (itens − desconto + taxa):\n':'Todos os totais fecham.\n')+[...l,...(pm.length?[{t:'Pago a mais que o total:'}]:[]),...pm].map(x=>x.t?x.t:(({p,c})=>({p,c})=>`Nº ${numPed(p)} · ${tituloPed(p)} · ${fdate(diaPed(p))}: itens ${brl(c.sub)}${c.desc?' − desconto '+brl(c.desc):''}${c.frete?' + taxa '+brl(c.frete):''} = ${brl(c.calc)}; gravado ${brl(c.valor)}; pago ${brl(c.pago)}`)(x)).join('\n'));
+    $('#md').querySelectorAll('tr[data-cf]').forEach(r=>{const b=r.querySelector('[data-fix]');if(b)b.onclick=async()=>{const x=l.find(y=>y.p.id===r.dataset.cf);await fix(x);toast('Pedido Nº '+numPed(x.p)+' corrigido');draw()}});
+    const all=$('#cfall');if(all)all.onclick=()=>confirmar(`Corrigir os ${l.length} pedidos com a conta certa?`,async()=>{for(const x of l)await fix(x);toast(qtdTxt(l.length,'pedido corrigido','pedidos corrigidos'));conferirTotais()},'Corrigir todos')};
+  openModal('',()=>{});draw()}
 VIEWS.pedidos={
-  shell:()=>`<div class="bar"><div class="grow"><h1 style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">Pedidos <button class="btn l s" id="pdhelp"><svg class="i"><use href="#i-ajuda"/></svg>Como usar</button></h1><p class="sub" style="margin:0">Calendário e lista de pedidos.</p></div></div>
+  shell:()=>`<div class="bar"><div class="grow"><h1 style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">Pedidos <button class="btn l s" id="pdhelp"><svg class="i"><use href="#i-ajuda"/></svg>Como usar</button><button class="btn l s" id="pdconf"><svg class="i"><use href="#i-check"/></svg>Conferir totais</button></h1><p class="sub" style="margin:0">Calendário e lista de pedidos.</p></div></div>
    <div class="pdtop"><div class="card cal" id="pdcal"></div><div class="card pdia" id="pddia"></div></div>
    <h2 style="font-size:14px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)">Pedidos do período</h2>
    <div class="fbar"><select id="pdper" aria-label="Período">${PER_PED.map(([k,n])=>`<option value="${k}" ${pdv.per===k?'selected':''}>${n}</option>`).join('')}</select><input id="pdq" type="search" placeholder="Buscar por cliente ou nº…" value="${esc(pdv.q)}">
     <select id="pdst" aria-label="Status"><option value="">Todos status</option><option value="pend" ${pdv.st==='pend'?'selected':''}>Pendentes</option><option value="atras" ${pdv.st==='atras'?'selected':''}>Atrasados</option><option value="entr" ${pdv.st==='entr'?'selected':''}>Entregues</option></select>
     <select id="pdpg" aria-label="Pagamento"><option value="">Pgto: todos</option><option value="sim" ${pdv.pago==='sim'?'selected':''}>Pagos</option><option value="nao" ${pdv.pago==='nao'?'selected':''}>Não pagos</option></select></div>
    <div class="card" id="pdlst"></div>`,
-  bind(){$('#pdhelp').onclick=ajudaPed;
+  bind(){$('#pdhelp').onclick=ajudaPed;$('#pdconf').onclick=conferirTotais;
     $('#pdper').onchange=e=>{pdv.per=e.target.value;pdv.lp=0;this.fill()};$('#pdq').oninput=e=>{pdv.q=e.target.value;pdv.lp=0;this.fill()};
     $('#pdst').onchange=e=>{pdv.st=e.target.value;pdv.lp=0;this.fill()};$('#pdpg').onchange=e=>{pdv.pago=e.target.value;pdv.lp=0;this.fill()}},
   fill(){const t=today();const ps=pedsGestao();const porDia={};ps.forEach(p=>{const d=diaPed(p);(porDia[d]??=[]).push(p)});
