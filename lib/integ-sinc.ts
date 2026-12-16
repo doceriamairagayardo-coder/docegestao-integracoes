@@ -79,13 +79,19 @@ async function clienteDoPedido(plataforma: Conta['plataforma'], cli: { nome: str
 /** Sincroniza uma conta. testar = só confere o login na plataforma. */
 async function testarMeta(c: Conta, res: Resumo): Promise<Resumo> {
   const v = process.env.META_GRAPH_VERSION || 'v23.0';
-  const url = c.plataforma === 'whatsapp'
-    ? `https://graph.facebook.com/${v}/${encodeURIComponent(c.merchant_id)}?fields=display_phone_number,verified_name`
-    : `https://graph.instagram.com/${v}/me?fields=username,name`;
+  // Instagram: token do "login do Instagram" usa graph.instagram.com; token do login unificado (Facebook Login for Business) usa graph.facebook.com/{id da conta}.
+  const urls = c.plataforma === 'whatsapp'
+    ? [`https://graph.facebook.com/${v}/${encodeURIComponent(c.merchant_id)}?fields=display_phone_number,verified_name`]
+    : [`https://graph.instagram.com/${v}/me?fields=username,name`, ...(c.merchant_id ? [`https://graph.facebook.com/${v}/${encodeURIComponent(c.merchant_id)}?fields=username,name`] : [])];
   try {
     if (!c.merchant_id && c.plataforma === 'whatsapp') throw new Error('Preencha o ID do número de telefone.');
-    const r = await fetch(url, { headers: { Authorization: `Bearer ${c.client_secret}` }, signal: AbortSignal.timeout(10000) });
-    const j: any = await r.json().catch(() => ({}));
+    let r: Response | undefined; let j: any = {};
+    for (const url of urls) {
+      r = await fetch(url, { headers: { Authorization: `Bearer ${c.client_secret}` }, signal: AbortSignal.timeout(10000) });
+      j = await r.json().catch(() => ({}));
+      if (r.ok) break;
+    }
+    r = r!;
     if (!r.ok) throw new Error(`A Meta respondeu ${r.status}: ${j?.error?.message || 'erro'}`);
     res.ok = true;
     res.avisos.push(c.plataforma === 'whatsapp' ? `Número ${j.display_phone_number || ''} (${j.verified_name || ''})` : `Conta @${j.username || ''}`);
