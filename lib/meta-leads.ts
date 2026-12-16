@@ -161,3 +161,36 @@ export async function atualizarLeads(dias = 30) {
   }
   return { dias, parcial, conversas: conversas.length, novos: p.novosOrcamentos.length, atualizados: p.atualizar.length, ...p.ignorados };
 }
+
+// ---------- Limpar leads ----------
+const CAMPOS_CLIENTE_LEAD = new Set(['tipo', 'nome', 'instagramId', 'instagram', 'criadoEm', 'atualizadoEm']);
+
+/** Leads ainda não trabalhados (Novo contato, sem itens, sem nenhum "Feito") e os clientes que só existem por causa deles
+ * (criados sozinhos com nome/@ do Instagram, sem telefone, sem pedidos nem vendas). */
+export function planejarLimpeza(clientes: Doc[], orcamentos: Doc[], pedidos: Doc[], vendas: Doc[]) {
+  const orcs = orcamentos.filter((o) => {
+    const d = o.dados;
+    return !!d.lead && (d.status || 'rascunho') === 'rascunho' && !(d.itens || []).length && !Object.keys(d.crm?.feitos || {}).length;
+  });
+  const apagaOrc = new Set(orcs.map((o) => o.id));
+  const cli = clientes.filter((c) => {
+    const d = c.dados;
+    if (!d.instagramId || !Object.keys(d).every((k) => CAMPOS_CLIENTE_LEAD.has(k))) return false;
+    if (pedidos.some((p) => p.dados.clienteId === c.id) || vendas.some((v) => v.dados.clienteId === c.id)) return false;
+    return orcamentos.every((o) => o.dados.clienteId !== c.id || apagaOrc.has(o.id));
+  });
+  return { orcamentos: orcs.map((o) => o.id), clientes: cli.map((c) => c.id) };
+}
+
+export async function limparLeads() {
+  const [clientes, orcamentos, pedidos, vendas] = await Promise.all([todos('clientes'), todos('orcamentos'), todos('pedidos'), todos('vendas')]);
+  const p = planejarLimpeza(clientes, orcamentos, pedidos, vendas);
+  const b = db();
+  for (const [colecao, ids] of [['orcamentos', p.orcamentos], ['clientes', p.clientes]] as const) {
+    for (let i = 0; i < ids.length; i += 200) {
+      const r = await b.from('docs').delete().eq('colecao', colecao).in('id', ids.slice(i, i + 200));
+      if (r.error) throw new Error(r.error.message);
+    }
+  }
+  return { orcamentosApagados: p.orcamentos.length, clientesApagados: p.clientes.length };
+}

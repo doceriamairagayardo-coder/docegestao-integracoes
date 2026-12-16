@@ -56,3 +56,22 @@ test('token do login unificado: cai para graph.facebook.com com o id da conta', 
     assert.ok(vistos.some((u) => u.endsWith('graph.facebook.com/v23.0/178/conversations')));
   } finally { globalThis.fetch = orig; }
 });
+
+test('limpar leads: só o que não foi trabalhado e clientes criados só pelo lead', async () => {
+  const { planejarLimpeza } = await import('../lib/meta-leads.js');
+  const L = { contato: '1' };
+  const orcs = [
+    { id: 'a', dados: { lead: L, status: 'rascunho', clienteId: 'c1' } },                       // apaga
+    { id: 'b', dados: { lead: L, status: 'rascunho', crm: { feitos: { lead1: 1 } } } },          // já mandou mensagem: fica
+    { id: 'c', dados: { lead: L, status: 'enviado' } },                                           // fica
+    { id: 'd', dados: { status: 'rascunho' } },                                                   // não é lead: fica
+    { id: 'e', dados: { lead: L, status: 'rascunho', clienteId: 'c3' } },                        // apaga
+  ];
+  const clientes = [
+    { id: 'c1', dados: { tipo: 'pf', nome: '@ana', instagramId: '1', instagram: '@ana', criadoEm: 1 } }, // apaga
+    { id: 'c2', dados: { nome: 'Bia', instagramId: '2', telefone: '47999' } },                            // tem telefone: fica
+    { id: 'c3', dados: { tipo: 'pf', nome: '@cris', instagramId: '3' } },                                 // tem pedido: fica
+  ];
+  const r = planejarLimpeza(clientes, orcs, [{ id: 'p', dados: { clienteId: 'c3' } }], []);
+  assert.deepEqual(r, { orcamentos: ['a', 'e'], clientes: ['c1'] });
+});
