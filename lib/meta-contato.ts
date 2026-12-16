@@ -56,12 +56,16 @@ export function novoOrcamento(clienteId: string, m: Pick<MensagemRecebida, 'cana
 }
 
 async function perfilInstagram(conta: Conta, igsid: string): Promise<{ nome?: string; usuario?: string }> {
-  try {
-    const r = await fetch(`https://graph.instagram.com/${igsid}?fields=name,username&access_token=${encodeURIComponent(conta.client_secret)}`, { signal: AbortSignal.timeout(5000) });
-    if (!r.ok) return {};
-    const j: any = await r.json();
-    return { nome: j?.name || undefined, usuario: j?.username || undefined };
-  } catch { return {}; }
+  // Tenta o token do login do Instagram e, se não servir, o do login unificado (graph.facebook.com).
+  for (const host of ['graph.instagram.com', 'graph.facebook.com']) {
+    try {
+      const r = await fetch(`https://${host}/${igsid}?fields=name,username&access_token=${encodeURIComponent(conta.client_secret)}`, { signal: AbortSignal.timeout(5000) });
+      if (!r.ok) continue;
+      const j: any = await r.json();
+      return { nome: j?.name || undefined, usuario: j?.username || undefined };
+    } catch { /* tenta o próximo */ }
+  }
+  return {};
 }
 
 /** Aplica o plano no banco. Devolve o que foi feito. */

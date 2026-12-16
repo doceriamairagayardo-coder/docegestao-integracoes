@@ -185,7 +185,9 @@ export async function enviarInstagram(destinatario: string, texto: string) {
   const j = await janelaAberta('instagram', [destinatario]);
   if (!j.aberta) throw new Error('No Instagram só dá para responder até 24 horas depois da última mensagem do cliente.');
   const corpo = { recipient: { id: destinatario }, message: { text: texto } };
-  const r = await postJson(`https://graph.instagram.com/${GRAPH_VERSION()}/${conta}/messages`, token, corpo);
+  let r: any;
+  try { r = await postJson(`https://graph.instagram.com/${GRAPH_VERSION()}/${conta}/messages`, token, corpo); }
+  catch { r = await postJson(`https://graph.facebook.com/${GRAPH_VERSION()}/${conta}/messages`, token, corpo); } // token do login unificado
   const ref = (r?.message_id ?? r?.id) as string | undefined;
   await gravarEnviada('instagram', destinatario, texto, ref, corpo);
   return { enviado: true, para: destinatario, id: ref };
