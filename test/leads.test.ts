@@ -4,27 +4,25 @@ import { planejarLeads, type Conversa } from '../lib/meta-leads.js';
 
 const agora = Date.parse('2026-12-16T15:00:00Z');
 const dia = (n: number) => new Date(agora - n * 86400e3).toISOString();
-let k = 0;
-const id = () => 'n' + ++k;
 const conv = (contato: string, dias: number, extra: Partial<Conversa> = {}): Conversa => ({ contato, usuario: 'u' + contato, ultimaCliente: dia(dias), texto: 'quanto custa?', ...extra });
 
-test('lead novo vira cliente + orçamento em Novo contato', () => {
-  k = 0;
-  const p = planejarLeads([conv('1', 2, { nome: 'Ana' })], [], [{ id: 'o', dados: { numero: 7 } }], [], agora, 30, id);
-  assert.equal(p.novosClientes.length, 1);
-  assert.deepEqual({ nome: p.novosClientes[0].nome, ig: p.novosClientes[0].instagram, igid: p.novosClientes[0].instagramId }, { nome: 'Ana', ig: '@u1', igid: '1' });
+test('lead novo vira só orçamento em Novo contato, sem cadastro de cliente', () => {
+  const p = planejarLeads([conv('1', 2, { nome: 'Ana' })], [], [{ id: 'o', dados: { numero: 7 } }], [], agora);
   const o = p.novosOrcamentos[0];
-  assert.equal(o.numero, 8); assert.equal(o.status, 'rascunho'); assert.equal(o.clienteId, 'n1');
-  assert.equal(o.lead.agendado, '2026-12-16'); assert.equal(o.lead.texto, 'quanto custa?');
+  assert.equal(o.numero, 8); assert.equal(o.status, 'rascunho'); assert.equal(o.clienteId, ''); assert.equal(o.clienteNome, 'Ana');
+  assert.deepEqual({ c: o.lead.contato, u: o.lead.usuario, a: o.lead.agendado, t: o.lead.texto }, { c: '1', u: 'u1', a: '2026-12-16', t: 'quanto custa?' });
+  // segunda busca: acha o mesmo lead pelo id do Instagram e não duplica
+  const p2 = planejarLeads([conv('1', 0)], [], [{ id: o.id, dados: o }], [], agora);
+  assert.equal(p2.novosOrcamentos.length, 0); assert.equal(p2.atualizar.length, 1);
 });
 
 test('quem fechou pedido, recusou ou é antigo fica de fora', () => {
   const clientes = [{ id: 'a', dados: { instagramId: '1' } }, { id: 'b', dados: { instagram: '@U2' } }, { id: 'c', dados: { instagramId: '3' } }];
   const pedidos = [{ id: 'p', dados: { clienteId: 'a', criadoEm: agora - 86400e3 } }, { id: 'q', dados: { clienteId: 'c', criadoEm: agora - 86400e3, cancelado: true } }];
   const orcs = [{ id: 'r', dados: { clienteId: 'b', status: 'recusado', fechadoEm: agora - 3600e3 } }];
-  const p = planejarLeads([conv('1', 2), conv('2', 2), conv('3', 2), conv('4', 45)], clientes, orcs, pedidos, agora, 30, id);
+  const p = planejarLeads([conv('1', 2), conv('2', 2), conv('3', 2), conv('4', 45)], clientes, orcs, pedidos, agora, 30);
   assert.deepEqual(p.ignorados, { fechou: 1, recusou: 1, antigos: 1 });
-  assert.equal(p.novosOrcamentos.length, 1); assert.equal(p.novosOrcamentos[0].clienteId, 'c'); assert.equal(p.novosClientes.length, 0);
+  assert.equal(p.novosOrcamentos.length, 1); assert.equal(p.novosOrcamentos[0].clienteId, 'c');
 });
 
 test('orçamento aberto: anota o lead; se o cliente escreveu de novo, recomeça a sequência', () => {
