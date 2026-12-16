@@ -44,36 +44,33 @@ export async function gravarPedido(id: string, dados: Record<string, any>, novo:
   if (r.error) throw new Error(r.error.message);
 }
 
-/** Acha o cliente do pedido (id da plataforma, CPF ou telefone real) ou cadastra um novo. Devolve o id. */
-async function clienteDoPedido(plataforma: Conta['plataforma'], cli: { nome: string; telefone: string; endereco: string; idPlataforma?: string; cpf?: string; bairro?: string }, agora: number): Promise<string> {
-  if (!cli.nome && !cli.idPlataforma) return '';
+/**
+ * Cliente do pedido. Se já existe cadastro oficial (id da plataforma, CPF ou telefone real), liga direto.
+ * Senão vai para a fila "clientesApp" (clientes do iFood/Keeta para aprovar na tela Clientes).
+ */
+async function clienteDoPedido(plataforma: Conta['plataforma'], cli: { nome: string; telefone: string; endereco: string; idPlataforma?: string; cpf?: string; bairro?: string }, agora: number): Promise<{ clienteId?: string; clienteAppId?: string }> {
+  if (!cli.nome && !cli.idPlataforma) return {};
   const { data, error } = await db().from('docs').select('id,dados').eq('colecao', 'clientes').range(0, 9999);
   if (error) throw new Error(error.message);
   const lista = (data ?? []) as { id: string; dados: Record<string, any> }[];
-  const campo = plataforma === 'ifood' ? 'ifoodId' : 'keetaId';
-  const nomePlat = plataforma === 'ifood' ? 'iFood' : 'Keeta';
   const achado = acharClienteDaPlataforma(lista, plataforma, cli);
-  if (achado) {
-    const d = lista.find((c) => c.id === achado)!.dados;
-    const mud: Record<string, any> = {};
-    if (cli.idPlataforma && !d[campo]) mud[campo] = cli.idPlataforma;
-    if (cli.endereco && !d.endereco) mud.endereco = cli.endereco;
-    if (cli.cpf && !d.cpf) mud.cpf = cli.cpf;
-    if (Object.keys(mud).length) {
-      const r = await db().from('docs').update({ dados: { ...d, ...mud, atualizadoEm: agora } }).eq('colecao', 'clientes').eq('id', achado);
-      if (r.error) throw new Error(r.error.message);
-    }
-    return achado;
-  }
-  const id = `${plataforma}c${(cli.idPlataforma || String(agora)).replace(/[^A-Za-z0-9]/g, '').slice(0, 24)}`;
-  const r = await db().from('docs').upsert({ colecao: 'clientes', id, dados: {
-    tipo: 'pf', nome: cli.nome || `Cliente ${nomePlat}`, telefone: foneReal(plataforma, cli.telefone), email: '', endereco: cli.endereco || '',
-    ...(cli.cpf ? { cpf: cli.cpf } : {}), ...(cli.idPlataforma ? { [campo]: cli.idPlataforma } : {}), origem: plataforma,
-    obs: `Cadastrado sozinho pelo pedido do ${nomePlat}.${plataforma === 'ifood' ? ' O iFood não informa o telefone do cliente (o 0800 muda a cada pedido).' : ''}`,
-    criadoEm: agora, atualizadoEm: agora,
-  } }, { onConflict: 'colecao,id', ignoreDuplicates: true });
+  if (achado) return { clienteId: achado };
+
+  const id = `${plataforma}-${(cli.idPlataforma || cli.cpf || String(agora)).replace(/[^A-Za-z0-9]/g, '').slice(0, 40)}`;
+  const r = await db().from('docs').select('dados').eq('colecao', 'clientesApp').eq('id', id).maybeSingle();
   if (r.error) throw new Error(r.error.message);
-  return id;
+  const d = (r.data?.dados ?? null) as Record<string, any> | null;
+  if (d?.status === 'aprovado' && d.clienteId) return { clienteId: d.clienteId };
+  const dados = {
+    ...(d ?? { plataforma, idPlataforma: cli.idPlataforma || '', status: 'pendente', primeiroEm: agora }),
+    nome: d?.nome || cli.nome || `Cliente ${plataforma === 'ifood' ? 'iFood' : 'Keeta'}`,
+    endereco: cli.endereco || d?.endereco || '', bairro: cli.bairro || d?.bairro || '',
+    cpf: d?.cpf || cli.cpf || '', telefone: d?.telefone || foneReal(plataforma, cli.telefone),
+    ultimoEm: agora,
+  };
+  const w = await db().from('docs').upsert({ colecao: 'clientesApp', id, dados }, { onConflict: 'colecao,id' });
+  if (w.error) throw new Error(w.error.message);
+  return { clienteAppId: id };
 }
 
 /** Sincroniza uma conta. testar = só confere o login na plataforma. */
@@ -136,9 +133,9 @@ export async function sincronizarConta(c: Conta, testar = false): Promise<Resumo
         if (!dados) {
           const det = await detalhesPedido(c, tk, orderId);
           const conv = converter(c.plataforma, det, c, agora);
-          let clienteId = '';
-          try { clienteId = await clienteDoPedido(c.plataforma, conv.cliente, agora); } catch (e: any) { res.avisos.push(`Cliente do pedido ${conv.dados.codigo}: ${e.message}`); }
-          dados = { ...conv.dados, ...(clienteId ? { clienteId } : {}), numero: await proximoNumero() };
+          let cli: { clienteId?: string; clienteAppId?: string } = {};
+          try { cli = await clienteDoPedido(c.plataforma, conv.cliente, agora); } catch (e: any) { res.avisos.push(`Cliente do pedido ${conv.dados.codigo}: ${e.message}`); }
+          dados = { ...conv.dados, ...cli, numero: await proximoNumero() };
         }
         for (const e of evs) dados = ehDisputa(e.codigo) ? aplicarDisputa(dados!, c.plataforma, e) : aplicarEvento(dados!, c.plataforma, e.codigo, e.quando) ?? dados;
         await gravarPedido(id, dados!, novo);

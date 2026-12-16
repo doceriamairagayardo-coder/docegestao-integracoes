@@ -416,7 +416,7 @@ input.ck{width:20px;height:20px;min-height:0;padding:0;accent-color:var(--ok);cu
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script>
 {
-const COLS=['permutas','clientes','produtos','catalogos','orcamentos','pedidos','vendas','mesas','comandas','contas','fornecedores','lancamentos','receber','insumos','movimentos','receitas','notasEntrada','acessos','solicitacoes'];
+const COLS=['permutas','clientes','produtos','catalogos','orcamentos','pedidos','vendas','mesas','comandas','contas','fornecedores','lancamentos','receber','insumos','movimentos','receitas','notasEntrada','acessos','solicitacoes','clientesApp'];
 const S={};COLS.forEach(c=>S[c]=[]);S.cancelados=[];
 const loaded={};
 let db=null;
@@ -2213,7 +2213,7 @@ VIEWS.empresa={
   },
   fill(){}
 };
-const COLS_FORA=['acessos','solicitacoes'];
+const COLS_FORA=['acessos','solicitacoes','clientesApp'];
 async function exportarTudo(){
   if(!dl){toast('Download indisponível nesta visualização.');return}
   const colecoes={};COLS.filter(c=>!COLS_FORA.includes(c)).forEach(c=>colecoes[c]=S[c].map(x=>({...x})));colecoes.pedidos.push(...S.cancelados.map(x=>({...x})));
@@ -3121,7 +3121,7 @@ let cliQ='';
 let cliT='';
 VIEWS.clientes={
   shell:()=>`<div class="bar"><div class="grow"><h1>Clientes</h1><p class="sub" style="margin:0" id="cn2"></p></div><button class="btn" id="cnv"><svg class="i"><use href="#i-plus"/></svg>Novo cliente</button></div>
-   <div class="bar"><input class="grow" id="cq2" type="search" placeholder="Buscar por nome, telefone, e-mail, CPF ou CNPJ…" value="${esc(cliQ)}"><select id="ctf" style="flex:0 1 190px" aria-label="Tipo"><option value="">PF e PJ</option><option value="pf">Pessoa física</option><option value="pj">Pessoa jurídica</option></select></div><div class="card" id="cl2"></div>`,
+   <div class="bar"><input class="grow" id="cq2" type="search" placeholder="Buscar por nome, telefone, e-mail, CPF ou CNPJ…" value="${esc(cliQ)}"><select id="ctf" style="flex:0 1 190px" aria-label="Tipo"><option value="">PF e PJ</option><option value="pf">Pessoa física</option><option value="pj">Pessoa jurídica</option></select></div><div class="card" id="cap" hidden></div><div class="card" id="cl2"></div>`,
   bind(){$('#ctf').value=cliT;$('#ctf').onchange=e=>{cliT=e.target.value;this.fill()};$('#cnv').onclick=()=>editCli({});$('#cq2').oninput=e=>{cliQ=e.target.value;this.fill()}},
   fill(){
     $('#cn2').textContent=S.clientes.length+' cadastrados';
@@ -3130,10 +3130,49 @@ VIEWS.clientes={
     $('#cl2').innerHTML=cs.length?`<div class="scroll"><table class="stack"><thead><tr><th>Nome</th><th>Telefone</th><th>Aniversário</th><th class="num">Total comprado</th><th class="num">Marcado</th><th></th></tr></thead><tbody>${cs.map(c=>`<tr class="click" data-id="${esc(c.id)}"><td><b>${esc(c.nome)}</b>${c.tipo==='pj'?' <span class="tag no">PJ</span>':''}${c.tipo==='pj'&&c.cnpj?'<br><span class="small muted">CNPJ '+esc(c.cnpj)+'</span>':''}${c.email?'<br><span class="small muted">'+esc(c.email)+'</span>':''}</td><td>${esc(c.telefone)}</td><td>${c.aniversario?esc(c.aniversario.slice(8)+'/'+c.aniversario.slice(5,7)):''}</td><td class="num">${brl(gasto(c.id))}</td><td class="num">${emAberto(c.id)?`<span class="tag warn">${brl(emAberto(c.id))}</span>`:c.permiteMarcar?'<span class="small muted">Pode marcar</span>':''}</td><td>${waIco(c.telefone,ola(c.nome))}</td></tr>`).join('')}</tbody></table></div>`
       :`<div class="empty"><b>${S.clientes.length?'Nenhum cliente encontrado':'Nenhum cliente cadastrado'}</b>Use o botão Novo cliente para começar.</div>`;
     $('#cl2').querySelectorAll('tr[data-id]').forEach(r=>r.onclick=e=>{if(e.target.closest('[data-wa]'))return;editCli(byId('clientes',r.dataset.id))});
+    capFila();
   }
 };
+/* Clientes vindos do iFood/Keeta esperando aprovação (coleção clientesApp, criada pelo servidor) */
+let capVer=!1;
+const capPeds=a=>[...S.pedidos,...S.cancelados].filter(p=>p.clienteAppId===a.id);
+const capPlat=a=>a.plataforma==='keeta'?'Keeta':'iFood';
+function capFila(){
+  const el=$('#cap');if(!el)return;
+  const pend=S.clientesApp.filter(a=>(a.status||'pendente')==='pendente').map(a=>{const ps=capPeds(a).filter(p=>!p.cancelado);return{...a,n:ps.length,tot:ps.reduce((s,p)=>s+num(p.valor),0),ult:Math.max(a.ultimoEm||0,...ps.map(p=>p.criadoEm||0))}}).sort((a,b)=>b.ult-a.ult);
+  el.hidden=!pend.length;if(!pend.length)return;
+  const lin=a=>`<tr data-ap="${esc(a.id)}"><td><b>${esc(a.nome)}</b> <span class="tag no">${capPlat(a)}</span>${a.cpf?'<br><span class="small muted">CPF '+esc(a.cpf)+'</span>':''}</td><td>${esc(a.endereco||'Retira na loja')}${a.bairro&&!(a.endereco||'').includes(a.bairro)?'<br><span class="small muted">'+esc(a.bairro)+'</span>':''}</td><td class="num">${a.n}</td><td class="num">${brl(a.tot)}</td><td>${a.ult?esc(new Date(a.ult).toLocaleDateString('pt-BR')):''}</td><td style="white-space:nowrap"><button class="btn s" data-capok>Aprovar</button> <button class="btn s g" data-capj>Juntar</button> <button class="btn s l del" data-capx>Descartar</button></td></tr>`;
+  el.innerHTML=`<div class="bar" style="margin-bottom:6px"><div class="grow"><h2 style="margin:0">Clientes do iFood e Keeta para aprovar</h2><p class="small muted" style="margin:2px 0 0">${qtdTxt(pend.length,'cliente novo','clientes novos')} vindos dos pedidos. Aprovar cria o cadastro oficial; Juntar liga a um cliente que você já tem.</p></div><button class="btn g s" id="capv">${capVer?'Esconder':'Ver lista'}</button>${pend.length>1?'<button class="btn s" id="capall">Aprovar todos</button>':''}</div>
+   ${capVer?`<div class="scroll"><table class="stack"><thead><tr><th>Nome</th><th>Endereço</th><th class="num">Pedidos</th><th class="num">Total</th><th>Último pedido</th><th></th></tr></thead><tbody>${pend.map(lin).join('')}</tbody></table></div>`:''}`;
+  $('#capv').onclick=()=>{capVer=!capVer;capFila()};
+  const all=$('#capall');if(all)all.onclick=()=>confirmar(`Aprovar os ${pend.length} clientes?`,async()=>{for(const a of pend)await capAprovar(a,null,!0);toast('Clientes cadastrados.')},'Aprovar todos');
+  el.querySelectorAll('tr[data-ap]').forEach(r=>{const a=pend.find(x=>x.id===r.dataset.ap);
+    r.querySelector('[data-capok]').onclick=()=>capAprovar(a);
+    r.querySelector('[data-capj]').onclick=()=>capJuntar(a);
+    r.querySelector('[data-capx]').onclick=()=>confirmar(`Descartar ${a.nome}?`,async()=>{await save('clientesApp',{...a,status:'descartado',descartadoEm:Date.now()});toast('Descartado. Os pedidos continuam com o nome do app.')},'Descartar')});
+}
+async function capLigar(a,cid){
+  for(const p of capPeds(a))if(!p.clienteId)await save('pedidos',{...p,clienteId:cid});
+  const {n,tot,ult,...x}=a;await save('clientesApp',{...x,status:'aprovado',clienteId:cid,aprovadoEm:Date.now()});
+}
+async function capAprovar(a,_,quieto){
+  const chave=a.plataforma==='keeta'?'keetaId':'ifoodId';
+  const cid=await save('clientes',{tipo:'pf',nome:a.nome,telefone:a.telefone||'',endereco:a.endereco||'',cpf:a.cpf||'',[chave]:a.idPlataforma||'',origem:a.plataforma,obs:'Veio de pedido do '+capPlat(a)+'.'});
+  await capLigar(a,cid);if(!quieto)toast(a.nome+' cadastrado.');
+}
+function capJuntar(a){
+  openModal(`<h2>Juntar ${esc(a.nome)} com um cliente</h2><p class="muted">Os pedidos do ${capPlat(a)} passam a contar para o cliente escolhido, e os próximos já entram nele.</p>
+   <div style="margin-bottom:12px"><label for="capc">Cliente</label><select id="capc" data-busca><option value="">Escolha…</option>${[...S.clientes].sort((x,y)=>x.nome.localeCompare(y.nome)).map(c=>`<option value="${esc(c.id)}">${esc(c.nome)}${c.telefone?' · '+esc(c.telefone):''}</option>`).join('')}</select></div>
+   <div class="acts"><button class="btn g" id="capcn">Cancelar</button><button class="btn" id="capcy">Juntar</button></div>`,m=>{
+    m.querySelector('#capcn').onclick=closeModal;
+    m.querySelector('#capcy').onclick=async()=>{const c=byId('clientes',m.querySelector('#capc').value);if(!c){toast('Escolha o cliente.');return}
+      const chave=a.plataforma==='keeta'?'keetaId':'ifoodId';
+      await save('clientes',{...c,[chave]:c[chave]||a.idPlataforma||'',endereco:c.endereco||a.endereco||'',cpf:c.cpf||a.cpf||''});
+      await capLigar(a,c.id);closeModal();toast('Juntado com '+c.nome+'.')};
+  });
+}
 function editCli(c){
-  const hist=c.id?[...S.vendas.filter(v=>v.clienteId===c.id).map(v=>[v.dia,'Venda no caixa',v.total]),...S.orcamentos.filter(o=>o.clienteId===c.id).map(o=>[o.evento||'','Orçamento #'+o.numero+' ('+(STATUS_ORC[o.status]?.[0]||'')+')',totalOrc(o)])].sort((a,b)=>b[0].localeCompare(a[0])):[];
+  const hist=c.id?[...S.pedidos.filter(p=>p.clienteId===c.id&&!p.orcamentoId&&origemDe(p)!=='mesa').map(p=>[p.entrega||new Date(p.criadoEm||0).toISOString().slice(0,10),'Pedido #'+(p.codigo||p.numero||'')+' ('+((ORIGENS.find(x=>x[0]===origemDe(p))||[])[1]||'')+')',num(p.valor)]),...S.vendas.filter(v=>v.clienteId===c.id).map(v=>[v.dia,'Venda no caixa',v.total]),...S.orcamentos.filter(o=>o.clienteId===c.id).map(o=>[o.evento||'','Orçamento #'+o.numero+' ('+(STATUS_ORC[o.status]?.[0]||'')+')',totalOrc(o)])].sort((a,b)=>b[0].localeCompare(a[0])):[];
   openModal(`<h2>${c.id?esc(c.nome):'Novo cliente'}</h2>
    <div class="dseg" id="kctp" role="group" aria-label="Tipo de cliente" style="margin-bottom:12px">${[['pf','Pessoa física'],['pj','Pessoa jurídica']].map(([k,n])=>`<button type="button" data-t="${k}" class="${(c.tipo||'pf')===k?'on':''}">${n}</button>`).join('')}</div>
    <div class="fg">${field('kn',c.tipo==='pj'?'Nome fantasia':'Nome',c.nome||'')}${field('kt','Telefone / WhatsApp',c.telefone||'','tel')}${field('ke','E-mail',c.email||'','email')}${field('kig','Instagram',c.instagram||'','text','placeholder="@usuario" autocomplete="off"')}
