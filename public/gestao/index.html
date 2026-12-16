@@ -230,7 +230,9 @@ a.wai{display:inline-flex;align-items:center;justify-content:center;width:40px;h
 .albar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;border-radius:14px;padding:10px 14px;margin-bottom:14px;font-weight:700}.albar.atr{background:#fee2e2;color:#991b1b}.albar.atn{background:#fef3c7;color:#92400e}
 .tk ul{margin:8px 0;padding-left:18px;font-size:13.5px}
 .tk .mv{display:flex;gap:6px;margin-top:10px}
-.cprb{border:1px solid var(--line);background:var(--panel);color:var(--mute);border-radius:999px;padding:1px 9px;font-size:12px;font-weight:700;min-height:0;cursor:pointer;margin-left:4px}.cprb.on{background:var(--acc);border-color:var(--acc);color:#fff}
+#ci .cl{grid-template-columns:minmax(0,1fr) auto auto 92px}#ci .cl>.num{text-align:right}
+#ci{container-type:inline-size}@container (max-width:460px){#ci .cl{grid-template-columns:auto auto minmax(0,1fr);grid-template-areas:'n n t' 'p q q';row-gap:8px}#ci .cl>:nth-child(1){grid-area:n}#ci .cl>:nth-child(2){grid-area:p;flex-direction:row;gap:6px;min-height:44px}#ci .cl>:nth-child(3){grid-area:q;justify-self:start}#ci .cl>:nth-child(4){grid-area:t}}.cprb{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:78px;min-height:52px;padding:6px 8px;border:2px solid var(--line);background:var(--panel);color:var(--mute);border-radius:12px;font-size:12.5px;font-weight:800;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}.cprb .i{width:20px;height:20px}.cprb.on{background:var(--acc);border-color:var(--acc);color:#fff}
+#ci .qty button{width:40px;height:40px}
 .ipr{margin-top:8px}.ipr .ipt{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700;color:var(--mute);margin-bottom:4px}.ipb{flex:1;height:6px;background:var(--line);border-radius:4px;overflow:hidden}.ipb i{display:block;height:100%;background:var(--ok)}
 .ipr label{display:flex;gap:8px;align-items:flex-start;font-size:14px;font-weight:600;color:var(--ink);margin:5px 0 0;cursor:pointer}.ipr label.ok span{text-decoration:line-through;color:var(--mute)}.ipr .ipok{width:100%;margin-top:8px;border:0;background:var(--ok);color:#fff;border-radius:10px;min-height:34px;font-weight:700;font-size:14px;cursor:pointer}
 .tk .mv button{flex:1;border:1px solid var(--line);background:var(--panel);border-radius:10px;min-height:34px;font-weight:700;font-size:14px}
@@ -538,7 +540,7 @@ function subscribe(){
 const VIEWS={};let cur='';
 const AJUDA={
  painel:['Painel',['Resumo do mês: saldo, previsão, quanto já entrou e quanto falta receber.','Próximos pedidos, contas a pagar e estoque baixo ficam logo abaixo. Toque em "Ver todos" para ir direto à tela.','O botão de PDF gera o relatório de vendas do período.']],
- caixa:['Balcão',['Toque nos produtos para montar a venda. Use a busca, as categorias e a opção Lista ou Grade.','Escolha o cliente (opcional), o desconto em R$ ou % e a forma de pagamento.','Clientes com "Pode deixar compras marcadas" ganham a opção Marcar: a venda vai para Contas a receber.','Toque em "Produção" nos itens que não estão na vitrine: só eles vão para a produção. Itens sem estoque suficiente já vêm marcados.','Em Catálogos você escolhe quais produtos aparecem aqui.']],
+ caixa:['Balcão',['Toque nos produtos para montar a venda. Use a busca, as categorias e a opção Lista ou Grade.','Escolha o cliente (opcional), o desconto em R$ ou % e a forma de pagamento.','Clientes com "Pode deixar compras marcadas" ganham a opção Marcar: a venda vai para Contas a receber.','Cada item da venda mostra Vitrine ou Produção: toque para trocar. Só os itens em Produção vão para a cozinha; itens sem estoque suficiente já vêm em Produção.','Em Catálogos você escolhe quais produtos aparecem aqui.']],
  mesas:['Mesas',['Toque numa mesa livre para abrir a comanda.','Adicione os itens e toque em "Comanda": manda só os itens novos para a produção e imprime a comanda.','"Conta" imprime a conferência e marca a mesa como conta pedida; "Fechar conta" registra o pagamento, com taxa de serviço, desconto e divisão.','Em Configurar mesas você cria e remove mesas.']],
  producao:['Produção',['Cada cartão é um pedido. Arraste entre as etapas ou use as setas; toque no cartão para ver os detalhes.','Toque no cartão para ver o pedido. Aqui não dá para mudar nada: alterações são feitas em Mesas, Encomendas ou Pedidos. Nas encomendas, marque cada item conforme fica pronto; com tudo marcado, toque em "Tudo pronto".','Os cartões ficam amarelos perto do prazo e vermelhos quando atrasam. Ajuste em "Tempos de produção".','Quando o pedido vai para Pronto ou Entregue, os ingredientes da receita saem do estoque.','Use Quadro ou Lista e filtre pela origem do pedido.']],
  orcamentos:['Encomendas',['Aqui ficam todos os orçamentos e encomendas em lista, com busca e filtro de etapa. O quadro por etapa fica no Funil de vendas.','"Nova encomenda" já entra aprovada e vai direto para a Produção e para Pedidos.','Orçamentos que passaram da validade sem resposta vão para Arquivados. Para retomar, abra e toque em Reabrir.','Escolha Retirada na loja ou Entrega, com o entregador.']],
@@ -1460,7 +1462,7 @@ VIEWS.relatorios={
    tipo: 'novo' | 'melhoria' | 'correcao'; admin:true = só aparece para o administrador. */
 const NOVIDADES=[
   {id:'2026-12-16m',dia:'2026-12-16',titulo:'Mesas e Balcão',itens:[
-    ['melhoria','No Balcão, cada item tem o botão "Produção": só os itens marcados vão para a produção (os que não estão na vitrine). Item com estoque menor que a quantidade já vem marcado.'],
+    ['melhoria','No Balcão, cada item tem um botão grande que alterna entre Vitrine e Produção: só os itens em Produção vão para a cozinha. Item com estoque menor que a quantidade já vem em Produção.'],
     ['melhoria','Botões da comanda simplificados: Cancelar comanda, Conta (imprime a conta e marca conta pedida), Comanda (envia os itens novos para a produção e imprime) e Fechar conta.'],
     ['melhoria','O título da comanda e do pedido da mesa mostra só a mesa (ex.: Mesa 3), sem o nome do cliente.']]},
   {id:'2026-12-16l',dia:'2026-12-16',titulo:'Itens prontos nas encomendas',itens:[
@@ -2098,7 +2100,7 @@ VIEWS.caixa={
     <div style="margin-top:12px"><div><label for="ccl">Cliente</label><select id="ccl" data-cli></select></div></div>
     <div class="row" style="margin-top:10px">${descUI('cds',cx.desc,cx.dtp)}<div id="crw">${field('crc','Valor recebido',cx.rec,'text','inputmode="decimal"')}</div></div>
     <div class="pays" id="cpg"></div>
-    <p class="small muted" id="cprh" style="margin:6px 0 0">Item que não está na vitrine: toque em "Produção" no item para mandar preparar. Itens sem estoque já vêm marcados.</p>
+    <p class="small muted" id="cprh" style="margin:6px 0 0">Cada item mostra "Vitrine" ou "Produção". Toque para trocar: só os itens em Produção vão para a cozinha. Itens sem estoque já vêm em Produção.</p>
     <div class="tot"><span>Total</span><span id="ct">R$ 0,00</span></div>
     <div id="ctr" class="muted" style="font-weight:800;min-height:24px"></div>
     <div class="row" style="margin-top:10px"><button class="btn g" id="clr">Limpar</button><button class="btn" id="cfin">Finalizar venda</button></div>
@@ -2128,7 +2130,7 @@ VIEWS.caixa={
     $('#cp').querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>{const p=ps.find(x=>x.id===b.dataset.id);const i=cx.cart.find(x=>x.produtoId===p.id);i?i.qtd++:cx.cart.push({produtoId:p.id,nome:p.nome,preco:num(p.preco),qtd:1});this.fillCart()});
   },
   fillCart(){
-    $('#ci').innerHTML=cx.cart.length?cx.cart.map((i,k)=>`<div class="cl"><span><b>${esc(i.nome)}</b><br><span class="small muted">${brl(i.preco)}</span> <button type="button" class="cprb ${prodDoItem(i)?'on':''}" data-pr="${k}" aria-pressed="${prodDoItem(i)}" title="Mandar este item para a produção">${prodDoItem(i)?'✓ ':''}Produção</button></span><span class="qty"><button data-k="${k}" data-d="-1" aria-label="Menos">−</button><b style="min-width:24px;text-align:center">${i.qtd}</b><button data-k="${k}" data-d="1" aria-label="Mais">+</button></span><b class="num">${brl(i.qtd*i.preco)}</b></div>`).join(''):'<p class="muted">Nenhum item ainda.</p>';
+    $('#ci').innerHTML=cx.cart.length?cx.cart.map((i,k)=>`<div class="cl"><span><b>${esc(i.nome)}</b><br><span class="small muted">${brl(i.preco)}</span></span><button type="button" class="cprb ${prodDoItem(i)?'on':''}" data-pr="${k}" aria-pressed="${prodDoItem(i)}" title="Mandar este item para a produção"><svg class="i"><use href="#i-producao"/></svg><span>${prodDoItem(i)?'Produção':'Vitrine'}</span></button><span class="qty"><button data-k="${k}" data-d="-1" aria-label="Menos">−</button><b style="min-width:24px;text-align:center">${i.qtd}</b><button data-k="${k}" data-d="1" aria-label="Mais">+</button></span><b class="num">${brl(i.qtd*i.preco)}</b></div>`).join(''):'<p class="muted">Nenhum item ainda.</p>';
     $('#ci').querySelectorAll('[data-pr]').forEach(b=>b.onclick=()=>{const i=cx.cart[b.dataset.pr];i.prod=!prodDoItem(i);this.fillCart()});
     $('#ci').querySelectorAll('.qty button').forEach(b=>b.onclick=()=>{const i=cx.cart[b.dataset.k];i.qtd+=Number(b.dataset.d);if(i.qtd<=0)cx.cart.splice(b.dataset.k,1);this.fillCart()});
     const podeM=!!byId('clientes',cx.cli)?.permiteMarcar;if(!podeM&&cx.pag==='marcado')cx.pag='pix';
