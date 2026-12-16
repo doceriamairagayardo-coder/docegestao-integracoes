@@ -539,7 +539,7 @@ const AJUDA={
  painel:['Painel',['Resumo do mês: saldo, previsão, quanto já entrou e quanto falta receber.','Próximos pedidos, contas a pagar e estoque baixo ficam logo abaixo. Toque em "Ver todos" para ir direto à tela.','O botão de PDF gera o relatório de vendas do período.']],
  caixa:['Balcão',['Toque nos produtos para montar a venda. Use a busca, as categorias e a opção Lista ou Grade.','Escolha o cliente (opcional), o desconto em R$ ou % e a forma de pagamento.','Clientes com "Pode deixar compras marcadas" ganham a opção Marcar: a venda vai para Contas a receber.','Marque "Enviar para a produção" quando o pedido precisa ser preparado.','Em Catálogos você escolhe quais produtos aparecem aqui.']],
  mesas:['Mesas',['Toque numa mesa livre para abrir a comanda.','Adicione os itens e use "Enviar para a produção" para mandar só os itens novos.','"Imprimir conta" mostra a conferência; "Fechar conta" registra o pagamento, com taxa de serviço, desconto e divisão.','Em Configurar mesas você cria e remove mesas.']],
- producao:['Produção',['Cada cartão é um pedido. Arraste entre as etapas ou use as setas; toque no cartão para ver os detalhes.','Nas encomendas, marque cada item conforme fica pronto. Com tudo marcado, toque em "Tudo pronto" para mover o pedido.','Os cartões ficam amarelos perto do prazo e vermelhos quando atrasam. Ajuste em "Tempos de produção".','Quando o pedido vai para Pronto ou Entregue, os ingredientes da receita saem do estoque.','Use Quadro ou Lista e filtre pela origem do pedido.']],
+ producao:['Produção',['Cada cartão é um pedido. Arraste entre as etapas ou use as setas; toque no cartão para ver os detalhes.','Toque no cartão para ver o pedido. Aqui não dá para mudar nada: alterações são feitas em Mesas, Encomendas ou Pedidos. Nas encomendas, marque cada item conforme fica pronto; com tudo marcado, toque em "Tudo pronto".','Os cartões ficam amarelos perto do prazo e vermelhos quando atrasam. Ajuste em "Tempos de produção".','Quando o pedido vai para Pronto ou Entregue, os ingredientes da receita saem do estoque.','Use Quadro ou Lista e filtre pela origem do pedido.']],
  orcamentos:['Encomendas',['Aqui ficam todos os orçamentos e encomendas em lista, com busca e filtro de etapa. O quadro por etapa fica no Funil de vendas.','"Nova encomenda" já entra aprovada e vai direto para a Produção e para Pedidos.','Orçamentos que passaram da validade sem resposta vão para Arquivados. Para retomar, abra e toque em Reabrir.','Escolha Retirada na loja ou Entrega, com o entregador.']],
  clientes:['Clientes',['Cadastre pessoa física (CPF) ou jurídica (CNPJ).','O WhatsApp abre a conversa com o cliente.','Em "Pode deixar compras marcadas" você libera compras para pagar depois, com limite e prazo.','Permutas com o cliente aparecem no cadastro dele.']],
  fornecedores:['Fornecedores',['Cadastre quem vende ingredientes, embalagens e serviços.','Use a categoria Entregador para quem faz as entregas: ele aparece nas encomendas.','As contas a pagar do fornecedor e as permutas aparecem no cadastro dele.']],
@@ -1461,7 +1461,8 @@ const NOVIDADES=[
   {id:'2026-12-16m',dia:'2026-12-16',titulo:'Mesas',itens:[
     ['melhoria','O título da comanda e do pedido da mesa mostra só a mesa (ex.: Mesa 3), sem o nome do cliente.']]},
   {id:'2026-12-16l',dia:'2026-12-16',titulo:'Itens prontos nas encomendas',itens:[
-    ['novo','Na Produção, o cartão da encomenda mostra a barra de progresso (ex.: 2 de 3 itens prontos). Ao abrir o pedido, marque cada item que ficou pronto; com tudo marcado, aparece o botão para mover para Pronto.']]},
+    ['novo','Na Produção, o cartão da encomenda mostra a barra de progresso (ex.: 2 de 3 itens prontos). Ao abrir o pedido, marque cada item que ficou pronto; com tudo marcado, aparece o botão para mover para Pronto.'],
+    ['melhoria','Na Produção, o pedido abre só para consulta (itens, entrega, cliente e observações). Alterações são feitas em Mesas, Encomendas ou Pedidos.']]},
   {id:'2026-12-16k',dia:'2026-12-16',titulo:'Leads fora das Encomendas',itens:[
     ['melhoria','Contatos novos do Instagram (e do WhatsApp, quando ligado) não aparecem mais como Encomenda/Orçamento: ficam só na Agenda do Funil, com WhatsApp, Instagram, Cadastrar cliente, Criar orçamento e Descartar.'],
     ['melhoria','Os "Novo contato" que eram leads saíram das Encomendas sozinhos e foram para a Agenda.']]},
@@ -2952,7 +2953,7 @@ function prodArquivo(tipo){const t=today();const canc=tipo==='cancelados';
   $('#kap').querySelectorAll('button').forEach(b=>b.onclick=()=>{kaP=b.dataset.p;prodArquivo(tipo)});
   const iq=$('#kaq');let tm;iq.oninput=()=>{clearTimeout(tm);tm=setTimeout(()=>{kaQ=iq.value;const c=iq.selectionStart;prodArquivo(tipo);const n=$('#kaq');n.focus();try{n.setSelectionRange(c,c)}catch{}},250)};
   $('#kl').querySelectorAll('[data-pi]').forEach(b=>b.onclick=()=>{const p=ach(b.dataset.pi);imprimir([cupomPedido(p,impCfg(),false)],'pedido-'+nomeArq(p.titulo||'pedido')+'.pdf')});
-  $('#kl').querySelectorAll('[data-ab]').forEach(b=>b.onclick=()=>{const p=ach(b.dataset.ab);if(p)editPedido(p)});
+  $('#kl').querySelectorAll('[data-ab]').forEach(b=>b.onclick=()=>{const p=ach(b.dataset.ab);if(p)verPedido(p)});
 }
 /* ---------- itens prontos (só encomendas) ---------- */
 const itensProntosOn=p=>origemDe(p)==='encomenda'&&(p.itens||[]).length>0&&etapaDe(p)!=='entregue';
@@ -3009,15 +3010,15 @@ VIEWS.producao={
         :`<div class="empty"><b>Nenhum pedido</b>Os pedidos vêm do Balcão, das Mesas e das Encomendas.</div>`;
       $('#kl').querySelectorAll('[data-et]').forEach(sl=>sl.onchange=()=>mover(sl.dataset.et,sl.value));
       $('#kl').querySelectorAll('[data-pi]').forEach(b=>b.onclick=()=>{const p=byId('pedidos',b.dataset.pi);imprimir([cupomPedido(p,impCfg(),false)],'pedido-'+nomeArq(p.titulo||'pedido')+'.pdf')});
-      $('#kl').querySelectorAll('[data-ab]').forEach(b=>b.onclick=()=>editPedido(byId('pedidos',b.dataset.ab)));
+      $('#kl').querySelectorAll('[data-ab]').forEach(b=>b.onclick=()=>verPedido(byId('pedidos',b.dataset.ab)));
       bindItensProntos($('#kl'));return;
     }
     bindItensProntos($('#kb'));
     $('#kb').querySelectorAll('.tk').forEach(c=>{
-      c.onclick=e=>{if(e.target.closest('button'))return;const p=byId('pedidos',c.dataset.id);if(p)editPedido(p)};c.style.cursor='pointer';
+      c.onclick=e=>{if(e.target.closest('button'))return;const p=byId('pedidos',c.dataset.id);if(p)verPedido(p)};c.style.cursor='pointer';
       c.ondragstart=ev=>{ev.dataTransfer.setData('text/plain',c.dataset.id);c.classList.add('dragging')};c.ondragend=()=>c.classList.remove('dragging');
       c.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const p=byId('pedidos',c.dataset.id);const i=ETAPAS.findIndex(e=>e[0]===etapaDe(p))+Number(b.dataset.m);if(ETAPAS[i])mover(p.id,ETAPAS[i][0])});
-      c.querySelector('[data-ed]').onclick=()=>editPedido(byId('pedidos',c.dataset.id));
+      c.querySelector('[data-ed]').onclick=()=>verPedido(byId('pedidos',c.dataset.id));
     });
     $('#kb').querySelectorAll('.col').forEach(col=>{
       col.ondragover=ev=>{ev.preventDefault();col.classList.add('over')};col.ondragleave=()=>col.classList.remove('over');
@@ -3142,6 +3143,18 @@ function itensEditor(itens,op={}){
     value:()=>itens.filter(i=>i.produtoId||i.nome).map(i=>({produtoId:i.produtoId||'',nome:i.nome||byId('produtos',i.produtoId)?.nome||'',qtd:num(i.qtd),preco:num(i.preco)}))};
 }
 
+// Produção: pedido só para consulta. A única ação é marcar itens prontos (encomendas); mudanças são feitas em Mesas, Encomendas ou Pedidos.
+function verPedido(p){if(!p)return;const ig=integ(p);const cli=p.clienteId||p.clienteNome?clienteNome(p):'';const tel=byId('clientes',p.clienteId)?.telefone||p.contatoTel||'';
+  const lin=(r,v)=>v?`<div style="display:flex;gap:12px;padding:7px 0;border-bottom:1px solid var(--line)"><span class="muted" style="min-width:110px">${r}</span><b style="flex:1;font-weight:600">${v}</b></div>`:'';
+  const ent=p.tipoEntrega==='entrega'?'Entrega'+(p.bairro?' · '+esc(p.bairro):'')+(p.enderecoEntrega?'<br><span class="small muted">'+esc(p.enderecoEntrega)+'</span>':'')+(entregadorNome(p)?'<br><span class="small muted">Entregador: '+esc(entregadorNome(p))+'</span>':''):p.tipoEntrega==='retirada'?'Retirada na loja':'';
+  openModal(`<h2 style="margin-bottom:6px">Pedido Nº ${esc(numPed(p))} · ${esc(tituloPed(p))}</h2><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:12px">${origemTag(p)}<span class="tag no">${esc((ETAPAS.find(e=>e[0]===etapaDe(p))||ETAPAS[0])[1])}</span>${integTag(p)}</div>
+   ${ig?integPainel(p):''}
+   ${itensProntosOn(p)?`<div class="card" id="qip" data-id="${esc(p.id)}" style="margin:0 0 14px;padding:12px 14px"></div>`:(p.itens||[]).length?`<div class="card" style="margin:0 0 14px;padding:12px 14px"><b style="display:block;margin-bottom:6px">Itens</b>${p.itens.map(i=>`<div style="padding:3px 0">${esc(fmtQ(i.qtd))}× ${esc(i.nome||'Item')}</div>`).join('')}</div>`:''}
+   <div>${lin('Entrega',p.entrega?(p.entrega===today()?'Hoje':esc(fdate(p.entrega)))+(p.hora?' às '+esc(p.hora):''):'')}${lin('Cliente',cli?esc(cli)+(tel?' · '+esc(tel):''):'')}${lin('Como recebe',ent)}${lin('Observações',p.obs?esc(p.obs).replace(/\n/g,'<br>'):'')}</div>
+   <p class="small muted" style="margin:12px 0 0">Para mudar o pedido, use ${origemDe(p)==='mesa'?'Mesas':origemDe(p)==='encomenda'?'Encomendas ou Pedidos':'Pedidos'}.</p>
+   ${ig?integCaixa(p):''}<div class="acts">${ig?integBtns(p):''}<button class="btn g" id="vpim">Imprimir</button><button class="btn" id="vpx">Fechar</button></div>`,()=>{
+    $('#vpx').onclick=closeModal;$('#vpim').onclick=()=>{const cfg=impCfg();imprimir([cupomPedido(p,cfg,true),cfg.producao?cupomPedido(p,cfg,false):null],'pedido-'+nomeArq(p.titulo||'pedido')+'.pdf',cfg)};
+    if(ig)bindIntegPainel(p);itensProntosModal(p)})}
 function editPedido(p){const ig=integ(p);
   const it=itensEditor((p.itens||[]).map(i=>({...i})),{catalogo:p.catalogoId});
   openModal(`<h2>${p.id?'Pedido Nº '+esc(numPed(p))+' · '+esc(tituloPed(p)):'Novo pedido'}</h2>
