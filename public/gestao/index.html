@@ -1010,11 +1010,30 @@ const INTEG_PAD={ifood:{url:'https://merchant-api.ifood.com.br',token:'/authenti
 const INTEG_ROTAS=[['token','Pedir token'],['grantType','Tipo de acesso (grant type)'],['polling','Buscar eventos'],['ack','Confirmar eventos'],['pedido','Detalhes do pedido'],['confirmar','Aceitar pedido'],['despachar','Avisar saída']];
 const itg={lista:null,erro:'',carregando:false,t:0};
 const integApi=()=>window.DG_PLATAFORMA?.integracoes||null;
+/* Conectar WhatsApp com coexistência: janela oficial da Meta (cadastro incorporado); o app WhatsApp Business continua no celular. */
+function fbSdk(appId){return new Promise((ok,erro)=>{if(window.FB){ok(window.FB);return}
+  window.fbAsyncInit=()=>{window.FB.init({appId,autoLogAppEvents:true,xfbml:false,version:'v23.0'});ok(window.FB)};
+  const sc=document.createElement('script');sc.async=true;sc.defer=true;sc.crossOrigin='anonymous';sc.src='https://connect.facebook.net/en_US/sdk.js';sc.onerror=()=>erro(new Error('Não deu para abrir a janela da Meta. Confira a internet ou o bloqueador de anúncios.'));document.head.appendChild(sc)})}
+async function waConectar(b){const api=integApi();if(!api)return;const m=api.meta?api.meta():{};
+  if(!m.appId||!m.waConfigId){toast('Falta configurar o ID do app e da configuração do WhatsApp na Meta. Fale com o suporte do sistema.');return}
+  const t=b.innerHTML;b.disabled=true;b.textContent='Abrindo a Meta…';let info={};
+  const ouve=ev=>{if(!/facebook\.com$/.test(new URL(ev.origin).hostname))return;try{const d=typeof ev.data==='string'?JSON.parse(ev.data):ev.data;if(d?.type==='WA_EMBEDDED_SIGNUP'){if(d.data?.phone_number_id||d.data?.waba_id)info={...info,...d.data};if(d.event==='CANCEL')info.cancelou=d.data?.current_step||true}}catch{}};
+  window.addEventListener('message',ouve);
+  try{const FB=await fbSdk(m.appId);
+    const code=await new Promise(ok=>FB.login(r=>ok(r?.authResponse?.code||''),{config_id:m.waConfigId,response_type:'code',override_default_response_type:true,extras:{setup:{},featureType:'whatsapp_business_app_onboarding',sessionInfoVersion:'3'}}));
+    await new Promise(r=>setTimeout(r,800));
+    if(!code||!info.phone_number_id){toast(info.cancelou?'Conexão cancelada na janela da Meta.':'A Meta não terminou a conexão. Tente de novo.');return}
+    b.textContent='Conectando…';
+    const r=await api.acaoPedido('','whatsapp-conectar',{code,waba_id:info.waba_id||'',phone_number_id:info.phone_number_id});
+    const erros=(r.sincronizacao||[]).filter(x=>x.includes(':'));
+    openModal(`<h2>WhatsApp conectado</h2><p>Número ${esc(r.numero||'')} ${r.nome?'('+esc(r.nome)+')':''} ligado ao sistema. O app WhatsApp Business continua funcionando no celular.</p><p class="muted">Os contatos e as conversas dos últimos meses estão chegando aos poucos: quem escreveu nos últimos 30 dias vira lead na Agenda do Funil.${erros.length?'<br><br>Aviso da Meta: '+esc(erros.join(' · ')):''}</p><div class="acts"><button class="btn" id="wacok">Ok</button></div>`,md=>{md.querySelector('#wacok').onclick=()=>{closeModal();integCarrega()}});
+  }catch(e){toast(e.message||'Não deu para conectar o WhatsApp.')}
+  finally{window.removeEventListener('message',ouve);b.disabled=false;b.innerHTML=t}}
 const haQuanto=t=>{if(!t)return 'nunca';const d=new Date(t);const s=Math.round((Date.now()-d)/1000);return s<60?'agora há pouco':s<3600?'há '+Math.round(s/60)+' min':d.toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})};
 async function integCarrega(){const api=integApi();if(!api||itg.carregando)return;itg.carregando=true;try{itg.lista=await api.listar();itg.erro=''}catch(e){itg.erro=e.message||'Erro'}itg.carregando=false;if(cur==='integracoes')VIEWS.integracoes.fill()}
 VIEWS.integracoes={
-  shell:()=>`<div class="bar"><div class="grow"><h1>Integrações</h1><p class="sub" style="margin:0">iFood e Keeta: pedidos entram sozinhos na Produção. WhatsApp e Instagram: mensagem nova vira contato nas Encomendas.</p></div>${integApi()?'<button class="btn g" id="igsy"><svg class="i"><use href="#i-relogio"/></svg>Buscar pedidos agora</button><button class="btn" id="ignv"><svg class="i"><use href="#i-plus"/></svg>Nova conta</button>':''}</div><div id="igl"></div>`,
-  bind(){if(!integApi())return;$('#ignv').onclick=()=>integModal({});$('#igsy').onclick=e=>integExec(e.currentTarget,'','sincronizar');
+  shell:()=>`<div class="bar"><div class="grow"><h1>Integrações</h1><p class="sub" style="margin:0">iFood e Keeta: pedidos entram sozinhos na Produção. WhatsApp e Instagram: mensagem nova vira lead na Agenda do Funil.</p></div>${integApi()?'<button class="btn g" id="igwa" title="Liga o WhatsApp Business do celular ao sistema (o app continua funcionando)">Conectar WhatsApp</button><button class="btn g" id="igsy"><svg class="i"><use href="#i-relogio"/></svg>Buscar pedidos agora</button><button class="btn" id="ignv"><svg class="i"><use href="#i-plus"/></svg>Nova conta</button>':''}</div><div id="igl"></div>`,
+  bind(){if(!integApi())return;$('#ignv').onclick=()=>integModal({});$('#igwa').onclick=e=>waConectar(e.currentTarget);$('#igsy').onclick=e=>integExec(e.currentTarget,'','sincronizar');
     integCarrega();clearInterval(itg.t);itg.t=setInterval(()=>{if(cur!=='integracoes'){clearInterval(itg.t);return}if(!$('#ov').classList.contains('open'))integCarrega()},30000)},
   fill(){const el=$('#igl');if(!el)return;
     if(!integApi()){el.innerHTML=`<div class="card">${vazio('producao','Disponível no DoceGestão do endereço próprio','As integrações com o iFood e a Keeta funcionam em mairagayardodoceria.vercel.app/gestao, que tem um servidor para falar com as plataformas. Abra por lá, com a conta da dona, para cadastrar as contas.')}</div>`;return}

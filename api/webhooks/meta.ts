@@ -4,6 +4,7 @@ import { env } from '../../lib/env.js';
 import type { Conta } from '../../lib/integracoes.js';
 import { gravarAvisoMeta, type MensagemRecebida } from '../../lib/meta.js';
 import { registrarContato } from '../../lib/meta-contato.js';
+import { gravarCoexistencia } from '../../lib/wa-coex.js';
 
 // Contas do WhatsApp e do Instagram cadastradas em Gestão > Integrações (mais as variáveis antigas, se houver).
 async function contasMeta(): Promise<(Conta & { app_secret: string; verify_token: string })[]> {
@@ -64,5 +65,8 @@ export async function POST(req: Request): Promise<Response> {
       await db().from('integracoes_estado').upsert({ conta_id: c.id, ultima_sync: new Date().toISOString(), ultimo_erro: `Não deu para gravar o lead: ${e?.message || e}`.slice(0, 900), atualizado_em: new Date().toISOString() });
     }
   }
-  return Response.json({ ok: true, mensagens: r.mensagens, status: r.status, contatos });
+  // WhatsApp com coexistência: histórico, recados enviados pelo app e contatos viram/atualizam leads.
+  let coexistencia = 0;
+  try { coexistencia = await gravarCoexistencia(json); } catch (e) { console.error('coexistencia', e); return new Response('Erro ao gravar.', { status: 500 }); }
+  return Response.json({ ok: true, mensagens: r.mensagens, status: r.status, contatos, coexistencia });
 }
