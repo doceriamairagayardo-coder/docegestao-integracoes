@@ -1,5 +1,6 @@
 import { db } from '../../lib/db.js';
 import { contas, gravarPedido, lerPedido, token } from '../../lib/integ-sinc.js';
+import { atualizarLeads } from '../../lib/meta-leads.js';
 import { avisarPronto, ErroPlataforma, motivosCancelamento, pedirCancelamento, responderDisputa } from '../../lib/integ-api.js';
 
 // Ações da loja num pedido do iFood/Keeta, feitas na tela do pedido (pessoa logada com acesso):
@@ -8,6 +9,7 @@ import { avisarPronto, ErroPlataforma, motivosCancelamento, pedirCancelamento, r
 //   pronto    → pedido de retirada pronto no balcão
 //   aceitar / recusar → { motivo } resposta ao pedido de cancelamento do cliente
 // POST /api/integracoes/acao  { pedido: 'ifood-<orderId>', acao, codigo?, motivo? }
+//   leads     → { dias? } Funil de vendas: conversas do direct do Instagram viram leads na Agenda (sem pedido)
 
 class SemPermissao extends Error {}
 
@@ -21,7 +23,7 @@ async function quem(req: Request): Promise<string> {
   if (u?.dono) return u.nome || u.email || 'Dona';
   const { data: a } = await db().from('docs').select('dados').eq('colecao', 'acessos').eq('id', id).maybeSingle();
   const d = (a?.dados ?? {}) as Record<string, any>;
-  if (d.ativo === false || !d.perfil || d.perfil === 'entregador') throw new SemPermissao('Seu acesso não permite mexer em pedidos do iFood/Keeta.');
+  if (d.ativo === false || !d.perfil || d.perfil === 'entregador') throw new SemPermissao('Seu acesso não permite esta ação.');
   return u?.nome || u?.email || 'Equipe';
 }
 
@@ -34,6 +36,7 @@ export async function POST(req: Request): Promise<Response> {
   try {
     const b: any = await req.json().catch(() => ({}));
     const acao = String(b.acao || '');
+    if (acao === 'leads') return Response.json({ ok: true, ...(await atualizarLeads(Number(b.dias) || 30)) });
     const id = String(b.pedido || '');
     const p = await lerPedido(id);
     const ext = p?.externo;

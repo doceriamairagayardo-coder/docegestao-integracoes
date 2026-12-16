@@ -1,0 +1,40 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { planejarLeads, type Conversa } from '../lib/meta-leads.js';
+
+const agora = Date.parse('2026-12-16T15:00:00Z');
+const dia = (n: number) => new Date(agora - n * 86400e3).toISOString();
+let k = 0;
+const id = () => 'n' + ++k;
+const conv = (contato: string, dias: number, extra: Partial<Conversa> = {}): Conversa => ({ contato, usuario: 'u' + contato, ultimaCliente: dia(dias), texto: 'quanto custa?', ...extra });
+
+test('lead novo vira cliente + orçamento em Novo contato', () => {
+  k = 0;
+  const p = planejarLeads([conv('1', 2, { nome: 'Ana' })], [], [{ id: 'o', dados: { numero: 7 } }], [], agora, 30, id);
+  assert.equal(p.novosClientes.length, 1);
+  assert.deepEqual({ nome: p.novosClientes[0].nome, ig: p.novosClientes[0].instagram, igid: p.novosClientes[0].instagramId }, { nome: 'Ana', ig: '@u1', igid: '1' });
+  const o = p.novosOrcamentos[0];
+  assert.equal(o.numero, 8); assert.equal(o.status, 'rascunho'); assert.equal(o.clienteId, 'n1');
+  assert.equal(o.lead.agendado, '2026-12-16'); assert.equal(o.lead.texto, 'quanto custa?');
+});
+
+test('quem fechou pedido, recusou ou é antigo fica de fora', () => {
+  const clientes = [{ id: 'a', dados: { instagramId: '1' } }, { id: 'b', dados: { instagram: '@U2' } }, { id: 'c', dados: { instagramId: '3' } }];
+  const pedidos = [{ id: 'p', dados: { clienteId: 'a', criadoEm: agora - 86400e3 } }, { id: 'q', dados: { clienteId: 'c', criadoEm: agora - 86400e3, cancelado: true } }];
+  const orcs = [{ id: 'r', dados: { clienteId: 'b', status: 'recusado', fechadoEm: agora - 3600e3 } }];
+  const p = planejarLeads([conv('1', 2), conv('2', 2), conv('3', 2), conv('4', 45)], clientes, orcs, pedidos, agora, 30, id);
+  assert.deepEqual(p.ignorados, { fechou: 1, recusou: 1, antigos: 1 });
+  assert.equal(p.novosOrcamentos.length, 1); assert.equal(p.novosOrcamentos[0].clienteId, 'c'); assert.equal(p.novosClientes.length, 0);
+});
+
+test('orçamento aberto: anota o lead; se o cliente escreveu de novo, recomeça a sequência', () => {
+  const clientes = [{ id: 'a', dados: { instagramId: '1' } }];
+  const o1 = { id: 'o1', dados: { clienteId: 'a', status: 'rascunho', crm: { ultimo: agora - 5 * 86400e3, feitos: { lead1: 1, primeiro: 1 } }, lead: { ultimaCliente: dia(6), agendado: '2026-12-10' } } };
+  const p = planejarLeads([conv('1', 1)], clientes, [o1], [], agora);
+  assert.equal(p.novosOrcamentos.length, 0);
+  const d = p.atualizar[0].dados;
+  assert.equal(d.lead.agendado, '2026-12-16'); assert.deepEqual(d.crm.feitos, { primeiro: 1 });
+  // mesma mensagem de antes: nada muda
+  const o2 = { id: 'o2', dados: { clienteId: 'a', status: 'enviado', crm: { ultimo: agora }, lead: { ultimaCliente: dia(1), agendado: '2026-12-15' } } };
+  assert.equal(planejarLeads([conv('1', 1)], clientes, [o2], [], agora).atualizar.length, 0);
+});

@@ -1,0 +1,158 @@
+// Botão "Atualizar leads" do Funil de vendas: lê as conversas do direct do Instagram
+// (API oficial, com o token da conta cadastrada em Integrações) e põe na Agenda quem
+// conversou e ainda não fechou pedido. O envio das mensagens continua manual.
+import { db } from './db.js';
+import { novoId } from './delivery-db.js';
+import { GRAPH_VERSION } from './env.js';
+import { diaSP } from './integracoes.js';
+import type { Conta } from './integracoes.js';
+
+export interface Conversa {
+  contato: string;          // id do cliente no Instagram (IGSID)
+  usuario?: string;         // @ sem o @
+  nome?: string;
+  ultimaCliente: string;    // ISO da última mensagem do cliente
+  ultimaLoja?: string;      // ISO da última mensagem da loja
+  texto: string;            // última mensagem do cliente
+}
+
+interface Doc { id: string; dados: Record<string, any> }
+
+export interface PlanoLeads {
+  novosClientes: Record<string, any>[];           // com id
+  novosOrcamentos: Record<string, any>[];          // com id
+  atualizar: { id: string; dados: Record<string, any> }[];
+  ignorados: { fechou: number; recusou: number; antigos: number };
+}
+
+const ABERTO = ['rascunho', 'enviado', 'negociacao'];
+const somarDias = (dia: string, n: number) => { const d = new Date(dia + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+const ts = (v: unknown) => (typeof v === 'number' ? v : Date.parse(String(v || '')) || 0);
+const semArroba = (v: unknown) => String(v || '').trim().replace(/^@/, '').toLowerCase();
+
+/** Decide o que fazer com as conversas (sem banco nem internet). */
+export function planejarLeads(conversas: Conversa[], clientes: Doc[], orcamentos: Doc[], pedidos: Doc[], agora: number, dias = 30, novoIdFn = novoId): PlanoLeads {
+  const hoje = diaSP(agora);
+  const limite = agora - dias * 86400e3;
+  const plano: PlanoLeads = { novosClientes: [], novosOrcamentos: [], atualizar: [], ignorados: { fechou: 0, recusou: 0, antigos: 0 } };
+  let numero = Math.max(0, ...orcamentos.map((o) => Number(o.dados.numero) || 0));
+  const vistos = new Set<string>();
+  for (const c of conversas) {
+    if (!c.contato || vistos.has(c.contato)) continue;
+    vistos.add(c.contato);
+    if (ts(c.ultimaCliente) < limite) { plano.ignorados.antigos++; continue; }
+    const cid: string | null = clientes.find((x) => x.dados.instagramId === c.contato || (!!c.usuario && semArroba(x.dados.instagram) === c.usuario.toLowerCase()))?.id ?? null;
+    if (cid) {
+      const fechou = pedidos.some((p) => p.dados.clienteId === cid && !p.dados.cancelado && !p.dados.externo?.simulado && ts(p.dados.criadoEm) >= limite)
+        || orcamentos.some((o) => o.dados.clienteId === cid && o.dados.status === 'aprovado' && ts(o.dados.fechadoEm || o.dados.atualizadoEm) >= limite);
+      if (fechou) { plano.ignorados.fechou++; continue; }
+      const recusou = orcamentos.some((o) => o.dados.clienteId === cid && o.dados.status === 'recusado' && ts(o.dados.fechadoEm || o.dados.atualizadoEm) >= ts(c.ultimaCliente));
+      if (recusou) { plano.ignorados.recusou++; continue; }
+    }
+    const lead = { origem: 'direct', usuario: c.usuario || '', texto: String(c.texto || '').slice(0, 300), ultimaCliente: c.ultimaCliente, ultimaLoja: c.ultimaLoja || '', atualizadoEm: agora };
+    const aberto = cid ? orcamentos.find((o) => o.dados.clienteId === cid && ABERTO.includes(o.dados.status || 'rascunho') && (!o.dados.validade || o.dados.validade >= hoje)) : undefined;
+    if (aberto) {
+      const d = aberto.dados;
+      const antes = d.lead;
+      // Cliente escreveu de novo depois do último contato: volta para o começo da sequência.
+      const voltou = !antes || ts(c.ultimaCliente) > Math.max(ts(d.crm?.ultimo), ts(antes.ultimaCliente));
+      if (!voltou && antes.ultimaCliente === c.ultimaCliente) continue;
+      const crm = voltou && d.crm ? { ...d.crm, feitos: Object.fromEntries(Object.entries(d.crm.feitos || {}).filter(([k]) => !k.startsWith('lead'))) } : d.crm;
+      plano.atualizar.push({ id: aberto.id, dados: { ...d, ...(crm ? { crm } : {}), lead: { ...lead, agendado: voltou ? hoje : antes.agendado || hoje }, atualizadoEm: agora } });
+      continue;
+    }
+    let clienteId = cid;
+    if (!clienteId) {
+      clienteId = novoIdFn();
+      plano.novosClientes.push({ id: clienteId, tipo: 'pf', nome: (c.nome || (c.usuario ? '@' + c.usuario : '') || 'Contato do Instagram').trim(), instagramId: c.contato, ...(c.usuario ? { instagram: '@' + c.usuario } : {}), criadoEm: agora, atualizadoEm: agora });
+    }
+    numero++;
+    plano.novosOrcamentos.push({
+      id: ('lead' + c.contato).replace(/[^A-Za-z0-9]/g, '').slice(-40) + hoje.replace(/-/g, ''),
+      numero, status: 'rascunho', clienteId, canal: 'Instagram', validade: somarDias(hoje, 7), itens: [],
+      obs: `Lead do direct. Última mensagem: ${lead.texto}`,
+      lead: { ...lead, agendado: hoje }, automatico: true, criadoEm: agora, atualizadoEm: agora,
+    });
+  }
+  return plano;
+}
+
+// ---------- Instagram (API oficial) ----------
+async function getJson(url: string): Promise<any> {
+  const r = await fetch(url, { signal: AbortSignal.timeout(15000) });
+  const j: any = await r.json().catch(() => ({}));
+  if (!r.ok) {
+    const m = j?.error?.error_user_msg || j?.error?.message || 'erro desconhecido';
+    throw new Error(`O Instagram recusou (${r.status}): ${m}`);
+  }
+  return j;
+}
+
+/** Conversas do direct atualizadas nos últimos `dias` dias. */
+export async function conversasInstagram(conta: Conta, dias: number): Promise<{ eu: string; conversas: Conversa[] }> {
+  const tk = encodeURIComponent(conta.client_secret || '');
+  if (!tk) throw new Error('A conta do Instagram em Integrações está sem o token de acesso.');
+  const base = `https://graph.instagram.com/${GRAPH_VERSION()}`;
+  const me = await getJson(`${base}/me?fields=user_id,username&access_token=${tk}`);
+  const eu = new Set([String(me.user_id || ''), String(me.id || ''), String(conta.merchant_id || '').trim()].filter(Boolean));
+  const limite = Date.now() - dias * 86400e3;
+  const campos = 'participants,updated_time,messages.limit(15){from,message,created_time}';
+  let url: string | null = `${base}/me/conversations?platform=instagram&limit=50&fields=${encodeURIComponent(campos)}&access_token=${tk}`;
+  const lista: Conversa[] = [];
+  for (let pag = 0; url && pag < 10; pag++) {
+    const j: any = await getJson(url);
+    let parar = false;
+    for (const cv of j.data ?? []) {
+      if (Date.parse(cv.updated_time) < limite) { parar = true; break; }
+      const outro = (cv.participants?.data ?? []).find((p: any) => !eu.has(String(p.id)) && semArroba(p.username) !== semArroba(me.username));
+      if (!outro) continue;
+      const msgs: any[] = cv.messages?.data ?? [];
+      const doCliente = msgs.filter((m) => String(m.from?.id) === String(outro.id));
+      const daLoja = msgs.filter((m) => String(m.from?.id) !== String(outro.id));
+      if (!doCliente.length) continue; // só a loja escreveu: não é lead
+      lista.push({
+        contato: String(outro.id), usuario: outro.username || undefined, nome: outro.name || undefined,
+        ultimaCliente: doCliente[0].created_time, ultimaLoja: daLoja[0]?.created_time,
+        texto: doCliente[0].message || '[mídia]',
+      });
+    }
+    url = parar ? null : j.paging?.next ?? null;
+  }
+  return { eu: me.username || '', conversas: lista };
+}
+
+async function todos(colecao: string): Promise<Doc[]> {
+  const out: Doc[] = [];
+  for (let de = 0; ; de += 1000) {
+    const { data, error } = await db().from('docs').select('id,dados').eq('colecao', colecao).range(de, de + 999);
+    if (error) throw new Error(error.message);
+    out.push(...((data ?? []) as Doc[]));
+    if ((data ?? []).length < 1000) return out;
+  }
+}
+
+export async function atualizarLeads(dias = 30) {
+  dias = Math.min(60, Math.max(1, Math.round(dias) || 30));
+  const { data, error } = await db().from('integracoes_contas').select('*').eq('plataforma', 'instagram').eq('ativo', true);
+  if (error) throw new Error(error.message);
+  const contas = (data ?? []) as Conta[];
+  if (!contas.length) throw new Error('Ligue a conta do Instagram da loja em Configurações › Integrações para buscar os leads.');
+  const conversas: Conversa[] = [];
+  for (const c of contas) conversas.push(...(await conversasInstagram(c, dias)).conversas);
+  const [clientes, orcamentos, pedidos] = await Promise.all([todos('clientes'), todos('orcamentos'), todos('pedidos')]);
+  const p = planejarLeads(conversas, clientes, orcamentos, pedidos, Date.now(), dias);
+  const b = db();
+  if (p.novosClientes.length) {
+    const r = await b.from('docs').insert(p.novosClientes.map(({ id, ...d }) => ({ colecao: 'clientes', id, dados: d })));
+    if (r.error) throw new Error(r.error.message);
+  }
+  if (p.novosOrcamentos.length) {
+    const r = await b.from('docs').upsert(p.novosOrcamentos.map(({ id, ...d }) => ({ colecao: 'orcamentos', id, dados: d })), { onConflict: 'colecao,id', ignoreDuplicates: true });
+    if (r.error) throw new Error(r.error.message);
+  }
+  for (const u of p.atualizar) {
+    const r = await b.from('docs').update({ dados: u.dados }).eq('colecao', 'orcamentos').eq('id', u.id);
+    if (r.error) throw new Error(r.error.message);
+  }
+  return { conversas: conversas.length, novos: p.novosOrcamentos.length, atualizados: p.atualizar.length, ...p.ignorados };
+}
