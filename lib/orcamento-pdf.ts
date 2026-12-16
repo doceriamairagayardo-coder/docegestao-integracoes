@@ -1,9 +1,10 @@
-import { db } from '../lib/db.js';
-import { idLinkValido, pdfDoDoc } from '../lib/orcamento.js';
+import { db } from './db.js';
+import { idLinkValido, pdfDoDoc } from './orcamento.js';
 
 // Abre o orçamento em PDF enviado ao cliente pelo WhatsApp (link /o/<id>).
-export async function GET(req: Request): Promise<Response> {
-  const id = (new URL(req.url).searchParams.get('id') ?? '').trim();
+// Atendido por api/marca.ts (?orc=<id>): o plano Hobby da Vercel aceita no máximo 12 funções.
+export async function respostaOrcamento(idBruto: string): Promise<Response> {
+  const id = idBruto.trim();
   const nao = () => new Response('Orçamento não encontrado. Peça um novo link para a loja.', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' } });
   if (!idLinkValido(id)) return nao();
   try {
