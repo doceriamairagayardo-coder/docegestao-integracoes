@@ -40,6 +40,7 @@ iFood e Keeta entram nas fases 4 e 5.
 
 1. Supabase: rode `supabase/tabelas.sql` e depois `supabase/gestao.sql` no SQL Editor. A primeira conta criada em `/gestao` vira a dona.
 2. Vercel: importe este repositório e cadastre as variáveis de `.env.example` em Settings > Environment Variables.
+   O projeto está no plano Pro (desde 2026-12-16): o Hobby limita as funções em `api/` a 12 e os deploys por dia.
 3. Claude: adicione o conector com a URL `https://SEU-ENDERECO/api/mcp` e a chave `MCP_API_KEY`.
 
 Nunca coloque chaves reais neste repositório.
