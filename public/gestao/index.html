@@ -3123,7 +3123,9 @@ function editPedido(p){const ig=integ(p);
 /* ================= ORÇAMENTOS ================= */
 const orcF={q:'',st:'',v:'funil',arq:false};
 /* ---------- CRM: próximos contatos ---------- */
-const crmF={ver:'hoje'};
+const crmF={ver:'hoje',tipo:(()=>{try{return localStorage.getItem('dg-agenda-tipo')||''}catch{return ''}})()};
+const CRM_TIPOS=[['lead','Leads do direct'],['primeiro','Primeiro contato'],['retorno','Retorno combinado'],['orc','Lembrete de orçamento'],['confirmado','Pedido confirmado'],['vespera','Lembrete de entrega'],['agradecimento','Agradecimento']];
+const crmGrupo=k=>/^lead/.test(k)?'lead':k==='primeiro'?'primeiro':/^retorno-/.test(k)?'retorno':['confirmado','vespera','agradecimento'].includes(k)?k:'orc';
 const tsDia=ts=>ts?ymd(new Date(ts)):'';
 const itensTxt=it=>(it||[]).filter(i=>i.nome).map(i=>'• '+fmtQ(i.qtd)+'× '+i.nome).join('\n');
 // lista de contatos sugeridos (orçamentos abertos e encomendas)
@@ -3161,13 +3163,16 @@ async function crmMarca(x,k,o={}){const doc=byId(x.col,x.x.id)||x.x;const crm={.
   if(o.adiar){crm.adiar[k]=o.adiar}else{crm.feitos[k]=Date.now();crm.ultimo=Date.now();if(/^lembrete/.test(k)||/^negoc/.test(k))crm.lembretes=(crm.lembretes||0)+1}
   const extra=x.col==='orcamentos'&&o.feito&&x.k==='primeiro'&&(doc.status||'rascunho')==='rascunho'?{}:{};
   await save(x.col,{...doc,crm,...extra})}
-function crmCard(){const L=crmTarefas();const t=today();const hoje=L.filter(x=>x.dia<=t),prox=L.filter(x=>x.dia>t&&x.dia<=addDays(t,7));const l=crmF.ver==='hoje'?hoje:prox;
+function crmCard(){const L=crmTarefas();const t=today();const hoje=L.filter(x=>x.dia<=t),prox=L.filter(x=>x.dia>t&&x.dia<=addDays(t,7));const base=crmF.ver==='hoje'?hoje:prox;const l=crmF.tipo?base.filter(x=>crmGrupo(x.k)===crmF.tipo):base;
+  const nT=k=>base.filter(x=>crmGrupo(x.k)===k).length;const tps=CRM_TIPOS.filter(([k])=>nT(k)||crmF.tipo===k);
   return `<div class="card" style="margin-bottom:16px"><div class="ch"><h2><svg class="i"><use href="#i-agenda"/></svg>Agenda</h2><span class="grow"></span><div class="chips" id="crmv" style="padding:0">${[['hoje','Hoje',hoje.length],['prox','Próximos 7 dias',prox.length]].map(([k,n,c])=>`<button class="chip ${crmF.ver===k?'on':''}" data-k="${k}">${n} <b>${c}</b></button>`).join('')}</div></div>
+   ${tps.length>1||crmF.tipo?`<div class="chips" id="crmt" style="padding:0;margin:-4px 0 10px;flex-wrap:wrap"><button class="chip ${crmF.tipo?'':'on'}" data-t="">Todos <b>${base.length}</b></button>${tps.map(([k,n])=>`<button class="chip ${crmF.tipo===k?'on':''}" data-t="${k}">${n} <b>${nT(k)}</b></button>`).join('')}</div>`:''}
    ${l.length?`<ul class="list">${l.slice(0,30).map((x,i)=>{const c=byId('clientes',x.x.clienteId);const atr=x.dia<t;return `<li data-i="${L.indexOf(x)}" style="flex-wrap:wrap;align-items:flex-start"><span style="min-width:0;flex:1 1 260px"><span class="tag ${atr?'warn':x.dia===t?'ok':'no'}">${atr?'Atrasado':x.dia===t?'Hoje':esc(fdate(x.dia))}</span> <b>${esc(x.tipo)}</b> · ${esc(clienteNome(x.x))} <span class="small muted">${x.col==='orcamentos'?'orçamento #'+esc(x.x.numero):'encomenda #'+esc(numPed(x.x))}</span><br><span class="small muted">${esc(x.obs||'')}</span>${x.msg?`<details style="margin-top:4px"><summary class="small" style="cursor:pointer">Ver mensagem</summary><textarea data-m style="min-height:110px;margin-top:6px">${esc(x.msg)}</textarea></details>`:''}</span>
      <span style="display:flex;gap:6px;flex-wrap:wrap">${x.msg?`${c?.telefone?`<a class="btn wa s ico" data-wa href="#" target="_blank" rel="noopener noreferrer" title="Enviar no WhatsApp" aria-label="Enviar no WhatsApp"><svg class="i"><use href="#i-wa"/></svg></a>`:''}${igUrl(c||x.x.lead?.usuario)?`<a class="btn ig s ico" data-ig href="#" target="_blank" rel="noopener noreferrer" title="Enviar no Instagram" aria-label="Enviar no Instagram"><svg class="i"><use href="#i-ig"/></svg></a>`:''}<button class="btn g s" data-cp>Copiar</button>${x.x.lead?'<button class="btn g s" data-mm title="Outras mensagens da etapa Campanha no direct">Mais mensagens</button>':''}${x.x.lead&&!byId('clientes',x.x.clienteId)?'<button class="btn g s" data-cc title="Completar o cadastro: só depois disso vira cliente">Cadastrar cliente</button>':''}`:`<button class="btn g s" data-ab>Abrir</button>`}<button class="btn g s" data-ad>Amanhã</button><button class="btn s" data-ok>Feito</button></span></li>`}).join('')}</ul>`
-   :`<p class="muted" style="margin:4px 0 0">${crmF.ver==='hoje'?'Nenhum contato para hoje. Tudo em dia!':'Nada previsto para os próximos dias.'}</p>`}
+   :`<p class="muted" style="margin:4px 0 0">${crmF.tipo&&base.length?'Nada deste tipo '+(crmF.ver==='hoje'?'para hoje.':'nos próximos dias.'):crmF.ver==='hoje'?'Nenhum contato para hoje. Tudo em dia!':'Nada previsto para os próximos dias.'}</p>`}
    <p class="small muted" style="margin:10px 0 0">O sistema sugere quando falar com cada cliente: primeiro contato, lembretes de orçamento (no máximo 2), confirmação, véspera da entrega e agradecimento. Toque em Feito depois de mandar.</p></div>`}
 function crmBind(view){const L=crmTarefas();$('#crmv')?.querySelectorAll('button').forEach(b=>b.onclick=()=>{crmF.ver=b.dataset.k;view.fill()});
+  $('#crmt')?.querySelectorAll('button').forEach(b=>b.onclick=()=>{crmF.tipo=b.dataset.t;try{localStorage.setItem('dg-agenda-tipo',crmF.tipo)}catch{}view.fill()});
   document.querySelectorAll('#ocrm li[data-i]').forEach(li=>{const x=L[+li.dataset.i];if(!x)return;const c=byId('clientes',x.x.clienteId);const msg=()=>li.querySelector('[data-m]')?.value.trim()||x.msg;
     const wa=li.querySelector('[data-wa]');if(wa){const up=()=>{wa.href=waUrl(c.telefone,msg())||'#'};up();wa.addEventListener('mousedown',up);wa.addEventListener('focus',up);li.querySelector('[data-m]')?.addEventListener('input',up)}
     bindIg(li.querySelector('[data-ig]'),()=>[c||x.x.lead?.usuario,msg()]);
