@@ -112,28 +112,29 @@ test('ID da loja do iFood precisa ser UUID', async () => {
   assert.equal(lojas({ plataforma: 'keeta', merchant_id: 'maira-centro' }), 'maira-centro');
 });
 
-test('WhatsApp/Instagram: cliente e orçamento automáticos', async () => {
-  const { planejar, novoOrcamento, chaveFone } = await import('../lib/meta-contato.js');
+test('WhatsApp/Instagram: mensagem vira lead (sem cliente nem orçamento)', async () => {
+  const { planejarLead, idLead, chaveFone } = await import('../lib/meta-contato.js');
   const { lerAvisoMeta } = await import('../lib/meta.js');
-  const hoje = '2026-12-15';
+  const agora = Date.parse('2026-12-15T15:00:00Z');
   const clientes = [{ id: 'c1', telefone: '(47) 99999-1234' }, { id: 'c2', instagramId: '777' }];
-  const orc = [{ id: 'o1', clienteId: 'c2', status: 'enviado', validade: '2026-12-20' }, { id: 'o2', clienteId: 'c1', status: 'aprovado' }];
   assert.equal(chaveFone('5547999991234'), chaveFone('(47) 9999-1234'));
-  let p = planejar({ canal: 'whatsapp', contato: '554799991234', nome: 'Ana' }, clientes, orc, hoje);
-  assert.deepEqual([p.clienteId, p.criarOrcamento, p.novoCliente], ['c1', true, null]);
-  p = planejar({ canal: 'instagram', contato: '777' }, clientes, orc, hoje);
-  assert.equal(p.orcamentoAberto, 'o1');
-  // Instagram sem cadastro: não cria cliente, vira lead no orçamento
-  p = planejar({ canal: 'instagram', contato: '888' }, clientes, orc, hoje, { usuario: 'joana' });
-  assert.deepEqual([p.novoCliente, p.clienteId, p.clienteNome, p.lead?.contato, p.lead?.usuario], [null, null, '@joana', '888', 'joana']);
-  const ol = novoOrcamento('', { canal: 'instagram', texto: 'oi' }, 3, hoje, 1, { clienteNome: p.clienteNome, lead: p.lead });
-  assert.deepEqual([ol.clienteId, ol.clienteNome, ol.lead.contato, ol.lead.agendado, ol.lead.origem], ['', '@joana', '888', hoje, 'direct']);
-  p = planejar({ canal: 'instagram', contato: '888' }, clientes, [{ id: 'o9', clienteId: '', leadContato: '888', status: 'rascunho', validade: '2026-12-20' }], hoje);
-  assert.equal(p.orcamentoAberto, 'o9');
-  p = planejar({ canal: 'whatsapp', contato: '5511912345678', nome: 'Bia' }, clientes, [{ id: 'o3', clienteId: 'c1', status: 'enviado', validade: '2026-12-01' }], hoje);
-  assert.equal(p.novoCliente?.telefone, '5511912345678');
-  const o = novoOrcamento('c9', { canal: 'whatsapp', texto: 'Oi, quero um bolo' }, 12, hoje, 1);
-  assert.equal(o.status, 'rascunho'); assert.equal(o.canal, 'WhatsApp'); assert.equal(o.validade, '2026-12-22'); assert.match(o.obs, /quero um bolo/);
+  assert.equal(idLead({ canal: 'whatsapp', contato: '47 99999-1234' }), 'wa5547999991234');
+  assert.equal(idLead({ canal: 'instagram', contato: '888' }), 'ig888');
+  // novo do Instagram: sem cliente, status novo, agenda hoje
+  let l = planejarLead({ canal: 'instagram', contato: '888', texto: 'oi', quando: '2026-12-15T14:00:00Z' }, null, clientes, [], agora, { usuario: 'joana' })!;
+  assert.deepEqual([l.status, l.usuario, l.agendado, l.clienteId, l.texto], ['novo', 'joana', '2026-12-15', undefined, 'oi']);
+  // WhatsApp de cliente com pedido recente: não vira lead
+  assert.equal(planejarLead({ canal: 'whatsapp', contato: '554799991234', nome: 'Ana', texto: 'oi', quando: '' }, null, clientes, [{ clienteId: 'c1', criadoEm: agora - 86400e3 }], agora), null);
+  // cliente sem pedido recente: lead ligado ao cliente
+  l = planejarLead({ canal: 'whatsapp', contato: '554799991234', nome: 'Ana', texto: 'oi', quando: '' }, null, clientes, [{ clienteId: 'c1', criadoEm: agora - 40 * 86400e3 }], agora)!;
+  assert.deepEqual([l.clienteId, l.telefone, l.nome], ['c1', '554799991234', 'Ana']);
+  // escreveu de novo depois do contato da loja: volta para hoje e zera feitos, mantém o resto do crm
+  const antes = { status: 'novo', agendado: '2026-12-10', ultimaLoja: '2026-12-12T10:00:00Z', crm: { feitos: { lead1: 1 }, adiar: { x: 1 } } };
+  l = planejarLead({ canal: 'instagram', contato: '888', texto: 'e aí?', quando: '2026-12-15T14:00:00Z' }, antes, clientes, [], agora)!;
+  assert.deepEqual([l.agendado, l.crm.feitos, l.crm.adiar, l.texto], ['2026-12-15', {}, { x: 1 }, 'e aí?']);
+  // descartado: só atualiza o texto, não muda status nem agenda
+  l = planejarLead({ canal: 'instagram', contato: '888', texto: 'oi de novo', quando: '2026-12-15T14:00:00Z' }, { ...antes, status: 'descartado' }, clientes, [], agora)!;
+  assert.deepEqual([l.status, l.agendado, l.texto], ['descartado', '2026-12-10', 'oi de novo']);
   const av = lerAvisoMeta({ entry: [{ changes: [{ field: 'messages', value: { metadata: { phone_number_id: 'PN1' }, contacts: [{ wa_id: '5547', profile: { name: 'Ana' } }], messages: [{ id: 'm1', from: '5547', type: 'text', text: { body: 'oi' }, timestamp: '1' }] } }] }, { id: 'IG1', messaging: [{ sender: { id: '9' }, recipient: { id: 'IG1' }, timestamp: 1, message: { mid: 'x', text: 'olá' } }] }] });
   assert.equal(av.mensagens[0].destino, 'PN1'); assert.equal(av.mensagens[1].destino, 'IG1');
 });

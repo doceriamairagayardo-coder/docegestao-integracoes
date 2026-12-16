@@ -48,20 +48,20 @@ export async function POST(req: Request): Promise<Response> {
     // 500 faz a Meta tentar de novo mais tarde, então nada se perde.
     return new Response('Erro ao gravar.', { status: 500 });
   }
-  // Cliente e orçamento em "Novo contato" (erros aqui não fazem a Meta reenviar: a mensagem já está gravada).
+  // Lead na Agenda do Funil (erros aqui não fazem a Meta reenviar: a mensagem já está gravada).
   let contatos = 0;
   for (const m of r.lista) {
     const c = contaDa(m, contas);
     if (!c || !c.confirmar_auto) continue;
     try {
       const feito = await registrarContato(m, c);
-      if (feito !== 'ja-aberto') contatos++;
+      if (feito === 'novo') contatos++;
       const { data: e } = await db().from('integracoes_estado').select('pedidos,eventos').eq('conta_id', c.id).maybeSingle();
       await db().from('integracoes_estado').upsert({ conta_id: c.id, ultima_sync: new Date().toISOString(), ultimo_ok: new Date().toISOString(), ultimo_erro: null,
-        eventos: (e?.eventos ?? 0) + 1, pedidos: (e?.pedidos ?? 0) + (feito === 'ja-aberto' ? 0 : 1), atualizado_em: new Date().toISOString() });
+        eventos: (e?.eventos ?? 0) + 1, pedidos: (e?.pedidos ?? 0) + (feito === 'novo' ? 1 : 0), atualizado_em: new Date().toISOString() });
     } catch (e: any) {
       console.error('contato meta', e);
-      await db().from('integracoes_estado').upsert({ conta_id: c.id, ultima_sync: new Date().toISOString(), ultimo_erro: `Não deu para criar o contato: ${e?.message || e}`.slice(0, 900), atualizado_em: new Date().toISOString() });
+      await db().from('integracoes_estado').upsert({ conta_id: c.id, ultima_sync: new Date().toISOString(), ultimo_erro: `Não deu para gravar o lead: ${e?.message || e}`.slice(0, 900), atualizado_em: new Date().toISOString() });
     }
   }
   return Response.json({ ok: true, mensagens: r.mensagens, status: r.status, contatos });
