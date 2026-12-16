@@ -2,7 +2,6 @@
 // (API oficial, com o token da conta cadastrada em Integrações) e põe na Agenda quem
 // conversou e ainda não fechou pedido. O envio das mensagens continua manual.
 import { db } from './db.js';
-import { novoId } from './delivery-db.js';
 import { GRAPH_VERSION } from './env.js';
 import { diaSP } from './integracoes.js';
 import type { Conta } from './integracoes.js';
@@ -19,7 +18,6 @@ export interface Conversa {
 interface Doc { id: string; dados: Record<string, any> }
 
 export interface PlanoLeads {
-  novosClientes: Record<string, any>[];           // com id
   novosOrcamentos: Record<string, any>[];          // com id
   atualizar: { id: string; dados: Record<string, any> }[];
   ignorados: { fechou: number; recusou: number; antigos: number };
@@ -31,10 +29,10 @@ const ts = (v: unknown) => (typeof v === 'number' ? v : Date.parse(String(v || '
 const semArroba = (v: unknown) => String(v || '').trim().replace(/^@/, '').toLowerCase();
 
 /** Decide o que fazer com as conversas (sem banco nem internet). */
-export function planejarLeads(conversas: Conversa[], clientes: Doc[], orcamentos: Doc[], pedidos: Doc[], agora: number, dias = 30, novoIdFn = novoId): PlanoLeads {
+export function planejarLeads(conversas: Conversa[], clientes: Doc[], orcamentos: Doc[], pedidos: Doc[], agora: number, dias = 30): PlanoLeads {
   const hoje = diaSP(agora);
   const limite = agora - dias * 86400e3;
-  const plano: PlanoLeads = { novosClientes: [], novosOrcamentos: [], atualizar: [], ignorados: { fechou: 0, recusou: 0, antigos: 0 } };
+  const plano: PlanoLeads = { novosOrcamentos: [], atualizar: [], ignorados: { fechou: 0, recusou: 0, antigos: 0 } };
   let numero = Math.max(0, ...orcamentos.map((o) => Number(o.dados.numero) || 0));
   const vistos = new Set<string>();
   for (const c of conversas) {
@@ -49,8 +47,9 @@ export function planejarLeads(conversas: Conversa[], clientes: Doc[], orcamentos
       const recusou = orcamentos.some((o) => o.dados.clienteId === cid && o.dados.status === 'recusado' && ts(o.dados.fechadoEm || o.dados.atualizadoEm) >= ts(c.ultimaCliente));
       if (recusou) { plano.ignorados.recusou++; continue; }
     }
-    const lead = { origem: 'direct', usuario: c.usuario || '', texto: String(c.texto || '').slice(0, 300), ultimaCliente: c.ultimaCliente, ultimaLoja: c.ultimaLoja || '', atualizadoEm: agora };
-    const aberto = cid ? orcamentos.find((o) => o.dados.clienteId === cid && ABERTO.includes(o.dados.status || 'rascunho') && (!o.dados.validade || o.dados.validade >= hoje)) : undefined;
+    const lead = { origem: 'direct', contato: c.contato, nome: c.nome || '', usuario: c.usuario || '', texto: String(c.texto || '').slice(0, 300), ultimaCliente: c.ultimaCliente, ultimaLoja: c.ultimaLoja || '', atualizadoEm: agora };
+    // Sem cadastro de cliente: o lead fica só no orçamento (Filipe completa o cadastro antes de virar cliente).
+    const aberto = orcamentos.find((o) => (cid ? o.dados.clienteId === cid : !o.dados.clienteId && o.dados.lead?.contato === c.contato) && ABERTO.includes(o.dados.status || 'rascunho') && (!o.dados.validade || o.dados.validade >= hoje));
     if (aberto) {
       const d = aberto.dados;
       const antes = d.lead;
@@ -61,15 +60,10 @@ export function planejarLeads(conversas: Conversa[], clientes: Doc[], orcamentos
       plano.atualizar.push({ id: aberto.id, dados: { ...d, ...(crm ? { crm } : {}), lead: { ...lead, agendado: voltou ? hoje : antes.agendado || hoje }, atualizadoEm: agora } });
       continue;
     }
-    let clienteId = cid;
-    if (!clienteId) {
-      clienteId = novoIdFn();
-      plano.novosClientes.push({ id: clienteId, tipo: 'pf', nome: (c.nome || (c.usuario ? '@' + c.usuario : '') || 'Contato do Instagram').trim(), instagramId: c.contato, ...(c.usuario ? { instagram: '@' + c.usuario } : {}), criadoEm: agora, atualizadoEm: agora });
-    }
     numero++;
     plano.novosOrcamentos.push({
       id: ('lead' + c.contato).replace(/[^A-Za-z0-9]/g, '').slice(-40) + hoje.replace(/-/g, ''),
-      numero, status: 'rascunho', clienteId, canal: 'Instagram', validade: somarDias(hoje, 7), itens: [],
+      numero, status: 'rascunho', clienteId: cid || '', ...(cid ? {} : { clienteNome: (c.nome || (c.usuario ? '@' + c.usuario : '') || 'Contato do Instagram').trim() }), canal: 'Instagram', validade: somarDias(hoje, 7), itens: [],
       obs: `Lead do direct. Última mensagem: ${lead.texto}`,
       lead: { ...lead, agendado: hoje }, automatico: true, criadoEm: agora, atualizadoEm: agora,
     });
@@ -157,10 +151,6 @@ export async function atualizarLeads(dias = 30) {
   const [clientes, orcamentos, pedidos] = await Promise.all([todos('clientes'), todos('orcamentos'), todos('pedidos')]);
   const p = planejarLeads(conversas, clientes, orcamentos, pedidos, Date.now(), dias);
   const b = db();
-  if (p.novosClientes.length) {
-    const r = await b.from('docs').insert(p.novosClientes.map(({ id, ...d }) => ({ colecao: 'clientes', id, dados: d })));
-    if (r.error) throw new Error(r.error.message);
-  }
   if (p.novosOrcamentos.length) {
     const r = await b.from('docs').upsert(p.novosOrcamentos.map(({ id, ...d }) => ({ colecao: 'orcamentos', id, dados: d })), { onConflict: 'colecao,id', ignoreDuplicates: true });
     if (r.error) throw new Error(r.error.message);
