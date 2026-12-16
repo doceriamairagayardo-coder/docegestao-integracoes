@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Mesa · Maira Gayardo Doceria</title>
+<meta name="theme-color" content="#545447">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='32' fill='%23545447'/%3E%3Ctext x='32' y='41' font-family='Georgia,serif' font-size='26' fill='%23fff' text-anchor='middle'%3EMG%3C/text%3E%3C/svg%3E">
+<style>
+:root{--cor:#545447;--cor-clara:#eeeee6;--cinza:#f4f3f0;--tx:#1f1e1b;--mute:#717171;--linha:#ebe9e4;--ok:#1a7f4b;--aviso:#b45309;--erro:#b42318;--raio:14px;
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+body{margin:0;background:#fff;color:var(--tx);font-size:16px;line-height:1.4;-webkit-font-smoothing:antialiased;padding-bottom:calc(150px + env(safe-area-inset-bottom))}
+button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
+.top{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid var(--linha)}
+.cab{display:flex;align-items:center;gap:12px;padding:14px 16px 10px;max-width:720px;margin:0 auto}
+.cab img{width:44px;height:44px;border-radius:50%;object-fit:cover;background:var(--cinza)}
+.cab .lj{font-weight:700;font-size:15px;color:var(--mute)}.cab .ms{font-size:22px;font-weight:800;line-height:1.1}
+.tabs{display:flex;gap:6px;padding:0 16px 10px;max-width:720px;margin:0 auto}
+.tabs button{flex:1;min-height:44px;border-radius:999px;border:1px solid var(--linha);background:#fff;font-weight:700}
+.tabs button.on{background:var(--cor);border-color:var(--cor);color:#fff}
+main{max-width:720px;margin:0 auto;padding:12px 16px}
+.busca{width:100%;min-height:46px;border:1px solid var(--linha);border-radius:12px;padding:0 14px;background:var(--cinza);margin-bottom:6px}
+h2{font-size:17px;margin:18px 0 6px}
+.pr{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--linha)}
+.pr .t{flex:1;min-width:0}.pr b{display:block}.pr small{color:var(--mute);display:block;margin-top:2px}
+.pr .v{font-weight:700;margin-top:4px}
+.qt{display:flex;align-items:center;gap:4px;background:var(--cinza);border-radius:12px;padding:3px}
+.qt button{width:42px;height:42px;border:0;border-radius:10px;background:transparent;font-size:20px;font-weight:800}
+.qt span{min-width:22px;text-align:center;font-weight:800}
+.add{width:46px;height:46px;border-radius:12px;border:0;background:var(--cor);color:#fff;font-size:24px;font-weight:700}
+.esg{color:var(--erro);font-size:13px;font-weight:700}
+.card{border:1px solid var(--linha);border-radius:var(--raio);padding:14px;margin:12px 0}
+.li{display:flex;gap:10px;padding:7px 0;border-bottom:1px dashed var(--linha)}.li:last-child{border:0}
+.li .n{flex:1}.tag{display:inline-block;font-size:12px;font-weight:700;border-radius:999px;padding:1px 8px;background:var(--cor-clara);color:var(--cor);margin-left:6px}
+.tot{display:flex;justify-content:space-between;font-size:20px;font-weight:800;margin-top:10px}
+.esp{background:#fff7ed;border-color:#fed7aa}
+.muted{color:var(--mute)}.small{font-size:14px}
+.rod{position:fixed;left:0;right:0;bottom:0;z-index:6;background:#fff;border-top:1px solid var(--linha);padding:10px 16px calc(10px + env(safe-area-inset-bottom))}
+.rod .in{max-width:720px;margin:0 auto;display:flex;flex-direction:column;gap:8px}
+.lado{display:flex;gap:8px}
+.bt{flex:1;min-height:50px;border-radius:14px;border:2px solid var(--cor);background:#fff;color:var(--cor);font-weight:800;font-size:15px}
+.bt.p{background:var(--cor);color:#fff}
+.bt[disabled]{opacity:.5}
+.carr{display:flex;justify-content:space-between;align-items:center}
+.aviso{background:var(--cor-clara);border-radius:12px;padding:10px 12px;font-size:14px;font-weight:600;text-align:center}
+.fundo{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:10;display:flex;align-items:flex-end;justify-content:center}
+.folha{background:#fff;width:100%;max-width:720px;max-height:88vh;overflow:auto;border-radius:20px 20px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
+.folha h3{margin:0 0 8px;font-size:20px}
+textarea{width:100%;min-height:70px;border:1px solid var(--linha);border-radius:12px;padding:10px 12px;margin-top:8px}
+.toast{position:fixed;left:50%;top:16px;transform:translateX(-50%);background:#1f1e1b;color:#fff;padding:12px 16px;border-radius:12px;z-index:20;font-weight:600;max-width:92vw;text-align:center}
+.erro{padding:40px 20px;text-align:center}
+</style>
+</head>
+<body>
+<div class="top"><div class="cab"><img id="logo" alt="" hidden><div><div class="lj" id="loja">&nbsp;</div><div class="ms" id="mesa">Mesa</div></div></div>
+<div class="tabs" id="tabs" hidden><button data-t="menu" class="on">Cardápio</button><button data-t="conta">Conta</button></div></div>
+<main id="main"><p class="muted">Carregando…</p></main>
+<div class="rod" id="rod" hidden><div class="in">
+  <button class="bt p carr" id="vercar" hidden><span id="carq"></span><span id="carv"></span></button>
+  <div class="aviso" id="cham" hidden></div>
+  <div class="lado"><button class="bt" id="chA">Chamar atendente</button><button class="bt" id="chC">Pedir a conta</button></div>
+</div></div>
+<script>
+(()=>{
+const $=s=>document.querySelector(s);
+const brl=v=>(Number(v)||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const m=location.pathname.match(/\/mesa([0-9A-Za-z-]{1,10})\/?$/);const num=m?m[1]:'';const cod=new URLSearchParams(location.search).get('c')||'';
+const api=(extra='')=>'/api/delivery/cardapio?mesa='+encodeURIComponent(num)+'&c='+encodeURIComponent(cod)+extra;
+let D=null,aba='menu',q='';const car=new Map();// id -> {qtd,obs}
+const toast=t=>{const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),3500)};
+const desde=t=>{const mn=Math.max(0,Math.round((Date.now()-t)/60000));return mn<1?'agora':'há '+mn+' min'};
+fetch('/api/marca').then(r=>r.json()).then(e=>{if(e.nome)$('#loja').textContent=e.nome;if(e.cor)document.documentElement.style.setProperty('--cor',e.cor);if(e.logo){$('#logo').src=e.logo;$('#logo').hidden=false}document.title='Mesa '+num+' · '+(e.razao||e.nome||'Doceria')}).catch(()=>{});
+async function carrega(comMenu){try{const r=await fetch(api(comMenu?'&cardapio=1':''),{cache:'no-store'});const j=await r.json();if(!r.ok)throw new Error(j.erro||'Erro');
+    D={...D,...j};$('#mesa').textContent='Mesa '+(j.mesa?.numero||num);$('#tabs').hidden=false;$('#rod').hidden=false;pinta()}
+  catch(e){if(!D){$('#main').innerHTML='<div class="erro"><h2>Não deu para abrir a mesa</h2><p class="muted">'+esc(e.message)+'</p></div>'}}}
+function prods(){return (D.cardapio?.categorias||[]).flatMap(c=>c.produtos)}
+function pinta(){
+  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===aba));
+  $('#tabs [data-t=conta]').textContent='Conta'+(D.total?' · '+brl(D.total):'');
+  if(aba==='menu')pintaMenu();else pintaConta();
+  const n=[...car.values()].reduce((s,x)=>s+x.qtd,0);const v=[...car].reduce((s,[id,x])=>s+x.qtd*(prods().find(p=>p.id===id)?.preco||0),0);
+  $('#vercar').hidden=!n;$('#carq').textContent='Ver pedido ('+n+')';$('#carv').textContent=brl(v);
+  const ch=D.chamado;$('#cham').hidden=!ch;if(ch)$('#cham').textContent=(ch.tipo==='conta'?'Conta pedida ':'Atendente chamado ')+desde(ch.em)+'. Já vamos até você.';
+  $('#chA').disabled=ch?.tipo==='atendente';$('#chC').disabled=ch?.tipo==='conta'||!D.total}
+function pintaMenu(){const qq=q.trim().toLowerCase();
+  const cats=(D.cardapio?.categorias||[]).map(c=>({...c,produtos:c.produtos.filter(p=>!qq||(p.nome+' '+p.descricao).toLowerCase().includes(qq))})).filter(c=>c.produtos.length);
+  const foco=document.activeElement?.id==='bq';
+  $('#main').innerHTML=`<input class="busca" id="bq" placeholder="Buscar no cardápio" value="${esc(q)}" autocomplete="off">`+(cats.length?cats.map(c=>`<h2>${esc(c.nome)}</h2>`+c.produtos.map(p=>{const x=car.get(p.id);return `<div class="pr"><div class="t"><b>${esc(p.nome)}</b>${p.descricao?`<small>${esc(p.descricao)}</small>`:''}<div class="v">${brl(p.preco)}</div>${p.esgotado?'<div class="esg">Acabou por hoje</div>':''}</div>${p.esgotado?'':x?`<div class="qt"><button data-m="${esc(p.id)}" aria-label="Menos">−</button><span>${x.qtd}</span><button data-p="${esc(p.id)}" aria-label="Mais">+</button></div>`:`<button class="add" data-p="${esc(p.id)}" aria-label="Adicionar ${esc(p.nome)}">+</button>`}</div>`}).join('')).join(''):'<p class="muted">Nada encontrado.</p>');
+  const bq=$('#bq');bq.oninput=()=>{q=bq.value;pintaMenu();};if(foco){bq.focus();bq.setSelectionRange(q.length,q.length)}
+  document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{const x=car.get(b.dataset.p)||{qtd:0,obs:''};x.qtd=Math.min(30,x.qtd+1);car.set(b.dataset.p,x);pinta()});
+  document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const x=car.get(b.dataset.m);if(!x)return;x.qtd--;if(x.qtd<=0)car.delete(b.dataset.m);pinta()})}
+function pintaConta(){
+  const cs=D.comandas||[];const ag=D.aguardando||[];
+  $('#main').innerHTML=(ag.length?`<div class="card esp"><b>Aguardando o atendente confirmar</b>${ag.map(a=>a.itens.map(i=>`<div class="li"><span class="n">${esc(i.qtd)}× ${esc(i.nome)}</span><span class="muted small">${desde(a.em)}</span></div>`).join('')).join('')}</div>`:'')
+   +(cs.length?cs.map(c=>`<div class="card">${cs.length>1?`<b>${esc(c.nome)}</b>`:''}${c.itens.length?c.itens.map(i=>`<div class="li"><span class="n">${esc(i.qtd)}× ${esc(i.nome)}${i.naCozinha?'':'<span class="tag">Anotado</span>'}</span><b>${brl(i.total)}</b></div>`).join(''):'<p class="muted">Nenhum item ainda.</p>'}${cs.length>1?`<div class="li"><span class="n">Subtotal</span><b>${brl(c.total)}</b></div>`:''}</div>`).join('')
+      +`<div class="tot"><span>Total</span><span>${brl(D.total)}</span></div><p class="muted small">A taxa de serviço, se houver, entra no fechamento. Para pagar, toque em "Pedir a conta".</p>`
+    :`<div class="card"><b>Ainda não há itens nesta mesa.</b><p class="muted small" style="margin:6px 0 0">Escolha no cardápio e envie o pedido, ou chame o atendente.</p></div>`)}
+function folhaPedido(){const its=[...car].map(([id,x])=>({...x,p:prods().find(p=>p.id===id),id})).filter(x=>x.p);
+  const f=document.createElement('div');f.className='fundo';
+  f.innerHTML=`<div class="folha" role="dialog" aria-label="Seu pedido"><h3>Seu pedido</h3>${its.map(x=>`<div class="li"><span class="n"><b>${esc(x.qtd)}× ${esc(x.p.nome)}</b></span><b>${brl(x.qtd*x.p.preco)}</b></div>`).join('')}
+   <div class="tot"><span>Total do pedido</span><span>${brl(its.reduce((s,x)=>s+x.qtd*x.p.preco,0))}</span></div>
+   <textarea id="pobs" maxlength="300" placeholder="Alguma observação? (ex.: sem açúcar, para viagem)"></textarea>
+   <p class="muted small">O atendente confirma o pedido e manda para a cozinha.</p>
+   <div class="lado" style="margin-top:10px"><button class="bt" id="pcx">Voltar</button><button class="bt p" id="pok">Enviar pedido</button></div></div>`;
+  document.body.appendChild(f);f.onclick=e=>{if(e.target===f)f.remove()};f.querySelector('#pcx').onclick=()=>f.remove();
+  f.querySelector('#pok').onclick=async e=>{const b=e.target;b.disabled=true;b.textContent='Enviando…';
+    try{const r=await fetch(api(),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({acao:'pedir',itens:its.map(x=>({id:x.id,qtd:x.qtd})),obs:f.querySelector('#pobs').value})});const j=await r.json();if(!r.ok)throw new Error(j.erro||'Erro');
+      car.clear();f.remove();aba='conta';toast('Pedido enviado! O atendente já vai confirmar.');await carrega(false)}
+    catch(x){b.disabled=false;b.textContent='Enviar pedido';toast(x.message||'Não foi possível enviar.')}}}
+async function chamar(motivo){try{const r=await fetch(api(),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({acao:'chamar',motivo})});const j=await r.json();if(!r.ok)throw new Error(j.erro||'Erro');
+    toast(motivo==='conta'?'Conta pedida. Já vamos até você.':'Atendente chamado. Já vamos até você.');await carrega(false)}catch(x){toast(x.message||'Não foi possível chamar.')}}
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{aba=b.dataset.t;pinta();scrollTo(0,0)});
+$('#vercar').onclick=folhaPedido;$('#chA').onclick=()=>chamar('atendente');$('#chC').onclick=()=>chamar('conta');
+if(!num||!cod){$('#main').innerHTML='<div class="erro"><h2>Leia o QR Code da mesa</h2><p class="muted">Aponte a câmera do celular para o QR Code que está na sua mesa.</p></div>';return}
+carrega(true);setInterval(()=>{if(!document.hidden)carrega(false)},15000);
+})();
+</script>
+</body>
+</html>
