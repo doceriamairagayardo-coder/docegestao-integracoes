@@ -869,7 +869,7 @@ function permModal(){const P={};['producao','atendente','entregador'].forEach(k=
 }
 /* ---------- GUIA DE VENDAS ---------- */
 const gv={cli:'',nome:'',cat:'',sel:[],etapa:'primeiro'};
-const GV_ETAPAS=[['primeiro','Primeiro contato'],['perguntas','Perguntas'],['sugestoes','Sugestões'],['duvidas','Dúvidas'],['fechar','Fechar pedido'],['lembretes','Lembretes'],['depois','Depois da entrega']];
+const GV_ETAPAS=[['primeiro','Primeiro contato'],['perguntas','Perguntas'],['sugestoes','Sugestões'],['duvidas','Dúvidas'],['fechar','Fechar pedido'],['lembretes','Lembretes'],['campanha','Campanha no direct'],['depois','Depois da entrega']];
 const precoCat=i=>i.preco!==''&&i.preco!=null?num(i.preco):num(byId('produtos',i.produtoId)?.preco);
 function gvItens(){const c=byId('catalogos',gv.cat);if(!c)return [];return (c.itens||[]).map(i=>{const p=byId('produtos',i.produtoId);return p&&p.ativo!==false?{id:p.id,nome:p.nome,preco:precoCat(i),un:p.unidade||'un',cat:p.categoria||''}:null}).filter(Boolean)}
 const listaTxt=l=>l.map(p=>'• '+p.nome+' · '+brl(p.preco)).join('\n');
@@ -883,6 +883,9 @@ function gvMsgs(){
   const faixa=(a,b)=>its.filter(p=>p.preco>=a&&p.preco<b).sort((x,y)=>x.preco-y.preco);
   const lemb=faixa(0,35),esp=faixa(35,130),mesa=faixa(130,1e9);
   const sug=(l,n)=>l.slice(0,n).map(p=>p.nome+' ('+brl(p.preco)+')').join(' ou ');
+  const jaComprou=!!cli&&S.pedidos.some(p=>p.clienteId===cli.id&&!p.externo?.simulado);
+  const ult=cli?S.pedidos.filter(p=>p.clienteId===cli.id&&(p.itens||[]).length).sort((x,y)=>diaPed(y).localeCompare(diaPed(x)))[0]:null;const ultTxt=ult?.itens?.[0]?.nome||'';
+  const opc=sel.length?sel.slice(0,2).map(p=>p.nome+' ('+brl(p.preco)+')').join(' ou '):its.length?sug(its.slice().sort((x,y)=>x.preco-y.preco),2):'[duas opções do catálogo]';
   const M={
     primeiro:[['Curiosa',`Oi, ${nome}! Aqui é a ${eu}, da ${loja} 😊 Vi que você pediu o nosso catálogo ${cat}. Conseguiu dar uma olhada? Fiquei curiosa pra saber o que chamou mais a sua atenção!`],
       ['Ajuda',`Oi, ${nome}, tudo bem? Aqui é a ${eu}, da ${loja}. Passando pra saber se ficou alguma dúvida no catálogo ${cat}. Se quiser, te ajudo a escolher: é só me contar se é pra presentear ou pra sua mesa.`],
@@ -906,6 +909,15 @@ function gvMsgs(){
       ['Pedido confirmado',`Pronto, ${nome}, seu pedido está confirmado! Qualquer coisa, é só me chamar por aqui. Obrigada pela confiança 💚`]],
     lembretes:[['Primeiro lembrete (2 dias depois)',`Oi, ${nome}! Passando só pra lembrar que tô por aqui se quiser ajuda pra escolher. Sem pressa, tá? 😊`],
       ['Últimos dias',`${nome}, últimos dias pra encomendar do catálogo ${cat}: a agenda fecha ${prazo||'[dia]'}. Se ainda quiser alguma coisa, me chama que eu te encaixo!`]],
+    campanha:[
+      ...(jaComprou?[['Cliente que já comprou: retomar',`Oi, ${nome}! Que bom te ver por aqui de novo 😊 Vi que você chamou a gente no direct por causa do ${cat}. ${ultTxt?'Da última vez você levou '+ultTxt+'. Quer repetir ou prefere conhecer as novidades?':'Quer que eu te mostre as opções que mais estão saindo?'}`],
+        ['Cliente que já comprou: em primeira mão',`${nome}, como você já é cliente da casa, separei em primeira mão: ${opc}. Quer que eu já reserve a sua data?`]]:[]),
+      ['Retomar a conversa (1 a 2 dias depois)',`Oi, ${nome}! Aqui é a ${eu}, da ${loja} 😊 Vi que você chamou a gente aqui no direct por causa do ${cat}. Ficou alguma dúvida? Me conta se é pra presentear ou pra sua mesa que eu te ajudo a escolher.`],
+      ['Sugerir duas opções',`${nome}, pra facilitar, separei duas opções que costumam agradar muito: ${opc}. Qual combina mais com o que você precisa? Se quiser, já te passo o valor com a entrega.`],
+      ['Condição da campanha',`${nome}, pra quem chamou a gente pela campanha eu consigo [benefício: ex. entrega grátis, brinde ou desconto] nas encomendas feitas ${prazoTxt}. Quer aproveitar? Me fala o dia que eu já deixo reservado 💚`],
+      ['Prazo chegando',`Oi, ${nome}! Passando só pra avisar que as encomendas do ${cat} vão ${prazoTxt} e cada dia da agenda tem limite. Se ainda quiser, me chama que eu encaixo você 😊`],
+      ['Último recado (sem pressão)',`${nome}, não quero te encher de mensagem, então esse é meu último recado por aqui 😊 Se mudar de ideia ou precisar pra outra data, é só me chamar que eu te atendo com o maior carinho.`],
+      ['Texto para gravar em áudio (uns 20 segundos)',`Oi, ${nome}, aqui é a ${eu}, da ${loja}! Vi que você chamou a gente no direct por causa do ${cat} e quis te mandar um oi. Me conta pra quando você precisa e se é presente ou pra sua mesa, que eu te indico o que combina mais. Tô por aqui, tá?`]],
     depois:[['Agradecimento (1 dia depois da entrega)',`Oi, ${nome}! Queria saber: o que acharam ${sel.length?'do '+sel[0].nome:'[do produto]'}? Se tiver foto, vou amar ver. E se postar, marca a gente que eu compartilho 💚`]],
   };return M}
 const funilHead=(v,sub)=>`<div class="bar"><div class="grow"><h1>Funil de vendas</h1><p class="sub" style="margin:0">${sub}</p></div><button class="btn" id="fnno"><svg class="i"><use href="#i-plus"/></svg>Novo orçamento</button></div>
@@ -947,10 +959,12 @@ VIEWS.guia={
     const oc=$('#gvorc');if(oc)oc.onclick=()=>{const its2=gvItens();editOrc({clienteId:gv.cli,canal:'WhatsApp',catalogoId:gv.cat||'',itens:gv.sel.map(id=>its2.find(p=>p.id===id)).filter(Boolean).map(p=>({produtoId:p.id,nome:p.nome,qtd:1,preco:p.preco}))})};
     this.msgs()},
   msgs(){const M=gvMsgs();const l=M[gv.etapa]||[];const cli=byId('clientes',gv.cli);
-    $('#gvm').innerHTML=l.length?l.map(([t,m],i)=>`<div class="card" style="display:flex;flex-direction:column;gap:10px"><b>${esc(t)}</b><textarea data-i="${i}" style="min-height:${Math.min(260,70+Math.ceil(m.length/52)*22)}px;flex:1">${esc(m)}</textarea>${/\[[^\]]+\]/.test(m)?'<p class="small" style="margin:0;color:var(--warn)">Complete o que está entre colchetes antes de enviar.</p>':''}<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn g s" data-cp="${i}">Copiar</button>${cli?.telefone?`<a class="btn wa s ico" data-wa="${i}" href="#" target="_blank" rel="noopener noreferrer" title="Enviar no WhatsApp" aria-label="Enviar no WhatsApp"><svg class="i"><use href="#i-wa"/></svg></a>`:''}</div></div>`).join('')
-      :`<div class="card">${vazio('catalogos','Escolha um catálogo','As sugestões usam os produtos e preços do catálogo.')}</div>`;
+    const nota=gv.etapa==='campanha'?`<p class="small muted" style="grid-column:1/-1;margin:0">Para quem chamou no direct por causa de uma campanha e não fechou pedido. Responda na mesma conversa do Instagram, uma mensagem por vez, e pare depois do último recado.${cli&&!cli.instagram?' Cadastre o Instagram do cliente para abrir o direct daqui.':''}${!cli?' Escolha o cliente para ver também as mensagens de quem já comprou.':''}</p>`:'';
+    $('#gvm').innerHTML=nota+(l.length?l.map(([t,m],i)=>`<div class="card" style="display:flex;flex-direction:column;gap:10px"><b>${esc(t)}</b><textarea data-i="${i}" style="min-height:${Math.min(260,70+Math.ceil(m.length/52)*22)}px;flex:1">${esc(m)}</textarea>${/\[[^\]]+\]/.test(m)?'<p class="small" style="margin:0;color:var(--warn)">Complete o que está entre colchetes antes de enviar.</p>':''}<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn g s" data-cp="${i}">Copiar</button>${cli?.instagram?`<a class="btn ig s ico" data-ig="${i}" href="#" target="_blank" rel="noopener noreferrer" title="Copiar e abrir o direct do Instagram" aria-label="Copiar e abrir o direct do Instagram"><svg class="i"><use href="#i-ig"/></svg></a>`:''}${cli?.telefone?`<a class="btn wa s ico" data-wa="${i}" href="#" target="_blank" rel="noopener noreferrer" title="Enviar no WhatsApp" aria-label="Enviar no WhatsApp"><svg class="i"><use href="#i-wa"/></svg></a>`:''}</div></div>`).join('')
+      :`<div class="card">${vazio('catalogos','Escolha um catálogo','As sugestões usam os produtos e preços do catálogo.')}</div>`);
     const txt=i=>$('#gvm textarea[data-i="'+i+'"]').value.trim();
     $('#gvm').querySelectorAll('[data-cp]').forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(txt(b.dataset.cp));toast('Mensagem copiada')}catch{copiar(txt(b.dataset.cp))}});
+    $('#gvm').querySelectorAll('[data-ig]').forEach(a=>bindIg(a,()=>[cli.instagram,txt(a.dataset.ig)]));
     $('#gvm').querySelectorAll('[data-wa]').forEach(a=>{const up=()=>{a.href=waUrl(cli.telefone,txt(a.dataset.wa))||'#'};up();a.addEventListener('mousedown',up);a.addEventListener('focus',up);a.closest('.card').querySelector('textarea').addEventListener('input',up)});
   }
 };
