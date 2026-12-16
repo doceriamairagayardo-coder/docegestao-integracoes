@@ -40,8 +40,8 @@ export async function pedirToken(conta: Conta): Promise<{ token: string; expira:
   if (!conta.client_id || !conta.client_secret) throw new ErroPlataforma('Preencha o Client ID e o Client Secret da conta.');
   const { rotas } = rotasDe(conta);
   const r = conta.plataforma === 'ifood'
-    ? await chamar(conta, 'POST', rotas.token, { form: { grantType: rotas.grantType, clientId: conta.client_id, clientSecret: conta.client_secret } })
-    : await chamar(conta, 'POST', rotas.token, { corpo: { grant_type: rotas.grantType, client_id: conta.client_id, client_secret: conta.client_secret } });
+    ? await chamar(conta, 'POST', rotas.token, { form: { grantType: rotas.grantType, clientId: conta.client_id.trim(), clientSecret: conta.client_secret.trim() } })
+    : await chamar(conta, 'POST', rotas.token, { corpo: { grant_type: rotas.grantType, client_id: conta.client_id.trim(), client_secret: conta.client_secret.trim() } });
   const j = r.json ?? {};
   const token = j.accessToken ?? j.access_token;
   const dura = Number(j.expiresIn ?? j.expires_in) || 3600;
