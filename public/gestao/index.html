@@ -1386,6 +1386,10 @@ VIEWS.relatorios={
    A cada versão que vai para a produção, acrescente um item NO TOPO (id = data + letra).
    tipo: 'novo' | 'melhoria' | 'correcao'; admin:true = só aparece para o administrador. */
 const NOVIDADES=[
+  {id:'2026-12-16e',dia:'2026-12-16',titulo:'Pedidos: lançados hoje e impressos',itens:[
+    ['novo','No período da lista de Pedidos há a opção Lançados hoje (pedidos criados hoje, para qualquer data de entrega).'],
+    ['novo','Pedido impresso ganha a marca Impresso, e o filtro de status tem Impressos e Não impressos.'],
+    ['melhoria','A lista de Pedidos abre em Todos, com os mais recentes primeiro.']]},
   {id:'2026-12-16d',dia:'2026-12-16',titulo:'Conferir totais dos pedidos',itens:[
     ['novo','Em Pedidos, o botão Conferir totais mostra os pedidos cujo valor não fecha com itens − desconto + taxa de entrega, e corrige um a um ou todos de uma vez.']]},
   {id:'2026-12-16c',dia:'2026-12-16',titulo:'Valores da encomenda sempre atualizados',itens:[
@@ -2294,7 +2298,9 @@ function cupomVenda(v,cfg){const C=Cupom(cfg);
   C.lr('Total:',brl(v.total),{b:true});if(num(v.troco))C.lr('Troco:',brl(v.troco));
   if(v.pagamento==='marcado')C.br().br().c('______________________________').c('Assinatura');
   return C.pe()}
-function cupomPedido(p,cfg,precos){const C=Cupom(cfg);const o=origemDe(p);const orig=ORIGENS.find(x=>x[0]===o)?.[1]||'';
+const impTag=p=>p.impressoEm?` <span class="tag no" title="Impresso em ${esc(new Date(p.impressoEm).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}))}">Impresso</span>`:'';
+function marcaImpresso(p){const f=p?.id&&byId('pedidos',p.id);if(!f||(f.impressoEm&&Date.now()-f.impressoEm<5000))return;f.impressoEm=Date.now();setTimeout(()=>save('pedidos',{...(byId('pedidos',p.id)||f),impressoEm:f.impressoEm}).catch(()=>{}),0)}
+function cupomPedido(p,cfg,precos){marcaImpresso(p);const C=Cupom(cfg);const o=origemDe(p);const orig=ORIGENS.find(x=>x[0]===o)?.[1]||'';
   const ent=p.tipoEntrega==='entrega',ret=p.tipoEntrega==='retirada';
   C.cab(orig,precos?'EXPEDICAO':'PRODUCAO',o==='mesa'?String(p.titulo||'Mesa').toUpperCase():numPed(p)||'',[ent?'Entrega propria':ret?'Retirada na loja':'',p.codigo?'Codigo na plataforma: '+p.codigo:'']);
   C.br().l('Data: '+fdate(p.criadoEm?ymd(new Date(p.criadoEm)):today())+' - '+ftime(p.criadoEm||Date.now()));
@@ -2595,11 +2601,11 @@ function fecharConta(c){
 
 /* ================= PRODUÇÃO (KANBAN) ================= */
 /* ================= PEDIDOS (calendário) ================= */
-const pdv={mes:today().slice(0,7),dia:today(),pg:0,per:'7d',q:'',st:'',pago:'',lp:0,abre:''};
+const pdv={mes:today().slice(0,7),dia:today(),pg:0,per:'todos',q:'',st:'',pago:'',lp:0,abre:''};
 const pedsGestao=()=>S.pedidos.filter(p=>origemDe(p)!=='mesa');
 const pedPago=p=>num(p.valor)>0&&num(p.pago)>=num(p.valor)-0.004;
 const pedEntregue=p=>etapaDe(p)==='entregue';
-const PER_PED=[['hoje','Hoje'],['amanha','Amanhã'],['7d','Próximos 7 dias'],['mes','Este mês'],['mesant','Mês passado'],['30d','Últimos 30 dias'],['todos','Todos']];
+const PER_PED=[['todos','Todos'],['lanc','Lançados hoje'],['hoje','Para hoje'],['amanha','Amanhã'],['7d','Próximos 7 dias'],['mes','Este mês'],['mesant','Mês passado'],['30d','Últimos 30 dias']];
 function perPed(k){const t=today(),ym=t.slice(0,7);const fimMes=ym=>{const [y,m]=ym.split('-').map(Number);return ymd(new Date(y,m,0))};
   const ant=(()=>{const [y,m]=ym.split('-').map(Number);return ymd(new Date(y,m-2,1)).slice(0,7)})();
   return {hoje:[t,t],amanha:[addDays(t,1),addDays(t,1)],'7d':[t,addDays(t,6)],mes:[ym+'-01',fimMes(ym)],mesant:[ant+'-01',fimMes(ant)],'30d':[addDays(t,-30),t],todos:['0000','9999']}[k]||[t,addDays(t,6)]}
@@ -2644,7 +2650,7 @@ VIEWS.pedidos={
    <div class="pdtop"><div class="card cal" id="pdcal"></div><div class="card pdia" id="pddia"></div></div>
    <h2 style="font-size:14px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)">Pedidos do período</h2>
    <div class="fbar"><select id="pdper" aria-label="Período">${PER_PED.map(([k,n])=>`<option value="${k}" ${pdv.per===k?'selected':''}>${n}</option>`).join('')}</select><input id="pdq" type="search" placeholder="Buscar por cliente ou nº…" value="${esc(pdv.q)}">
-    <select id="pdst" aria-label="Status"><option value="">Todos status</option><option value="pend" ${pdv.st==='pend'?'selected':''}>Pendentes</option><option value="atras" ${pdv.st==='atras'?'selected':''}>Atrasados</option><option value="entr" ${pdv.st==='entr'?'selected':''}>Entregues</option></select>
+    <select id="pdst" aria-label="Status"><option value="">Todos status</option><option value="pend" ${pdv.st==='pend'?'selected':''}>Pendentes</option><option value="atras" ${pdv.st==='atras'?'selected':''}>Atrasados</option><option value="entr" ${pdv.st==='entr'?'selected':''}>Entregues</option><option value="imp" ${pdv.st==='imp'?'selected':''}>Impressos</option><option value="nimp" ${pdv.st==='nimp'?'selected':''}>Não impressos</option></select>
     <select id="pdpg" aria-label="Pagamento"><option value="">Pgto: todos</option><option value="sim" ${pdv.pago==='sim'?'selected':''}>Pagos</option><option value="nao" ${pdv.pago==='nao'?'selected':''}>Não pagos</option></select></div>
    <div class="card" id="pdlst"></div>`,
   bind(){$('#pdhelp').onclick=ajudaPed;$('#pdconf').onclick=conferirTotais;
@@ -2665,7 +2671,7 @@ VIEWS.pedidos={
     const dl=(porDia[pdv.dia]||[]).sort((a,b)=>(a.hora||'99').localeCompare(b.hora||'99'));const POR=4;const np=Math.max(1,Math.ceil(dl.length/POR));pdv.pg=Math.min(pdv.pg,np-1);
     const dataLonga=new Date(pdv.dia+'T12:00').toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'});
     $('#pddia').innerHTML=`<div class="bar" style="align-items:flex-start;margin-bottom:12px"><div class="grow"><h2 style="margin:0">Pedidos do dia</h2><span class="small muted">${esc(dataLonga)}</span></div><div class="tdia"><small>Total do dia</small><b>${brl(dl.reduce((s,p)=>s+num(p.valor),0))}</b></div></div>
-     ${dl.length?dl.slice(pdv.pg*POR,pdv.pg*POR+POR).map(p=>{const tel=byId('clientes',p.clienteId)?.telefone;return `<div class="pdi" data-id="${esc(p.id)}"><div class="l1"><span class="nro">#${esc(numPed(p))}</span><b>${esc(tituloPed(p))}</b>${origemTag(p)}<span class="grow"></span><b>${p.valor?brl(p.valor):''}</b></div>
+     ${dl.length?dl.slice(pdv.pg*POR,pdv.pg*POR+POR).map(p=>{const tel=byId('clientes',p.clienteId)?.telefone;return `<div class="pdi" data-id="${esc(p.id)}"><div class="l1"><span class="nro">#${esc(numPed(p))}</span><b>${esc(tituloPed(p))}</b>${origemTag(p)}${impTag(p)}<span class="grow"></span><b>${p.valor?brl(p.valor):''}</b></div>
        <div class="small muted" style="margin-top:2px">${p.hora?'Horário: '+esc(p.hora):'Sem horário'}${subPed(p)?' · '+esc(subPed(p)):''}${p.tipoEntrega?' · '+(p.tipoEntrega==='entrega'?'Entrega'+(entregadorNome(p)?' ('+esc(entregadorNome(p))+')':''):'Retirada'):''}${diaPed(p)<t&&!pedEntregue(p)?' · <span style="color:var(--warn);font-weight:800">Atrasado</span>':''}</div>
        <div class="l3"><label style="display:flex;gap:8px;align-items:center;margin:0;color:var(--ink);font-weight:600"><input type="checkbox" class="ck" data-en ${pedEntregue(p)?'checked':''}>Entregue</label><span class="grow"></span>
         <span class="tag ${pedPago(p)?'ok':'warn'}">${pedPago(p)?'Pago':num(p.pago)>0?'Falta '+brl(num(p.valor)-num(p.pago)):'A pagar'}</span><input type="checkbox" class="ck" data-pg ${pedPago(p)?'checked':''} aria-label="Pago"><button class="ic-b" data-xp aria-expanded="${pdv.abre===p.id}" aria-label="Detalhes">${pdv.abre===p.id?'▴':'▾'}</button></div>
@@ -2676,13 +2682,14 @@ VIEWS.pedidos={
     this.acoes($('#pddia'));
     // lista do período
     const [de,ate]=perPed(pdv.per);const q=pdv.q.trim().toLowerCase();
-    const ls=ps.filter(p=>{const d=diaPed(p);if(d<de||d>ate)return false;
+    const ls=ps.filter(p=>{const d=diaPed(p);if(pdv.per==='lanc'){if(!p.criadoEm||ymd(new Date(p.criadoEm))!==t)return false}else if(d<de||d>ate)return false;
+      if(pdv.st==='imp'&&!p.impressoEm)return false;if(pdv.st==='nimp'&&p.impressoEm)return false;
       if(pdv.st==='pend'&&pedEntregue(p))return false;if(pdv.st==='entr'&&!pedEntregue(p))return false;if(pdv.st==='atras'&&(pedEntregue(p)||d>=t))return false;
       if(pdv.pago==='sim'&&!pedPago(p))return false;if(pdv.pago==='nao'&&pedPago(p))return false;
       return !q||[tituloPed(p),clienteNome(p),String(numPed(p)),p.codigo||'',p.titulo||''].join(' ').toLowerCase().includes(q)})
-      .sort((a,b)=>(diaPed(a)+(a.hora||'')).localeCompare(diaPed(b)+(b.hora||''))*(pdv.per==='mesant'||pdv.per==='30d'?-1:1));
+      .sort((a,b)=>pdv.per==='lanc'?(b.criadoEm||0)-(a.criadoEm||0):(diaPed(a)+(a.hora||'')).localeCompare(diaPed(b)+(b.hora||''))*(['mesant','30d','todos'].includes(pdv.per)?-1:1));
     const PP=15;const lp=Math.max(1,Math.ceil(ls.length/PP));pdv.lp=Math.min(pdv.lp,lp-1);
-    $('#pdlst').innerHTML=ls.length?`<div class="scroll"><table class="stack"><thead><tr><th>Nº</th><th>Data</th><th>Horário</th><th>Cliente</th><th>Origem</th><th style="text-align:center">Entregue</th><th class="num">Valor</th><th style="text-align:center">Pago</th><th class="num">Ações</th></tr></thead><tbody>${ls.slice(pdv.lp*PP,pdv.lp*PP+PP).map(p=>`<tr data-id="${esc(p.id)}"><td>#${esc(numPed(p))}</td><td>${esc(fdate(diaPed(p)))}${diaPed(p)<t&&!pedEntregue(p)?' <span class="tag warn">Atrasado</span>':''}</td><td class="muted">${esc(p.hora||'')}</td><td><b>${esc(tituloPed(p))}</b>${subPed(p)?`<br><span class="small muted">${esc(subPed(p))}</span>`:''}</td><td>${origemTag(p)}</td>
+    $('#pdlst').innerHTML=ls.length?`<div class="scroll"><table class="stack"><thead><tr><th>Nº</th><th>Data</th><th>Horário</th><th>Cliente</th><th>Origem</th><th style="text-align:center">Entregue</th><th class="num">Valor</th><th style="text-align:center">Pago</th><th class="num">Ações</th></tr></thead><tbody>${ls.slice(pdv.lp*PP,pdv.lp*PP+PP).map(p=>`<tr data-id="${esc(p.id)}"><td>#${esc(numPed(p))}${impTag(p)}</td><td>${esc(fdate(diaPed(p)))}${diaPed(p)<t&&!pedEntregue(p)?' <span class="tag warn">Atrasado</span>':''}</td><td class="muted">${esc(p.hora||'')}</td><td><b>${esc(tituloPed(p))}</b>${subPed(p)?`<br><span class="small muted">${esc(subPed(p))}</span>`:''}</td><td>${origemTag(p)}</td>
       <td style="text-align:center"><input type="checkbox" class="ck" data-en ${pedEntregue(p)?'checked':''} aria-label="Entregue"></td><td class="num">${p.valor?brl(p.valor):'-'}</td><td style="text-align:center"><input type="checkbox" class="ck" data-pg ${pedPago(p)?'checked':''} aria-label="Pago"></td>
       <td class="num" style="white-space:nowrap"><button class="ic-b" data-im title="Imprimir" aria-label="Imprimir"><svg class="i"><use href="#i-pdf"/></svg></button><button class="ic-b" data-ab title="Editar" aria-label="Editar"><svg class="i"><use href="#i-lapis"/></svg></button><button class="ic-b" data-dl title="Apagar" aria-label="Apagar">✕</button></td></tr>`).join('')}</tbody></table></div>
       ${lp>1?`<div class="bar" style="justify-content:center;margin:10px 0 0"><button class="ic-b" id="pdla" ${pdv.lp?'':'disabled'} aria-label="Anterior">‹</button><span class="small">${pdv.lp+1} / ${lp} · ${ls.length} pedidos</span><button class="ic-b" id="pdln" ${pdv.lp<lp-1?'':'disabled'} aria-label="Próxima">›</button></div>`:''}`
