@@ -230,6 +230,8 @@ a.wai{display:inline-flex;align-items:center;justify-content:center;width:40px;h
 .albar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;border-radius:14px;padding:10px 14px;margin-bottom:14px;font-weight:700}.albar.atr{background:#fee2e2;color:#991b1b}.albar.atn{background:#fef3c7;color:#92400e}
 .tk ul{margin:8px 0;padding-left:18px;font-size:13.5px}
 .tk .mv{display:flex;gap:6px;margin-top:10px}
+.ipr{margin-top:8px}.ipr .ipt{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700;color:var(--mute);margin-bottom:4px}.ipb{flex:1;height:6px;background:var(--line);border-radius:4px;overflow:hidden}.ipb i{display:block;height:100%;background:var(--ok)}
+.ipr label{display:flex;gap:8px;align-items:flex-start;font-size:14px;font-weight:600;color:var(--ink);margin:5px 0 0;cursor:pointer}.ipr label.ok span{text-decoration:line-through;color:var(--mute)}.ipr .ipok{width:100%;margin-top:8px;border:0;background:var(--ok);color:#fff;border-radius:10px;min-height:34px;font-weight:700;font-size:14px;cursor:pointer}
 .tk .mv button{flex:1;border:1px solid var(--line);background:var(--panel);border-radius:10px;min-height:34px;font-weight:700;font-size:14px}
 .tk .mv button:hover:not([disabled]){border-color:var(--acc);color:var(--acc2)}
 .tk .mv button[disabled]{opacity:.35}
@@ -537,7 +539,7 @@ const AJUDA={
  painel:['Painel',['Resumo do mês: saldo, previsão, quanto já entrou e quanto falta receber.','Próximos pedidos, contas a pagar e estoque baixo ficam logo abaixo. Toque em "Ver todos" para ir direto à tela.','O botão de PDF gera o relatório de vendas do período.']],
  caixa:['Balcão',['Toque nos produtos para montar a venda. Use a busca, as categorias e a opção Lista ou Grade.','Escolha o cliente (opcional), o desconto em R$ ou % e a forma de pagamento.','Clientes com "Pode deixar compras marcadas" ganham a opção Marcar: a venda vai para Contas a receber.','Marque "Enviar para a produção" quando o pedido precisa ser preparado.','Em Catálogos você escolhe quais produtos aparecem aqui.']],
  mesas:['Mesas',['Toque numa mesa livre para abrir a comanda.','Adicione os itens e use "Enviar para a produção" para mandar só os itens novos.','"Imprimir conta" mostra a conferência; "Fechar conta" registra o pagamento, com taxa de serviço, desconto e divisão.','Em Configurar mesas você cria e remove mesas.']],
- producao:['Produção',['Cada cartão é um pedido. Arraste entre as etapas ou use as setas; toque no cartão para ver os detalhes.','Os cartões ficam amarelos perto do prazo e vermelhos quando atrasam. Ajuste em "Tempos de produção".','Quando o pedido vai para Pronto ou Entregue, os ingredientes da receita saem do estoque.','Use Quadro ou Lista e filtre pela origem do pedido.']],
+ producao:['Produção',['Cada cartão é um pedido. Arraste entre as etapas ou use as setas; toque no cartão para ver os detalhes.','Nas encomendas, marque cada item conforme fica pronto. Com tudo marcado, toque em "Tudo pronto" para mover o pedido.','Os cartões ficam amarelos perto do prazo e vermelhos quando atrasam. Ajuste em "Tempos de produção".','Quando o pedido vai para Pronto ou Entregue, os ingredientes da receita saem do estoque.','Use Quadro ou Lista e filtre pela origem do pedido.']],
  orcamentos:['Encomendas',['Aqui ficam todos os orçamentos e encomendas em lista, com busca e filtro de etapa. O quadro por etapa fica no Funil de vendas.','"Nova encomenda" já entra aprovada e vai direto para a Produção e para Pedidos.','Orçamentos que passaram da validade sem resposta vão para Arquivados. Para retomar, abra e toque em Reabrir.','Escolha Retirada na loja ou Entrega, com o entregador.']],
  clientes:['Clientes',['Cadastre pessoa física (CPF) ou jurídica (CNPJ).','O WhatsApp abre a conversa com o cliente.','Em "Pode deixar compras marcadas" você libera compras para pagar depois, com limite e prazo.','Permutas com o cliente aparecem no cadastro dele.']],
  fornecedores:['Fornecedores',['Cadastre quem vende ingredientes, embalagens e serviços.','Use a categoria Entregador para quem faz as entregas: ele aparece nas encomendas.','As contas a pagar do fornecedor e as permutas aparecem no cadastro dele.']],
@@ -1464,6 +1466,8 @@ const NOVIDADES=[
     ['novo','Lead do direct não vira cliente sozinho: aparece com o @ e você toca em Cadastrar cliente quando quiser oficializar.'],
     ['novo','Mensagens › Campanha no direct: textos para quem chamou pela campanha e não fechou, inclusive para quem já é cliente.'],
     ['melhoria','Agenda com filtro por tipo (leads, entregas, agradecimentos e outros) e período em um seletor.']]},
+  {id:'2026-12-16j',dia:'2026-12-16',titulo:'Itens prontos nas encomendas',itens:[
+    ['novo','Na Produção, as encomendas mostram a lista de itens para marcar o que já está pronto, com a contagem (ex.: 2 de 3 itens prontos). Quando tudo estiver marcado, aparece o botão para mover o pedido para Pronto.']]},
   {id:'2026-12-16i',dia:'2026-12-16',titulo:'Orçamento no WhatsApp',itens:[
     ['correcao','Enviar no WhatsApp volta a montar a mensagem e baixar o PDF do orçamento para você anexar na conversa (o link na mensagem foi retirado).']]},
   {id:'2026-12-16h',dia:'2026-12-16',titulo:'Orçamento com Pix e PDF no WhatsApp',itens:[
@@ -2948,6 +2952,19 @@ function prodArquivo(tipo){const t=today();const canc=tipo==='cancelados';
   $('#kl').querySelectorAll('[data-pi]').forEach(b=>b.onclick=()=>{const p=ach(b.dataset.pi);imprimir([cupomPedido(p,impCfg(),false)],'pedido-'+nomeArq(p.titulo||'pedido')+'.pdf')});
   $('#kl').querySelectorAll('[data-ab]').forEach(b=>b.onclick=()=>{const p=ach(b.dataset.ab);if(p)editPedido(p)});
 }
+/* ---------- itens prontos (só encomendas) ---------- */
+const itensProntosOn=p=>origemDe(p)==='encomenda'&&(p.itens||[]).length>0&&etapaDe(p)!=='entregue';
+function itensProntosUI(p){if(!itensProntosOn(p))return '';const it=p.itens;const n=it.filter(i=>i.pronto).length;const pct=Math.round(n/it.length*100);const e=etapaDe(p);
+  return `<div class="ipr"><div class="ipt"><span>${n} de ${it.length} ${it.length===1?'item pronto':'itens prontos'}</span><span class="ipb"><i style="width:${pct}%"></i></span></div>${it.map((i,k)=>`<label class="${i.pronto?'ok':''}"><input type="checkbox" class="ck" data-ip="${k}" ${i.pronto?'checked':''}><span>${esc(fmtQ(i.qtd))}× ${esc(i.nome||'Item')}</span></label>`).join('')}${n===it.length&&e!=='pronto'?'<button class="ipok" data-ipok>Tudo pronto: mover para Pronto</button>':''}</div>`}
+async function marcaItemPronto(p,k,on){const itens=(p.itens||[]).map((i,j)=>{if(j!==k)return i;const x={...i};if(on)x.pronto=Date.now();else delete x.pronto;return x});
+  await save('pedidos',{...p,itens});const n=itens.filter(i=>i.pronto).length;
+  if(on&&n===itens.length&&etapaDe(p)!=='pronto')toast('Todos os itens prontos. Toque em "Tudo pronto" para mover o pedido.')}
+function bindItensProntos(root){root.querySelectorAll('[data-ip]').forEach(c=>{c.onclick=e=>e.stopPropagation();c.onchange=()=>{const p=byId('pedidos',c.closest('[data-id]').dataset.id);if(p)marcaItemPronto(p,+c.dataset.ip,c.checked)}});
+  root.querySelectorAll('.ipr label').forEach(l=>l.addEventListener('click',e=>e.stopPropagation()));
+  root.querySelectorAll('[data-ipok]').forEach(b=>b.onclick=e=>{e.stopPropagation();moverPedido(b.closest('[data-id]').dataset.id,'pronto')})}
+// mantém a marcação de pronto quando os itens são regravados (editar pedido, sincronizar com o orçamento)
+function mantemProntos(novos,antigos){const ch=i=>(i.produtoId||'')+'|'+(i.nome||'');const m=new Map((antigos||[]).filter(i=>i.pronto).map(i=>[ch(i),i.pronto]));
+  return (novos||[]).map(i=>{const x={...i};delete x.pronto;const v=m.get(ch(i));if(v)x.pronto=v;return x})}
 VIEWS.producao={
   shell:()=>`<div class="bar"><div class="grow"><h1>Produção</h1><p class="sub" style="margin:0">Pedidos da loja, mesas, encomendas, iFood e Keeta. No quadro, arraste os cartões entre as etapas ou use as setas.</p></div><button class="btn g" id="ktp"><svg class="i"><use href="#i-relogio"/></svg>Tempos de produção</button></div><div id="kal"></div><div class="bar" style="margin-bottom:14px"><div class="chips" id="kvw" style="padding:0 12px 0 0;margin-right:4px;border-right:1px solid var(--line)"></div><div class="chips" id="kfc" style="padding:0"></div></div><div class="kb" id="kb" style="grid-template-columns:repeat(4,minmax(250px,1fr))"></div><div class="card" id="kl" hidden></div>`,
   bind(){$('#ktp').onclick=temposModal;},
@@ -2972,14 +2989,14 @@ VIEWS.producao={
         <div style="display:flex;gap:6px;align-items:center;margin-bottom:6px;flex-wrap:wrap">${origemTag(p)}<span class="small muted">Nº ${esc(numPed(p))}</span>${p.externo?.simulado?'<span class="tag no">Simulação</span>':''}${integTag(p)}</div><b>${esc(tituloPed(p))}</b>${subPed(p)?`<span class="small muted">${esc(subPed(p))}</span>`:''}
         ${p.entrega?`<div class="d ${p.entrega<t&&k!=='entregue'?'late':''}">${p.entrega===t?'Entrega hoje':'Entrega '+esc(fdate(p.entrega))}${p.hora?' às '+esc(p.hora):''}</div>`:''}
         ${z?`<div class="prz ${z.nivel}"><svg class="i" style="width:14px;height:14px"><use href="#i-relogio"/></svg>${esc(z.txt)}</div>`:''}
-        <div class="mv">${integ(p)?'<button data-ed="1">Abrir</button>':`<button data-m="-1" ${ix===0?'disabled':''} aria-label="Etapa anterior">‹</button><button data-ed="1">Abrir</button>${p.externo&&k==='fila'?'<button data-m="1" style="flex:2;background:var(--acc);color:#fff;border-color:var(--acc)">Aceitar</button>':`<button data-m="1" ${ix===ETAPAS.length-1?'disabled':''} aria-label="Próxima etapa">›</button>`}`}</div></div>`}).join('')||`<p class="small muted" style="margin:6px">${k==='entregue'?'Os entregues vão para Concluídos no dia seguinte.':'Vazio'}</p>`}</div>`}).join('');
+        ${itensProntosUI(p)}<div class="mv">${integ(p)?'<button data-ed="1">Abrir</button>':`<button data-m="-1" ${ix===0?'disabled':''} aria-label="Etapa anterior">‹</button><button data-ed="1">Abrir</button>${p.externo&&k==='fila'?'<button data-m="1" style="flex:2;background:var(--acc);color:#fff;border-color:var(--acc)">Aceitar</button>':`<button data-m="1" ${ix===ETAPAS.length-1?'disabled':''} aria-label="Próxima etapa">›</button>`}`}</div></div>`}).join('')||`<p class="small muted" style="margin:6px">${k==='entregue'?'Os entregues vão para Concluídos no dia seguinte.':'Vazio'}</p>`}</div>`}).join('');
     const mover=moverPedido;
     if(kv==='lista'){
       const ETQ=['#94a3b8','#f59e0b','#10b981','#6b7280'];
       const ls=S.pedidos.filter(p=>(!kf||origemDe(p)===kf)&&doDia(p))
         .sort((a,b)=>(etapaDe(a)==='entregue')-(etapaDe(b)==='entregue')||((a.entrega||'9')+(a.hora||'')).localeCompare((b.entrega||'9')+(b.hora||'')));
       $('#kl').innerHTML=ls.length?`<div class="scroll"><table class="stack"><thead><tr><th>Entrega</th><th>Pedido</th><th>Cliente</th><th>Etapa</th><th class="num">Valor</th><th></th></tr></thead><tbody>${ls.map(p=>{const k=etapaDe(p);const ix=ETAPAS.findIndex(e=>e[0]===k);return `<tr><td>${p.entrega?`<span class="tag ${p.entrega<t&&k!=='entregue'?'warn':p.entrega===t?'ok':'no'}">${p.entrega===t?'Hoje':esc(fdate(p.entrega))}${p.hora?' '+esc(p.hora):''}</span>`:'<span class="muted">-</span>'}</td>
-        <td>${origemTag(p)} <span class="small muted">Nº ${esc(numPed(p))}</span>${p.externo?.simulado?' <span class="tag no">Simulação</span>':''}<br><b>${esc(tituloPed(p))}</b>${(p.itens||[]).length?`<br><span class="small muted">${esc(p.itens.map(i=>i.qtd+'× '+i.nome).join(', '))}</span>`:''}</td>
+        <td>${origemTag(p)} <span class="small muted">Nº ${esc(numPed(p))}</span>${p.externo?.simulado?' <span class="tag no">Simulação</span>':''}<br><b>${esc(tituloPed(p))}</b>${itensProntosOn(p)?itensProntosUI(p):(p.itens||[]).length?`<br><span class="small muted">${esc(p.itens.map(i=>i.qtd+'× '+i.nome).join(', '))}</span>`:''}</td>
         <td>${esc(clienteNome(p))}</td>
         <td>${integ(p)?`<b>${esc(ETAPAS[ix]?.[1]||'')}</b><br>${integTag(p)}`:`<select data-et="${esc(p.id)}" aria-label="Etapa" style="min-width:140px;border-left:4px solid ${ETQ[ix]||ETQ[0]}">${ETAPAS.map(([e,n])=>`<option value="${e}" ${e===k?'selected':''}>${n}</option>`).join('')}</select>`}</td>
         <td class="num">${p.valor?`<b>${brl(p.valor)}</b><br>${num(p.pago)>=num(p.valor)?'<span class="tag ok">Pago</span>':'<span class="small muted">falta '+brl(num(p.valor)-num(p.pago))+'</span>'}`:'-'}</td>
@@ -2988,10 +3005,11 @@ VIEWS.producao={
       $('#kl').querySelectorAll('[data-et]').forEach(sl=>sl.onchange=()=>mover(sl.dataset.et,sl.value));
       $('#kl').querySelectorAll('[data-pi]').forEach(b=>b.onclick=()=>{const p=byId('pedidos',b.dataset.pi);imprimir([cupomPedido(p,impCfg(),false)],'pedido-'+nomeArq(p.titulo||'pedido')+'.pdf')});
       $('#kl').querySelectorAll('[data-ab]').forEach(b=>b.onclick=()=>editPedido(byId('pedidos',b.dataset.ab)));
-      return;
+      bindItensProntos($('#kl'));return;
     }
+    bindItensProntos($('#kb'));
     $('#kb').querySelectorAll('.tk').forEach(c=>{
-      c.onclick=e=>{if(e.target.closest('button'))return;const p=byId('pedidos',c.dataset.id);if(p)editPedido(p)};c.style.cursor='pointer';
+      c.onclick=e=>{if(e.target.closest('button,.ipr'))return;const p=byId('pedidos',c.dataset.id);if(p)editPedido(p)};c.style.cursor='pointer';
       c.ondragstart=ev=>{ev.dataTransfer.setData('text/plain',c.dataset.id);c.classList.add('dragging')};c.ondragend=()=>c.classList.remove('dragging');
       c.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const p=byId('pedidos',c.dataset.id);const i=ETAPAS.findIndex(e=>e[0]===etapaDe(p))+Number(b.dataset.m);if(ETAPAS[i])mover(p.id,ETAPAS[i][0])});
       c.querySelector('[data-ed]').onclick=()=>editPedido(byId('pedidos',c.dataset.id));
@@ -3143,7 +3161,7 @@ function editPedido(p){const ig=integ(p);
     if(ig)bindIntegPainel(p);bindEntrega('qx','#qc');contatoCampo('qc',p.contatoId);$('#qv').oninput=e=>{e.target.dataset.touched=1;qs()};$('#qg').oninput=qs;qs();
     $('#pcn').onclick=closeModal;if(p.id)$('#pim').onclick=()=>{const cfg=impCfg();imprimir([cupomPedido(p,cfg,true),cfg.producao?cupomPedido(p,cfg,false):null],'pedido-'+nomeArq(p.titulo||'pedido')+'.pdf',cfg)};
     if(p.id&&!ig)$('#pdl').onclick=()=>confirmar('Apagar esta encomenda?',()=>del('pedidos',p.id));
-    $('#psv').onclick=async()=>{const itens=it.value();const t=val('qt')||(itens[0]?itens[0].nome:'');if(!t){toast('Dê um título à encomenda.');return}const ctg=await gravaContato('qc');
+    $('#psv').onclick=async()=>{const itens=mantemProntos(it.value(),p.itens);const t=val('qt')||(itens[0]?itens[0].nome:'');if(!t){toast('Dê um título à encomenda.');return}const ctg=await gravaContato('qc');
       let np={...p,origem:$('#qor').value,codigo:val('qcod'),titulo:t,clienteId:$('#qc').value,...ctg,entrega:val('qe'),hora:val('qh'),etapa:$('#qet').value,valor:num(val('qv')),frete:num(val('qfr')),pago:num(val('qg')),...lerEntrega('qx'),catalogoId:it.catalogo(),itens,obs:val('qo')};
       if(ig){const f=byId('pedidos',p.id)||p;const le=lerEntrega('qx');const eg=f.tipoEntrega==='entrega'?le.entregadorId:'';
         np={...f,titulo:t,clienteId:$('#qc').value,...ctg,entrega:val('qe'),hora:val('qh'),catalogoId:it.catalogo(),itens,obs:val('qo'),...(f.tipoEntrega==='entrega'?{enderecoEntrega:le.enderecoEntrega||f.enderecoEntrega,bairro:le.bairro||f.bairro}:{}),entregadorId:eg,pegaEm:eg?(eg===f.entregadorId?f.pegaEm:Date.now()):''}}
@@ -3308,9 +3326,9 @@ async function moverOrc(o,st){
 // Encomenda aprovada = orçamento + pedido ligados: data, cliente, entrega e itens ficam iguais nos dois
 const tituloItens=its=>!its.length?'':its.length===1?its[0].nome:its[0].nome+' e mais '+(its.length-1);
 async function orcParaPed(x){const p=x.pedidoId&&byId('pedidos',x.pedidoId);if(!p)return;
-  await save('pedidos',{...p,titulo:tituloItens(x.itens||[])||p.titulo,clienteId:x.clienteId||'',contatoId:x.contatoId||'',contatoNome:x.contatoNome||'',contatoTel:x.contatoTel||'',entrega:x.evento||'',hora:x.hora||'',tipoEntrega:x.tipoEntrega||p.tipoEntrega||'retirada',entregadorId:x.entregadorId||'',enderecoEntrega:x.enderecoEntrega||'',bairro:x.bairro||'',frete:num(x.frete),valor:totalOrc(x),itens:x.itens||[],catalogoId:x.catalogoId||'',obs:x.obs||''})}
+  await save('pedidos',{...p,titulo:tituloItens(x.itens||[])||p.titulo,clienteId:x.clienteId||'',contatoId:x.contatoId||'',contatoNome:x.contatoNome||'',contatoTel:x.contatoTel||'',entrega:x.evento||'',hora:x.hora||'',tipoEntrega:x.tipoEntrega||p.tipoEntrega||'retirada',entregadorId:x.entregadorId||'',enderecoEntrega:x.enderecoEntrega||'',bairro:x.bairro||'',frete:num(x.frete),valor:totalOrc(x),itens:mantemProntos(x.itens||[],p.itens),catalogoId:x.catalogoId||'',obs:x.obs||''})}
 async function pedParaOrc(p){const o=p.orcamentoId&&byId('orcamentos',p.orcamentoId);if(!o)return;
-  await save('orcamentos',{...o,clienteId:p.clienteId||'',contatoId:p.contatoId||'',contatoNome:p.contatoNome||'',contatoTel:p.contatoTel||'',evento:p.entrega||'',hora:p.hora||'',tipoEntrega:p.tipoEntrega||o.tipoEntrega||'',entregadorId:p.entregadorId||'',enderecoEntrega:p.enderecoEntrega||'',bairro:p.bairro||'',frete:num(p.frete),itens:p.itens||[],catalogoId:p.catalogoId||'',obs:p.obs||''})}
+  await save('orcamentos',{...o,clienteId:p.clienteId||'',contatoId:p.contatoId||'',contatoNome:p.contatoNome||'',contatoTel:p.contatoTel||'',evento:p.entrega||'',hora:p.hora||'',tipoEntrega:p.tipoEntrega||o.tipoEntrega||'',entregadorId:p.entregadorId||'',enderecoEntrega:p.enderecoEntrega||'',bairro:p.bairro||'',frete:num(p.frete),itens:(p.itens||[]).map(({pronto,...i})=>i),catalogoId:p.catalogoId||'',obs:p.obs||''})}
 // acerta encomendas antigas em que a data ficou diferente nos dois lados (vale a alteração mais recente)
 let _sincEnc=false;
 async function sincEncomendas(){if(_sincEnc)return;_sincEnc=true;
