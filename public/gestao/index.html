@@ -429,7 +429,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script>
 {
-const COLS=['permutas','clientes','produtos','catalogos','orcamentos','pedidos','vendas','mesas','comandas','contas','fornecedores','lancamentos','receber','insumos','movimentos','receitas','notasEntrada','acessos','solicitacoes','clientesApp'];
+const COLS=['permutas','clientes','produtos','catalogos','orcamentos','pedidos','vendas','mesas','comandas','contas','fornecedores','lancamentos','receber','insumos','movimentos','receitas','notasEntrada','acessos','solicitacoes','clientesApp','leads'];
 const S={};COLS.forEach(c=>S[c]=[]);S.cancelados=[];
 const loaded={};
 let db=null;
@@ -526,7 +526,7 @@ function subscribe(){
   const tm=setTimeout(()=>{$('#st').textContent='Sem resposta do banco de dados ainda';},10000);
   COLS.forEach(c=>db.collection(c).onSnapshot(snap=>{
     S[c]=snap.docs.map(d=>({...d.data(),id:d.id}));if(c==='pedidos'){S.cancelados=S[c].filter(p=>p.cancelado);S[c]=S[c].filter(p=>!p.cancelado)}
-    if(!snap.metadata.fromCache&&!loaded[c]){loaded[c]=1;if(--pend===0){clearTimeout(tm);$('#st').textContent='Salvo na nuvem';$('#dot').classList.add('on')}}
+    if(!snap.metadata.fromCache&&!loaded[c]){loaded[c]=1;if(--pend===0){clearTimeout(tm);$('#st').textContent='Salvo na nuvem';$('#dot').classList.add('on');setTimeout(()=>migraLeadsOrc().catch(()=>{}),1500)}}
     refresh();
   },e=>{clearTimeout(tm);$('#st').textContent='Banco de dados indisponível';}));
 }
@@ -935,20 +935,20 @@ VIEWS.funil={
     $('#fnk').innerHTML=kpiCard('Para hoje',String(hj.length+atr.length),atr.length?qtdTxt(atr.length,'atrasado','atrasados'):'nenhum atrasado','agenda',hj.length+atr.length?'hot':'')
       +kpiCard('Próximos 7 dias',String(pr.length),'contatos previstos','cal')
       +kpiCard('Orçamentos em aberto',brl(ab.reduce((s,o)=>s+totalOrc(o),0)),qtdTxt(ab.length,'orçamento','orçamentos'),'orcamentos')
-      +kpiCard('Novos contatos',String(ab.filter(o=>o.status==='rascunho').length),'falta o 1º contato','clientes');
+      +kpiCard('Leads',String(S.leads.filter(leadAtivo).length),'do Instagram e WhatsApp','clientes');
     $('#ocrm').innerHTML=crmCard();crmBind(this);orcKanban($('#fnq'),S.orcamentos.filter(o=>!arqOrc(o)))}
 };
 // Leads ainda não trabalhados (Novo contato, sem itens, sem nenhum Feito) e clientes criados só por eles (só nome/@ do Instagram, sem pedido nem venda).
 function limpaLeadsPlano(){const ok=new Set(['id','tipo','nome','instagramId','instagram','criadoEm','atualizadoEm']);
-  const o=S.orcamentos.filter(x=>x.lead&&(x.status||'rascunho')==='rascunho'&&!(x.itens||[]).length&&!Object.keys(x.crm?.feitos||{}).length).map(x=>x.id);const so=new Set(o);
-  const c=S.clientes.filter(k=>k.instagramId&&Object.keys(k).every(f=>ok.has(f))&&!S.pedidos.some(p=>p.clienteId===k.id)&&!S.cancelados.some(p=>p.clienteId===k.id)&&!S.vendas.some(v=>v.clienteId===k.id)&&S.orcamentos.every(x=>x.clienteId!==k.id||so.has(x.id))).map(k=>k.id);
+  const o=S.leads.filter(x=>leadAtivo(x)&&!Object.keys(x.crm?.feitos||{}).length).map(x=>x.id);const so=new Set(o);
+  const c=S.clientes.filter(k=>k.instagramId&&Object.keys(k).every(f=>ok.has(f))&&!S.pedidos.some(p=>p.clienteId===k.id)&&!S.cancelados.some(p=>p.clienteId===k.id)&&!S.vendas.some(v=>v.clienteId===k.id)&&!S.orcamentos.some(x=>x.clienteId===k.id)&&S.leads.every(x=>x.clienteId!==k.id||so.has(x.id))).map(k=>k.id);
   return {o,c}}
 function leadsModal(b){let d=7;try{d=+localStorage.getItem('dg-leads-dias')||7}catch{}
   openModal(`<h2>Atualizar leads</h2><p class="muted" style="margin-top:-6px">Busca no direct do Instagram quem conversou com a loja no período e ainda não fechou pedido. Essas pessoas entram na Agenda de hoje.</p>
    <label>Conversas dos últimos</label><div class="chips" id="lddi" style="padding:0;margin-bottom:6px">${[[1,'24 horas'],[3,'3 dias'],[7,'7 dias'],[15,'15 dias'],[30,'30 dias']].map(([n,l])=>`<button class="chip ${d===n?'on':''}" data-d="${n}" type="button">${l}</button>`).join('')}</div>
    <p class="small muted" style="margin:0">Períodos longos demoram mais. Se o tempo acabar, a busca traz as conversas mais recentes e você pode tocar de novo.</p>
    <div class="acts"><button class="btn l del" id="ldcl" type="button" style="margin-right:auto" title="Apaga os leads em Novo contato que você ainda não trabalhou e os clientes criados só por eles">Limpar leads</button><button class="btn g" id="ldx" type="button">Cancelar</button><button class="btn" id="ldok" type="button">Buscar</button></div>`,()=>{
-    $('#ldcl').onclick=()=>{closeModal();confirmar('Apagar os leads do direct que você ainda não trabalhou (e os clientes criados só por eles)?',async()=>{try{const r=limpaLeadsPlano();for(const id of r.o)await del('orcamentos',id);for(const id of r.c)await del('clientes',id);toast(`${qtdTxt(r.o.length,'lead apagado','leads apagados')} e ${qtdTxt(r.c.length,'cliente apagado','clientes apagados')}`)}catch(e){toast(e.message||'Erro ao limpar')}})};
+    $('#ldcl').onclick=()=>{closeModal();confirmar('Apagar os leads do direct que você ainda não trabalhou (e os clientes criados só por eles)?',async()=>{try{const r=limpaLeadsPlano();for(const id of r.o)await del('leads',id);for(const id of r.c)await del('clientes',id);toast(`${qtdTxt(r.o.length,'lead apagado','leads apagados')} e ${qtdTxt(r.c.length,'cliente apagado','clientes apagados')}`)}catch(e){toast(e.message||'Erro ao limpar')}})};
     $('#lddi').querySelectorAll('[data-d]').forEach(x=>x.onclick=()=>{d=+x.dataset.d;$('#lddi').querySelectorAll('[data-d]').forEach(y=>y.classList.toggle('on',y===x))});
     $('#ldx').onclick=closeModal;$('#ldok').onclick=()=>{try{localStorage.setItem('dg-leads-dias',String(d))}catch{}closeModal();atualizaLeads(b,d)}})}
 async function atualizaLeads(b,dias=7){const api=integApi();if(!api)return;const t=b.innerHTML;b.disabled=true;b.textContent='Buscando no direct…';
@@ -3132,8 +3132,20 @@ function editPedido(p){const ig=integ(p);
 /* ================= ORÇAMENTOS ================= */
 const orcF={q:'',st:'',v:'funil',arq:false};
 /* ---------- CRM: próximos contatos ---------- */
+/* ---------- LEADS (coleção própria: não são orçamentos) ---------- */
+const leadNome=l=>byId('clientes',l.clienteId)?.nome||l.nome||(l.usuario?'@'+l.usuario:'')||l.telefone||'Contato';
+const leadTel=l=>byId('clientes',l.clienteId)?.telefone||l.telefone||'';
+const leadIg=l=>byId('clientes',l.clienteId)||(l.usuario?'@'+l.usuario:'');
+const leadAtivo=l=>(l.status||'novo')==='novo'&&!S.orcamentos.some(o=>o.leadId===l.id);
+let migrandoLeads=false;
+// Leads antigos gravados como orçamento "Novo contato" (sem itens) viram docs da coleção leads.
+async function migraLeadsOrc(){if(migrandoLeads)return;const L=S.orcamentos.filter(o=>o.lead&&(o.status||'rascunho')==='rascunho'&&!(o.itens||[]).filter(i=>i.produtoId||i.nome).length);if(!L.length)return;migrandoLeads=true;
+  try{for(const o of L){const ld=o.lead||{};const id=ld.contato?('ig'+ld.contato).replace(/[^A-Za-z0-9]/g,'').slice(0,60):'m'+o.id;const cli=byId('clientes',o.clienteId);
+    if(!byId('leads',id))await save('leads',{id,canal:'instagram',contato:ld.contato||'',usuario:ld.usuario||'',nome:ld.nome||cli?.nome||'',texto:ld.texto||'',ultimaCliente:ld.ultimaCliente||'',ultimaLoja:ld.ultimaLoja||'',agendado:ld.agendado||tsDia(o.criadoEm)||today(),status:'novo',clienteId:cli?o.clienteId:'',...(o.crm?{crm:o.crm}:{}),criadoEm:o.criadoEm||Date.now()});
+    await del('orcamentos',o.id)}
+    toast(qtdTxt(L.length,'contato do direct saiu','contatos do direct saíram')+' das Encomendas e foi para a Agenda do Funil')}finally{migrandoLeads=false}}
 const crmF={ver:'hoje',tipo:(()=>{try{return localStorage.getItem('dg-agenda-tipo')||''}catch{return ''}})()};
-const CRM_TIPOS=[['lead','Leads do direct'],['primeiro','Primeiro contato'],['retorno','Retorno combinado'],['orc','Lembrete de orçamento'],['confirmado','Pedido confirmado'],['vespera','Lembrete de entrega'],['agradecimento','Agradecimento']];
+const CRM_TIPOS=[['lead','Leads'],['primeiro','Primeiro contato'],['retorno','Retorno combinado'],['orc','Lembrete de orçamento'],['confirmado','Pedido confirmado'],['vespera','Lembrete de entrega'],['agradecimento','Agradecimento']];
 const crmGrupo=k=>/^lead/.test(k)?'lead':k==='primeiro'?'primeiro':/^retorno-/.test(k)?'retorno':['confirmado','vespera','agradecimento'].includes(k)?k:'orc';
 const tsDia=ts=>ts?ymd(new Date(ts)):'';
 const itensTxt=it=>(it||[]).filter(i=>i.nome).map(i=>'• '+fmtQ(i.qtd)+'× '+i.nome).join('\n');
@@ -3143,13 +3155,6 @@ function crmTarefas(){const t=today();const L=[];
   const add=(col,x,k,tipo,quando,msg,obs)=>{if(feito(x,k))return;L.push({col,x,k,tipo,dia:adiado(x,k,quando),msg,obs})};
   S.orcamentos.filter(o=>abertoOrc(o)&&!arqOrc(o)).forEach(o=>{const st=o.status||'rascunho';const c=byId('clientes',o.clienteId);const nome=(c?.nome||o.clienteNome||'').split(' ')[0]||'[nome]';
     const ult=o.crm?.ultimo||o.criadoEm;const ultD=tsDia(ult);const n=o.crm?.lembretes||0;
-    if(o.lead&&st==='rascunho'){const ld=o.lead;const f=o.crm?.feitos||{};const nm=(c?.nome||ld.nome||'').split(' ')[0];const oi=nm?'Oi, '+nm+'!':'Oi!';const dd=Math.max(0,Math.round((Date.now()-Date.parse(ld.ultimaCliente))/864e5));
-      const ob=`Última mensagem no direct (${dd?'há '+qtdTxt(dd,'dia','dias'):'hoje'}): "${String(ld.texto||'').slice(0,120)}"`;
-      if(!f.lead1)add('orcamentos',o,'lead1','Lead do direct',ld.agendado||t,`${oi} Aqui é a Maira, da doceria 😊 Vi que você chamou a gente aqui no direct. Ficou alguma dúvida? Me conta se é pra presentear ou pra sua mesa que eu te ajudo a escolher.`,ob);
-      else if(!f.lead2)add('orcamentos',o,'lead2','Lead: lembrete',addDays(ultD,2),`${oi} Passando só pra lembrar que tô por aqui se quiser ajuda pra escolher. Se me contar a data e pra quantas pessoas, já te mando duas opções que combinam 😊`,'2 dias depois do primeiro contato, sem resposta. '+ob);
-      else if(!f.lead3)add('orcamentos',o,'lead3','Lead: último recado',addDays(ultD,3),`${nm?nm+', n':'N'}ão quero te encher de mensagem, então esse é meu último recado por aqui 😊 Se mudar de ideia ou precisar pra outra data, é só me chamar que eu te atendo com o maior carinho.`,'Último recado. Se não responder, pare por aqui.');
-      else add('orcamentos',o,'leadfim','Encerrar lead sem resposta',addDays(ultD,3),'','Já foram 3 mensagens sem resposta. Marque como recusado (Sem resposta) para limpar o quadro.');
-      return}
     if(o.proximoContato&&!feito(o,'retorno-'+o.proximoContato)){add('orcamentos',o,'retorno-'+o.proximoContato,'Retorno combinado',o.proximoContato,`Oi, ${nome}! Aqui é a Maira, da doceria 😊 Combinamos de conversar hoje sobre o seu orçamento. Conseguiu pensar? Se quiser, ajusto alguma coisa pra ficar do seu jeito.`,'Data de retorno que você marcou no orçamento.');return}
     if(st==='rascunho'){add('orcamentos',o,'primeiro','Primeiro contato',addDays(tsDia(o.criadoEm)||t,0),`Oi, ${nome}! Aqui é a Maira, da doceria 😊 Vi que você se interessou pelos nossos doces. Me conta: é pra presentear ou pra alguma comemoração? Assim te ajudo a escolher.`,'Retome a conversa com uma pergunta fácil de responder.');return}
     if(st==='enviado'){
@@ -3159,6 +3164,15 @@ function crmTarefas(){const t=today();const L=[];
       return}
     if(st==='negociacao')add('orcamentos',o,'negoc-'+n,'Retomar a conversa',addDays(ultD,2),`Oi, ${nome}! Pensei aqui numa ideia pro seu pedido: se quiser, consigo ajustar ${o.itens?.[0]?.nome?'o '+o.itens[0].nome:'as opções'} pra caber melhor no que você precisa. O que acha?`,'Em negociação há 2 dias sem novo contato.');
     if(o.validade&&o.validade>=t&&o.validade<=addDays(t,2))add('orcamentos',o,'validade','Orçamento vencendo',addDays(o.validade,-2),`${nome}, o seu orçamento vale até ${fdate(o.validade)}. Quer que eu já reserve a sua data?`,'A validade termina em até 2 dias.');
+  });
+  S.leads.filter(leadAtivo).forEach(l=>{const nm=leadNome(l).replace(/^@.*/,'').split(' ')[0];const oi=nm?'Oi, '+nm+'!':'Oi!';const f=l.crm?.feitos||{};const ultD=tsDia(l.crm?.ultimo)||l.agendado||t;
+    const dd=l.ultimaCliente?Math.max(0,Math.round((Date.now()-Date.parse(l.ultimaCliente))/864e5)):0;const ond=l.canal==='whatsapp'?'no WhatsApp':'no direct';
+    const ob=l.texto?`Última mensagem ${ond} (${dd?'há '+qtdTxt(dd,'dia','dias'):'hoje'}): "${String(l.texto).slice(0,120)}"`:'Contato novo '+ond+'.';
+    const add2=(k,tipo,dia,msg,obs)=>{if(f[k])return;const a=l.crm?.adiar?.[k];L.push({col:'leads',x:l,k,tipo,dia:a&&a>dia?a:dia,msg,obs})};
+    if(!f.lead1)add2('lead1','Lead '+ond,l.agendado||t,`${oi} Aqui é a Maira, da doceria 😊 Vi que você chamou a gente ${l.canal==='whatsapp'?'aqui no WhatsApp':'aqui no direct'}. Ficou alguma dúvida? Me conta se é pra presentear ou pra sua mesa que eu te ajudo a escolher.`,ob);
+    else if(!f.lead2)add2('lead2','Lead: lembrete',addDays(ultD,2),`${oi} Passando só pra lembrar que tô por aqui se quiser ajuda pra escolher. Se me contar a data e pra quantas pessoas, já te mando duas opções que combinam 😊`,'2 dias depois do primeiro contato, sem resposta. '+ob);
+    else if(!f.lead3)add2('lead3','Lead: último recado',addDays(ultD,3),`${nm?nm+', n':'N'}ão quero te encher de mensagem, então esse é meu último recado por aqui 😊 Se mudar de ideia ou precisar pra outra data, é só me chamar que eu te atendo com o maior carinho.`,'Último recado. Se não responder, pare por aqui.');
+    else add2('leadfim','Encerrar lead sem resposta',addDays(ultD,3),'','Já foram 3 mensagens sem resposta. Toque em Descartar para tirar da Agenda.');
   });
   S.pedidos.filter(p=>origemDe(p)==='encomenda').forEach(p=>{const c=byId('clientes',p.clienteId);const nome=(c?.nome||p.clienteNome||'').split(' ')[0]||'[nome]';const e=etapaDe(p);const falta=Math.max(0,num(p.valor)-num(p.pago));
     if(e!=='entregue'){
@@ -3176,18 +3190,21 @@ function crmCard(){const L=crmTarefas();const t=today();const hoje=L.filter(x=>x
   const nT=k=>base.filter(x=>crmGrupo(x.k)===k).length;const tps=CRM_TIPOS.filter(([k])=>nT(k)||crmF.tipo===k);
   return `<div class="card" style="margin-bottom:16px"><div class="ch"><h2><svg class="i"><use href="#i-agenda"/></svg>Agenda</h2><span class="grow"></span><div class="dseg" id="crmv" role="group" aria-label="Período" style="margin-left:auto">${[['hoje','Hoje',hoje.length],['prox','Próximos 7 dias',prox.length]].map(([k,n,c])=>`<button type="button" class="${crmF.ver===k?'on':''}" data-k="${k}">${n} · ${c}</button>`).join('')}</div></div>
    ${tps.length>1||crmF.tipo?`<nav class="ftipo" id="crmt" aria-label="Tipo de contato"><button type="button" class="${crmF.tipo?'':'on'}" data-t="">Todos<b>${base.length}</b></button>${tps.map(([k,n])=>`<button type="button" class="${crmF.tipo===k?'on':''}" data-t="${k}">${n}<b>${nT(k)}</b></button>`).join('')}</nav>`:''}
-   ${l.length?`<ul class="list">${l.slice(0,30).map((x,i)=>{const c=byId('clientes',x.x.clienteId);const atr=x.dia<t;return `<li data-i="${L.indexOf(x)}" style="flex-wrap:wrap;align-items:flex-start"><span style="min-width:0;flex:1 1 260px"><span class="tag ${atr?'warn':x.dia===t?'ok':'no'}">${atr?'Atrasado':x.dia===t?'Hoje':esc(fdate(x.dia))}</span> <b>${esc(x.tipo)}</b> · ${esc(clienteNome(x.x))} <span class="small muted">${x.col==='orcamentos'?'orçamento #'+esc(x.x.numero):'encomenda #'+esc(numPed(x.x))}</span><br><span class="small muted">${esc(x.obs||'')}</span>${x.msg?`<details style="margin-top:4px"><summary class="small" style="cursor:pointer">Ver mensagem</summary><textarea data-m style="min-height:110px;margin-top:6px">${esc(x.msg)}</textarea></details>`:''}</span>
-     <span style="display:flex;gap:6px;flex-wrap:wrap">${x.msg?`${c?.telefone?`<a class="btn wa s ico" data-wa href="#" target="_blank" rel="noopener noreferrer" title="Enviar no WhatsApp" aria-label="Enviar no WhatsApp"><svg class="i"><use href="#i-wa"/></svg></a>`:''}${igUrl(c||x.x.lead?.usuario)?`<a class="btn ig s ico" data-ig href="#" target="_blank" rel="noopener noreferrer" title="Enviar no Instagram" aria-label="Enviar no Instagram"><svg class="i"><use href="#i-ig"/></svg></a>`:''}<button class="btn g s" data-cp>Copiar</button>${x.x.lead?'<button class="btn g s" data-mm title="Outras mensagens da etapa Campanha no direct">Mais mensagens</button>':''}${x.x.lead&&!byId('clientes',x.x.clienteId)?'<button class="btn g s" data-cc title="Completar o cadastro: só depois disso vira cliente">Cadastrar cliente</button>':''}`:`<button class="btn g s" data-ab>Abrir</button>`}<button class="btn g s" data-ad>Amanhã</button><button class="btn s" data-ok>Feito</button></span></li>`}).join('')}</ul>`
+   ${l.length?`<ul class="list">${l.slice(0,30).map((x,i)=>{const c=byId('clientes',x.x.clienteId);const atr=x.dia<t;const lx=x.col==='leads';const tel=lx?leadTel(x.x):c?.telefone;const igv=lx?leadIg(x.x):c;return `<li data-i="${L.indexOf(x)}" style="flex-wrap:wrap;align-items:flex-start"><span style="min-width:0;flex:1 1 260px"><span class="tag ${atr?'warn':x.dia===t?'ok':'no'}">${atr?'Atrasado':x.dia===t?'Hoje':esc(fdate(x.dia))}</span> <b>${esc(x.tipo)}</b> · ${esc(lx?leadNome(x.x):clienteNome(x.x))} <span class="small muted">${lx?(x.x.canal==='whatsapp'?'lead do WhatsApp':'lead do Instagram'):x.col==='orcamentos'?'orçamento #'+esc(x.x.numero):'encomenda #'+esc(numPed(x.x))}</span><br><span class="small muted">${esc(x.obs||'')}</span>${x.msg?`<details style="margin-top:4px"><summary class="small" style="cursor:pointer">Ver mensagem</summary><textarea data-m style="min-height:110px;margin-top:6px">${esc(x.msg)}</textarea></details>`:''}</span>
+     <span style="display:flex;gap:6px;flex-wrap:wrap">${x.msg?`${tel?`<a class="btn wa s ico" data-wa href="#" target="_blank" rel="noopener noreferrer" title="Enviar no WhatsApp" aria-label="Enviar no WhatsApp"><svg class="i"><use href="#i-wa"/></svg></a>`:''}${igUrl(igv)?`<a class="btn ig s ico" data-ig href="#" target="_blank" rel="noopener noreferrer" title="Enviar no Instagram" aria-label="Enviar no Instagram"><svg class="i"><use href="#i-ig"/></svg></a>`:''}<button class="btn g s" data-cp>Copiar</button>${lx?'<button class="btn g s" data-mm title="Outras mensagens da etapa Campanha no direct">Mais mensagens</button>':''}`:lx?'':`<button class="btn g s" data-ab>Abrir</button>`}${lx&&!c?'<button class="btn g s" data-cc title="Completar o cadastro: só depois disso vira cliente">Cadastrar cliente</button>':''}${lx?'<button class="btn g s" data-co title="A conversa virou pedido: cria o orçamento e tira o lead da Agenda">Criar orçamento</button><button class="btn l s del" data-dc title="Não é um cliente em potencial: tira da Agenda">Descartar</button>':''}<button class="btn g s" data-ad>Amanhã</button><button class="btn s" data-ok>Feito</button></span></li>`}).join('')}</ul>`
    :`<p class="muted" style="margin:4px 0 0">${crmF.tipo&&base.length?'Nada deste tipo '+(crmF.ver==='hoje'?'para hoje.':'nos próximos dias.'):crmF.ver==='hoje'?'Nenhum contato para hoje. Tudo em dia!':'Nada previsto para os próximos dias.'}</p>`}
    <p class="small muted" style="margin:10px 0 0">O sistema sugere quando falar com cada cliente: primeiro contato, lembretes de orçamento (no máximo 2), confirmação, véspera da entrega e agradecimento. Toque em Feito depois de mandar.</p></div>`}
 function crmBind(view){const L=crmTarefas();$('#crmv')?.querySelectorAll('button').forEach(b=>b.onclick=()=>{crmF.ver=b.dataset.k;view.fill()});
   $('#crmt')?.querySelectorAll('button').forEach(b=>b.onclick=()=>{crmF.tipo=b.dataset.t;try{localStorage.setItem('dg-agenda-tipo',crmF.tipo)}catch{}view.fill()});
-  document.querySelectorAll('#ocrm li[data-i]').forEach(li=>{const x=L[+li.dataset.i];if(!x)return;const c=byId('clientes',x.x.clienteId);const msg=()=>li.querySelector('[data-m]')?.value.trim()||x.msg;
-    const wa=li.querySelector('[data-wa]');if(wa){const up=()=>{wa.href=waUrl(c.telefone,msg())||'#'};up();wa.addEventListener('mousedown',up);wa.addEventListener('focus',up);li.querySelector('[data-m]')?.addEventListener('input',up)}
-    bindIg(li.querySelector('[data-ig]'),()=>[c||x.x.lead?.usuario,msg()]);
-    const cc=li.querySelector('[data-cc]');if(cc)cc.onclick=()=>{const ld=x.x.lead||{};editCli({tipo:'pf',nome:ld.nome||'',instagram:ld.usuario?'@'+ld.usuario:'',instagramId:ld.contato||''},{open:openModal,close:closeModal,onSaved:async(id)=>{const o=byId('orcamentos',x.x.id)||x.x;try{await save('orcamentos',{...o,clienteId:id,clienteNome:''});toast('Cliente cadastrado e ligado ao lead')}catch{}}})};
+  document.querySelectorAll('#ocrm li[data-i]').forEach(li=>{const x=L[+li.dataset.i];if(!x)return;const c=byId('clientes',x.x.clienteId);const lx=x.col==='leads';const tel=lx?leadTel(x.x):c?.telefone;const msg=()=>li.querySelector('[data-m]')?.value.trim()||x.msg;
+    const wa=li.querySelector('[data-wa]');if(wa){const up=()=>{wa.href=waUrl(tel,msg())||'#'};up();wa.addEventListener('mousedown',up);wa.addEventListener('focus',up);li.querySelector('[data-m]')?.addEventListener('input',up)}
+    bindIg(li.querySelector('[data-ig]'),()=>[lx?leadIg(x.x):c,msg()]);
+    const lead=()=>byId('leads',x.x.id)||x.x;
+    const cc=li.querySelector('[data-cc]');if(cc)cc.onclick=()=>{const l=lead();editCli({tipo:'pf',nome:l.nome||'',telefone:l.telefone||'',instagram:l.usuario?'@'+l.usuario:'',instagramId:l.canal==='instagram'?l.contato||'':''},{open:openModal,close:closeModal,onSaved:async(id)=>{try{await save('leads',{...lead(),clienteId:id});toast('Cliente cadastrado e ligado ao lead')}catch{}}})};
+    const co=li.querySelector('[data-co]');if(co)co.onclick=()=>{const l=lead();editOrc({clienteId:byId('clientes',l.clienteId)?l.clienteId:'',canal:l.canal==='whatsapp'?'WhatsApp':'Instagram',leadId:l.id,obs:l.texto?'Lead '+(l.canal==='whatsapp'?'do WhatsApp':'do direct')+': '+l.texto:''})};
+    const dc=li.querySelector('[data-dc]');if(dc)dc.onclick=async()=>{try{await save('leads',{...lead(),status:'descartado',descartadoEm:Date.now()});toast('Lead descartado')}catch{}};
     const cp=li.querySelector('[data-cp]');if(cp)cp.onclick=async()=>{try{await navigator.clipboard.writeText(msg());toast('Mensagem copiada')}catch{copiar(msg())}};
-    const mm=li.querySelector('[data-mm]');if(mm)mm.onclick=()=>{gv.cli=x.x.clienteId||'';if(!gv.cli)gv.nome=x.x.lead?.nome||'';gv.etapa='campanha';location.hash='#guia'};
+    const mm=li.querySelector('[data-mm]');if(mm)mm.onclick=()=>{gv.cli=c?x.x.clienteId:'';if(!gv.cli)gv.nome=x.x.nome||'';gv.etapa='campanha';location.hash='#guia'};
     const ab=li.querySelector('[data-ab]');if(ab)ab.onclick=()=>x.col==='orcamentos'?editOrc(byId('orcamentos',x.x.id)):editPedido(byId('pedidos',x.x.id));
     li.querySelector('[data-ad]').onclick=async()=>{await crmMarca(x,x.k,{adiar:addDays(today(),1)});toast('Fica para amanhã')};
     li.querySelector('[data-ok]').onclick=async()=>{await crmMarca(x,x.k,{feito:true});if(x.col==='orcamentos'&&x.k==='primeiro'&&(x.x.status||'rascunho')==='rascunho')toast('Contato registrado. Quando mandar o orçamento, mude a etapa para Orçamento enviado.');else toast('Contato registrado')}})}

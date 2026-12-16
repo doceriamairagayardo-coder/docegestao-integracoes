@@ -15,60 +15,57 @@ export interface Conversa {
   texto: string;            // última mensagem do cliente
 }
 
+
 interface Doc { id: string; dados: Record<string, any> }
 
 export interface PlanoLeads {
-  novosOrcamentos: Record<string, any>[];          // com id
-  atualizar: { id: string; dados: Record<string, any> }[];
+  gravar: { id: string; dados: Record<string, any> }[];
+  novos: number;
+  atualizados: number;
   ignorados: { fechou: number; recusou: number; antigos: number };
 }
 
-const ABERTO = ['rascunho', 'enviado', 'negociacao'];
-const somarDias = (dia: string, n: number) => { const d = new Date(dia + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 const ts = (v: unknown) => (typeof v === 'number' ? v : Date.parse(String(v || '')) || 0);
 const semArroba = (v: unknown) => String(v || '').trim().replace(/^@/, '').toLowerCase();
+export const idLeadInstagram = (igsid: string) => ('ig' + igsid).replace(/[^A-Za-z0-9]/g, '').slice(0, 60);
 
-/** Decide o que fazer com as conversas (sem banco nem internet). */
-export function planejarLeads(conversas: Conversa[], clientes: Doc[], orcamentos: Doc[], pedidos: Doc[], agora: number, dias = 30): PlanoLeads {
+/** Leads ficam na coleção própria "leads" (não são orçamentos): id 'ig'+IGSID ou 'wa'+telefone.
+ * Formato combinado com o webhook (thread Integrações): canal, contato, usuario, nome, telefone, texto,
+ * ultimaCliente, ultimaLoja, agendado, status novo|convertido|descartado, clienteId, orcamentoId, crm, criadoEm, atualizadoEm. */
+export function planejarLeads(conversas: Conversa[], clientes: Doc[], leads: Doc[], orcamentos: Doc[], pedidos: Doc[], agora: number, dias = 30): PlanoLeads {
   const hoje = diaSP(agora);
   const limite = agora - dias * 86400e3;
-  const plano: PlanoLeads = { novosOrcamentos: [], atualizar: [], ignorados: { fechou: 0, recusou: 0, antigos: 0 } };
-  let numero = Math.max(0, ...orcamentos.map((o) => Number(o.dados.numero) || 0));
+  const plano: PlanoLeads = { gravar: [], novos: 0, atualizados: 0, ignorados: { fechou: 0, recusou: 0, antigos: 0 } };
   const vistos = new Set<string>();
-  const existe = new Set(clientes.map((x) => x.id));
   for (const c of conversas) {
     if (!c.contato || vistos.has(c.contato)) continue;
     vistos.add(c.contato);
     if (ts(c.ultimaCliente) < limite) { plano.ignorados.antigos++; continue; }
     const cid: string | null = clientes.find((x) => x.dados.instagramId === c.contato || (!!c.usuario && semArroba(x.dados.instagram) === c.usuario.toLowerCase()))?.id ?? null;
-    if (cid) {
+    const id = idLeadInstagram(c.contato);
+    const ant = leads.find((l) => l.id === id)?.dados;
+    if (cid && !ant) {
       const fechou = pedidos.some((p) => p.dados.clienteId === cid && !p.dados.cancelado && !p.dados.externo?.simulado && ts(p.dados.criadoEm) >= limite)
         || orcamentos.some((o) => o.dados.clienteId === cid && o.dados.status === 'aprovado' && ts(o.dados.fechadoEm || o.dados.atualizadoEm) >= limite);
       if (fechou) { plano.ignorados.fechou++; continue; }
       const recusou = orcamentos.some((o) => o.dados.clienteId === cid && o.dados.status === 'recusado' && ts(o.dados.fechadoEm || o.dados.atualizadoEm) >= ts(c.ultimaCliente));
       if (recusou) { plano.ignorados.recusou++; continue; }
     }
-    const lead = { origem: 'direct', contato: c.contato, nome: c.nome || '', usuario: c.usuario || '', texto: String(c.texto || '').slice(0, 300), ultimaCliente: c.ultimaCliente, ultimaLoja: c.ultimaLoja || '', atualizadoEm: agora };
-    // Sem cadastro de cliente: o lead fica só no orçamento (Filipe completa o cadastro antes de virar cliente).
-    const aberto = orcamentos.find((o) => (cid ? o.dados.clienteId === cid : !existe.has(o.dados.clienteId) && o.dados.lead?.contato === c.contato) && ABERTO.includes(o.dados.status || 'rascunho') && (!o.dados.validade || o.dados.validade >= hoje));
-    if (aberto) {
-      const d = aberto.dados;
-      const antes = d.lead;
-      // Cliente escreveu de novo depois do último contato: volta para o começo da sequência.
-      const voltou = !antes || ts(c.ultimaCliente) > Math.max(ts(d.crm?.ultimo), ts(antes.ultimaCliente));
-      if (!voltou && antes.ultimaCliente === c.ultimaCliente) continue;
-      const crm = voltou && d.crm ? { ...d.crm, feitos: Object.fromEntries(Object.entries(d.crm.feitos || {}).filter(([k]) => !k.startsWith('lead'))) } : d.crm;
-      const semCli = !cid && d.clienteId ? { clienteId: '', clienteNome: (c.nome || (c.usuario ? '@' + c.usuario : '') || 'Contato do Instagram').trim() } : {};
-      plano.atualizar.push({ id: aberto.id, dados: { ...d, ...semCli, ...(crm ? { crm } : {}), lead: { ...lead, agendado: voltou ? hoje : antes.agendado || hoje }, atualizadoEm: agora } });
+    const base = {
+      canal: 'instagram', contato: c.contato, usuario: c.usuario || ant?.usuario || '', nome: c.nome || ant?.nome || '',
+      texto: String(c.texto || '').slice(0, 300), ultimaCliente: c.ultimaCliente, ultimaLoja: c.ultimaLoja || '', atualizadoEm: agora,
+    };
+    if (!ant) {
+      plano.gravar.push({ id, dados: { ...base, status: 'novo', agendado: hoje, clienteId: cid || '', criadoEm: agora } });
+      plano.novos++;
       continue;
     }
-    numero++;
-    plano.novosOrcamentos.push({
-      id: ('lead' + c.contato).replace(/[^A-Za-z0-9]/g, '').slice(-40) + hoje.replace(/-/g, ''),
-      numero, status: 'rascunho', clienteId: cid || '', ...(cid ? {} : { clienteNome: (c.nome || (c.usuario ? '@' + c.usuario : '') || 'Contato do Instagram').trim() }), canal: 'Instagram', validade: somarDias(hoje, 7), itens: [],
-      obs: `Lead do direct. Última mensagem: ${lead.texto}`,
-      lead: { ...lead, agendado: hoje }, automatico: true, criadoEm: agora, atualizadoEm: agora,
-    });
+    if (ant.ultimaCliente === c.ultimaCliente && (ant.clienteId || !cid)) continue; // nada mudou
+    const fechado = ant.status === 'descartado' || ant.status === 'convertido';
+    const voltou = !fechado && ts(c.ultimaCliente) > Math.max(ts(ant.crm?.ultimo), ts(ant.ultimaCliente));
+    const crm = voltou && ant.crm ? { ...ant.crm, feitos: {} } : ant.crm;
+    plano.gravar.push({ id, dados: { ...ant, ...base, clienteId: ant.clienteId || cid || '', ...(crm ? { crm } : {}), ...(voltou ? { agendado: hoje } : {}) } });
+    plano.atualizados++;
   }
   return plano;
 }
@@ -140,7 +137,7 @@ async function todos(colecao: string): Promise<Doc[]> {
   }
 }
 
-export async function atualizarLeads(dias = 30) {
+export async function atualizarLeads(dias = 7) {
   dias = Math.min(30, Math.max(1, Math.round(dias) || 7));
   const ate = Date.now() + 40_000;
   const { data, error } = await db().from('integracoes_contas').select('*').eq('plataforma', 'instagram').eq('ativo', true);
@@ -150,49 +147,11 @@ export async function atualizarLeads(dias = 30) {
   const conversas: Conversa[] = [];
   let parcial = false;
   for (const c of contas) { const r = await conversasInstagram(c, dias, ate); conversas.push(...r.conversas); parcial ||= r.parcial; }
-  const [clientes, orcamentos, pedidos] = await Promise.all([todos('clientes'), todos('orcamentos'), todos('pedidos')]);
-  const p = planejarLeads(conversas, clientes, orcamentos, pedidos, Date.now(), dias);
-  const b = db();
-  if (p.novosOrcamentos.length) {
-    const r = await b.from('docs').upsert(p.novosOrcamentos.map(({ id, ...d }) => ({ colecao: 'orcamentos', id, dados: d })), { onConflict: 'colecao,id', ignoreDuplicates: true });
+  const [clientes, leads, orcamentos, pedidos] = await Promise.all([todos('clientes'), todos('leads'), todos('orcamentos'), todos('pedidos')]);
+  const p = planejarLeads(conversas, clientes, leads, orcamentos, pedidos, Date.now(), dias);
+  if (p.gravar.length) {
+    const r = await db().from('docs').upsert(p.gravar.map((g) => ({ colecao: 'leads', id: g.id, dados: g.dados })), { onConflict: 'colecao,id' });
     if (r.error) throw new Error(r.error.message);
   }
-  if (p.atualizar.length) {
-    const r = await b.from('docs').upsert(p.atualizar.map((u) => ({ colecao: 'orcamentos', id: u.id, dados: u.dados })), { onConflict: 'colecao,id' });
-    if (r.error) throw new Error(r.error.message);
-  }
-  return { dias, parcial, conversas: conversas.length, novos: p.novosOrcamentos.length, atualizados: p.atualizar.length, ...p.ignorados };
-}
-
-// ---------- Limpar leads ----------
-const CAMPOS_CLIENTE_LEAD = new Set(['tipo', 'nome', 'instagramId', 'instagram', 'criadoEm', 'atualizadoEm']);
-
-/** Leads ainda não trabalhados (Novo contato, sem itens, sem nenhum "Feito") e os clientes que só existem por causa deles
- * (criados sozinhos com nome/@ do Instagram, sem telefone, sem pedidos nem vendas). */
-export function planejarLimpeza(clientes: Doc[], orcamentos: Doc[], pedidos: Doc[], vendas: Doc[]) {
-  const orcs = orcamentos.filter((o) => {
-    const d = o.dados;
-    return !!d.lead && (d.status || 'rascunho') === 'rascunho' && !(d.itens || []).length && !Object.keys(d.crm?.feitos || {}).length;
-  });
-  const apagaOrc = new Set(orcs.map((o) => o.id));
-  const cli = clientes.filter((c) => {
-    const d = c.dados;
-    if (!d.instagramId || !Object.keys(d).every((k) => CAMPOS_CLIENTE_LEAD.has(k))) return false;
-    if (pedidos.some((p) => p.dados.clienteId === c.id) || vendas.some((v) => v.dados.clienteId === c.id)) return false;
-    return orcamentos.every((o) => o.dados.clienteId !== c.id || apagaOrc.has(o.id));
-  });
-  return { orcamentos: orcs.map((o) => o.id), clientes: cli.map((c) => c.id) };
-}
-
-export async function limparLeads() {
-  const [clientes, orcamentos, pedidos, vendas] = await Promise.all([todos('clientes'), todos('orcamentos'), todos('pedidos'), todos('vendas')]);
-  const p = planejarLimpeza(clientes, orcamentos, pedidos, vendas);
-  const b = db();
-  for (const [colecao, ids] of [['orcamentos', p.orcamentos], ['clientes', p.clientes]] as const) {
-    for (let i = 0; i < ids.length; i += 200) {
-      const r = await b.from('docs').delete().eq('colecao', colecao).in('id', ids.slice(i, i + 200));
-      if (r.error) throw new Error(r.error.message);
-    }
-  }
-  return { orcamentosApagados: p.orcamentos.length, clientesApagados: p.clientes.length };
+  return { dias, parcial, conversas: conversas.length, novos: p.novos, atualizados: p.atualizados, ...p.ignorados };
 }
