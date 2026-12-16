@@ -72,7 +72,7 @@
     },
     {
       "source": "/o/:id",
-      "destination": "/api/orcamento?id=:id"
+      "destination": "/api/marca?orc=:id"
     }
   ],
   "functions": {
