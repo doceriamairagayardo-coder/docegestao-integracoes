@@ -111,7 +111,7 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--soft)}
 input.fill{background:color-mix(in srgb,var(--acc) 10%,transparent);transition:background .4s}.ebus{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap}.ebus .btn{min-height:44px}.esec{font-size:15px;margin:22px 0 10px;padding-top:16px;border-top:1px solid var(--line)}
 .egrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}.egrid .c2{grid-column:span 2}.egrid .c3{grid-column:span 3}.egrid .c4{grid-column:span 4}@media(max-width:640px){.egrid{grid-template-columns:repeat(2,minmax(0,1fr))}.egrid .c3,.egrid .c4{grid-column:span 2}.egrid .c2{grid-column:span 1}}
 .hdia{display:grid;grid-template-columns:140px minmax(0,1fr);gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.hdia:last-child{border-bottom:0}.hdia .sw2{display:flex;gap:8px;align-items:center;font-weight:700;color:var(--ink);margin:0;font-size:15px}.hdia .sw2 input{flex:none}
-.hfx{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.hfx input[type=time]{width:auto;min-width:108px}.hfx .x{min-height:36px;padding:4px 10px}.hfec{color:var(--mute);font-size:14px}
+.hfx{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.hfx input[type=time],.hfx input[data-hora]{width:auto;min-width:108px;max-width:120px}.hfx .x{min-height:36px;padding:4px 10px}.hfec{color:var(--mute);font-size:14px}
 .ctbox{min-width:0}.ctnovo{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:10px;margin-top:8px;padding:10px;border:1px dashed var(--line);border-radius:12px}.ctl{display:grid;gap:8px}.ctl .ctr{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) auto;gap:8px;align-items:end}@media(max-width:640px){.ctl .ctr{grid-template-columns:1fr 1fr}}
 .rcd .ch{margin-bottom:12px;flex-wrap:wrap;row-gap:2px}.rcd .ch h2{white-space:nowrap}.rcd table th,.rcd table td{white-space:nowrap}.rk{margin:0;padding:0;list-style:none}.rk li{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--line)}.rk li:last-child{border-bottom:0}
 .rkn{width:20px;color:var(--mute);font-weight:700;flex:none;padding-top:1px}.rkb{flex:1;min-width:0}.rkt{display:flex;justify-content:space-between;gap:10px}
@@ -647,7 +647,14 @@ document.addEventListener('focusin',e=>{const el=e.target;if(!ehDecimal(el)||!el
 document.addEventListener('focusout',e=>{const el=e.target;if(ehDecimal(el)&&!casas(el)&&el.value.endsWith(','))el.value=el.value.slice(0,-1)},true);
 const rsTodos=()=>document.querySelectorAll('input[inputmode="decimal"]:not([data-rsok])').forEach(el=>{el.dataset.rsok='1';if(!el.value.trim()||document.activeElement===el)return;const c=casas(el);el.value=c?fixa(num(el.value),c):livreFmt(el.value)});
 const cbxTodos=()=>document.querySelectorAll('select[data-cli]:not([data-cbx]),select[data-busca]:not([data-cbx])').forEach(cbxMonta);
-new MutationObserver(()=>{cliAtalhos();cbxTodos();rsTodos()}).observe(document.body,{childList:true,subtree:true});
+/* Campos de horário: digitação direta (1430 → 14:30), sem precisar pular de hora para minuto */
+const fmtHora=(v,fim)=>{let d=String(v||'').replace(/\D/g,'').slice(0,4);if(!d)return '';if(d.length===1&&+d>2)d='0'+d;
+  if(fim){if(d.length<=2)d=d.padStart(2,'0')+'00';else if(d.length===3)d='0'+d;let h=Math.min(23,+d.slice(0,2)),m=Math.min(59,+d.slice(2));return String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')}
+  return d.length>2?d.slice(0,2)+':'+d.slice(2):d};
+function horaTodos(){document.querySelectorAll('input[type=time]').forEach(i=>{const v=i.value;i.type='text';i.dataset.hora='1';i.inputMode='numeric';i.maxLength=5;i.autocomplete='off';if(!i.placeholder)i.placeholder='hh:mm';i.value=v;
+  i.addEventListener('input',e=>{if(e.inputType&&e.inputType.startsWith('delete'))return;const n=fmtHora(i.value);if(n!==i.value)i.value=n});
+  i.addEventListener('blur',()=>{const n=fmtHora(i.value,true);if(n!==i.value){i.value=n;i.dispatchEvent(new Event('input',{bubbles:true}));i.dispatchEvent(new Event('change',{bubbles:true}))}})})}
+new MutationObserver(()=>{cliAtalhos();cbxTodos();rsTodos();horaTodos()}).observe(document.body,{childList:true,subtree:true});
 function confirmar(msg,fn,ok){openModal(`<h2>${esc(msg)}</h2>${ok?'':'<p class="muted">Esta ação não pode ser desfeita.</p>'}<div class="acts"><button class="btn g" id="cn">Cancelar</button><button class="btn ${!ok||/^(apagar|excluir|remover|estornar|cancelar pedido)/i.test(ok)?'perigo':''}" id="cy">${esc(ok||'Apagar')}</button></div>`,m=>{m.querySelector('#cn').onclick=closeModal;m.querySelector('#cy').onclick=async()=>{closeModal();await fn()}})}
 const field=(id,lab,val,type='text',extra='')=>`<div><label for="${id}">${lab}</label><input id="${id}" type="${type}" value="${esc(val)}" ${extra}></div>`;
 // desconto em R$ ou %
@@ -1386,6 +1393,8 @@ VIEWS.relatorios={
    A cada versão que vai para a produção, acrescente um item NO TOPO (id = data + letra).
    tipo: 'novo' | 'melhoria' | 'correcao'; admin:true = só aparece para o administrador. */
 const NOVIDADES=[
+  {id:'2026-12-16g',dia:'2026-12-16',titulo:'Horário mais rápido de digitar',itens:[
+    ['melhoria','Nos campos de horário, é só digitar os números: 1430 vira 14:30 sozinho, sem precisar clicar nos minutos. Digitar só 9 vira 09:00.']]},
   {id:'2026-12-16f',dia:'2026-12-16',titulo:'Impressão em lote',itens:[
     ['novo','Na lista de Pedidos, marque os pedidos (ou use a lista inteira) e toque em Imprimir em lote. Dá para escolher os marcados, os não impressos ou todos, e a via da produção, a do cliente ou as duas.']]},
   {id:'2026-12-16e',dia:'2026-12-16',titulo:'Pedidos: lançados hoje e impressos',itens:[
