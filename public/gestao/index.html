@@ -229,6 +229,7 @@ a.wai{display:inline-flex;align-items:center;justify-content:center;width:40px;h
 #ov.open{display:flex}
 #ov2{position:fixed;inset:0;background:rgb(20 8 10/.45);display:none;align-items:flex-start;justify-content:center;padding:8vh 12px;overflow:auto;z-index:40}#ov2.open{display:flex}#md2{background:var(--panel);border-radius:22px;padding:24px;width:min(520px,100%);box-shadow:0 30px 80px rgb(0 0 0/.35);border:1px solid var(--line)}
 .psal{margin-top:5px;padding:6px 10px;border-radius:10px;background:var(--soft);color:var(--ink)}
+.cmdl{margin:0 0 6px}.cmdl li{padding:0}.cmdl button{all:unset;box-sizing:border-box;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;padding:12px 4px}.cmdl button:hover{background:var(--soft)}
 .clirow{display:flex;gap:8px;align-items:stretch}.btn.bmais{padding:0 12px;min-width:44px;min-height:44px;font-size:20px;font-weight:700;flex:none}.clirow select,.clirow .cbx{flex:1;min-width:0}
 .cbx{position:relative;display:block;min-width:0}.cbx>input{width:100%;padding-right:30px}.cbx::after{content:"";position:absolute;right:12px;top:50%;width:7px;height:7px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:translateY(-70%) rotate(45deg);pointer-events:none}.cbx .sgi small{display:inline;margin-left:8px}.clirow .btn{white-space:nowrap;flex:none}
 #md{background:var(--panel);border-radius:22px;padding:24px;width:min(780px,100%);box-shadow:0 30px 80px rgb(0 0 0/.3);border:1px solid var(--line)}
@@ -1385,6 +1386,10 @@ VIEWS.relatorios={
    A cada versão que vai para a produção, acrescente um item NO TOPO (id = data + letra).
    tipo: 'novo' | 'melhoria' | 'correcao'; admin:true = só aparece para o administrador. */
 const NOVIDADES=[
+  {id:'2026-12-15n',dia:'2026-12-15',titulo:'Mesas com várias comandas',itens:[
+    ['novo','Uma mesa pode ter várias comandas, cada uma com conta separada (ex.: casais na mesma mesa). Dentro da comanda, use "+ Nova comanda" e troque entre elas pelas abas no alto.'],
+    ['novo','Com a mesa aberta, dá para incluir ou trocar o cliente e dar um nome à comanda.'],
+    ['melhoria','Os produtos da mesa aparecem em lista, igual ao Balcão, com categorias e opção de grade.']]},
   {id:'2026-12-15m',dia:'2026-12-15',titulo:'Entregas redesenhada',itens:[
     ['melhoria','Tela de Entregas refeita para celular e computador: abas grandes (Para pegar, Com entregador, Entregues hoje), cartões com número, cliente e horário numa linha, endereço com ícone, e botões Mapa, WhatsApp e Pegar/Entregue no rodapé do cartão.'],
     ['melhoria','No celular, o topo ficou mais enxuto: o botão Nova venda mostra só o +.']]},
@@ -2295,11 +2300,11 @@ function cupomPedido(p,cfg,precos){const C=Cupom(cfg);const o=origemDe(p);const 
     C.lr('Valor total do pedido:',brl(tot));if(pg>0.004)C.lr('Ja pago:','-'+brl(pg));C.hr().lr('Cobrar do cliente:',brl(falta),{b:true})}
   return C.pe(precos)}
 function cupomConta(c,cfg){const C=Cupom(cfg);const sub=totalItens(c.itens);const pes=num(c.pessoas)||1;
-  C.topo('MESA '+c.mesaNumero,['Conferencia de conta',agoraTxt()]);
+  C.topo(mesaRot(c).toUpperCase(),['Conferencia de conta',agoraTxt()]);
   (c.itens||[]).forEach(i=>C.item(i.qtd,i.nome,num(i.qtd)*num(i.preco)));C.hr();
   C.lr('Consumo',brl(sub));C.lr('Servico 10% (opcional)',brl(sub*.1));C.lr('TOTAL com servico',brl(sub*1.1),{b:true});
   if(pes>1)C.lr('Por pessoa ('+pes+')',brl(sub*1.1/pes));return C.pe()}
-function cupomProdMesa(c,itens,cfg){const C=Cupom(cfg);C.topo('MESA '+c.mesaNumero,['Via da producao',agoraTxt()]);
+function cupomProdMesa(c,itens,cfg){const C=Cupom(cfg);C.topo(mesaRot(c).toUpperCase(),['Via da producao',agoraTxt()]);
   itens.forEach(i=>C.item(i.qtd,i.nome,null,i.obs));return C.hr().c(agoraTxt())}
 function cupomOrc(o,cfg){const C=Cupom(cfg);C.topo('ORCAMENTO #'+o.numero,['Emitido em '+fdate(today()),o.validade?'Valido ate '+fdate(o.validade):'']);
   if(o.clienteId||o.clienteNome)C.l('Cliente: '+clienteNome(o));if(o.evento)C.l('Entrega/evento: '+fdate(o.evento)+(o.hora?' '+o.hora:''),{b:true});if(o.tipoEntrega)C.l(entregaTxt(o));C.hr();
@@ -2445,7 +2450,10 @@ function relatorioModal(){
 }
 
 /* ================= MESAS ================= */
-const comandaDe=mid=>S.comandas.find(c=>c.aberta&&c.mesaId===mid);
+const comandasDe=mid=>S.comandas.filter(c=>c.aberta&&c.mesaId===mid).sort((a,b)=>(a.abertaEm||0)-(b.abertaEm||0));
+const comandaDe=mid=>comandasDe(mid)[0];
+const cmdNome=c=>{if(c.nome)return c.nome;const cl=c.clienteId&&byId('clientes',c.clienteId);if(cl)return cl.nome.split(' ')[0];const l=comandasDe(c.mesaId);return l.length>1||c.nComanda?'Comanda '+(c.nComanda||l.findIndex(x=>x.id===c.id)+1):''};
+const mesaRot=c=>'Mesa '+c.mesaNumero+(cmdNome(c)?' · '+cmdNome(c):'');
 const minutos=ts=>{const m=Math.floor((Date.now()-ts)/60000);return m<60?m+' min':Math.floor(m/60)+'h'+String(m%60).padStart(2,'0')};
 let filaCmd=Promise.resolve();
 const salvaCmd=c=>filaCmd=filaCmd.then(()=>save('comandas',c)).catch(()=>{});
@@ -2455,16 +2463,16 @@ VIEWS.mesas={
   bind(){$('#mcfg').onclick=configMesas},
   fill(){
     const ms=[...S.mesas].sort((a,b)=>num(a.numero)-num(b.numero));
-    const ab=S.comandas.filter(c=>c.aberta);
-    $('#msub').textContent=ms.length?`${ab.length} de ${ms.length} mesas ocupadas`:'Cadastre as mesas do salão para começar.';
+    const ab=S.comandas.filter(c=>c.aberta);const nOc=new Set(ab.map(c=>c.mesaId)).size;
+    $('#msub').textContent=ms.length?`${nOc} de ${ms.length} mesas ocupadas`+(ab.length>nOc?` · ${ab.length} comandas abertas`:''):'Cadastre as mesas do salão para começar.';
     const t=today();const fech=S.vendas.filter(v=>v.dia===t&&v.mesaId);
-    $('#mkp').innerHTML=[['Consumo nas mesas abertas',brl(ab.reduce((s,c)=>s+totalItens(c.itens),0)),'hot','mesas',qtdTxt(ab.length,'mesa aberta','mesas abertas')],['Mesas ocupadas',ab.length+' de '+ms.length,'','clientes',ms.length?Math.round(ab.length/ms.length*100)+'% do salão':'nenhuma mesa cadastrada'],['Contas fechadas hoje',brl(fech.reduce((s,v)=>s+num(v.total),0)),'','dinheiro',qtdTxt(fech.length,'conta','contas')]]
+    $('#mkp').innerHTML=[['Consumo nas mesas abertas',brl(ab.reduce((s,c)=>s+totalItens(c.itens),0)),'hot','mesas',qtdTxt(ab.length,'comanda aberta','comandas abertas')],['Mesas ocupadas',nOc+' de '+ms.length,'','clientes',ms.length?Math.round(nOc/ms.length*100)+'% do salão'+(ab.length>nOc?' · '+ab.length+' comandas':''):'nenhuma mesa cadastrada'],['Contas fechadas hoje',brl(fech.reduce((s,v)=>s+num(v.total),0)),'','dinheiro',qtdTxt(fech.length,'conta','contas')]]
       .map(([tt,n,c,ic,sub])=>kpiCard(tt,n,sub,ic,c)).join('');
-    $('#mgr').innerHTML=ms.length?ms.map(m=>{const c=comandaDe(m.id);
-      return c?`<button class="mesa ${c.contaPedida?'conta':'ocup'}" data-id="${esc(m.id)}"><span class="nm">${esc(m.numero)}</span><span class="small">${c.contaPedida?'Conta pedida':'Ocupada'} · ${minutos(c.abertaEm)}</span><span class="small muted">${num(c.pessoas)||1} pessoa(s)${(c.itens||[]).some(i=>!i.enviado)?' · itens a enviar':''}</span><span class="tt">${brl(totalItens(c.itens))}</span></button>`
+    $('#mgr').innerHTML=ms.length?ms.map(m=>{const cs=comandasDe(m.id);const c=cs[0];const cp=cs.some(x=>x.contaPedida);
+      return c?`<button class="mesa ${cp?'conta':'ocup'}" data-id="${esc(m.id)}"><span class="nm">${esc(m.numero)}</span><span class="small">${cp?'Conta pedida':'Ocupada'} · ${minutos(c.abertaEm)}</span><span class="small muted">${cs.length>1?cs.length+' comandas · ':''}${cs.reduce((s,x)=>s+(num(x.pessoas)||1),0)} pessoa(s)${cs.some(x=>(x.itens||[]).some(i=>!i.enviado))?' · itens a enviar':''}</span><span class="tt">${brl(cs.reduce((s,x)=>s+totalItens(x.itens),0))}</span></button>`
         :`<button class="mesa livre" data-id="${esc(m.id)}"><span class="nm">${esc(m.numero)}</span><span class="small">Livre</span><span class="small">${num(m.lugares)?esc(m.lugares)+' lugares':''}</span><span class="tt" style="color:inherit;font-size:15px">Abrir mesa</span></button>`}).join('')
       :`<div class="card empty" style="grid-column:1/-1"><b>Nenhuma mesa cadastrada</b>Use Configurar mesas para criar as mesas do salão.</div>`;
-    $('#mgr').querySelectorAll('.mesa').forEach(b=>b.onclick=()=>{const m=byId('mesas',b.dataset.id);const c=comandaDe(m.id);c?abrirComanda(c):abrirMesa(m)});
+    $('#mgr').querySelectorAll('.mesa').forEach(b=>b.onclick=()=>{const m=byId('mesas',b.dataset.id);const cs=comandasDe(m.id);cs.length===1?abrirComanda(cs[0]):cs.length?escolheComanda(m):abrirMesa(m)});
   }
 };
 function configMesas(){
@@ -2484,12 +2492,17 @@ function configMesas(){
     $('#mls').querySelectorAll('[data-x]').forEach(b=>b.onclick=async()=>{await del('mesas',b.dataset.x);closeModal();configMesas()});
   });
 }
-function abrirMesa(m){
-  openModal(`<h2>Abrir mesa ${esc(m.numero)}</h2><div class="fg">${field('mps','Pessoas',String(m.lugares||2),'number','min="1"')}<div><label for="mcl">Cliente (opcional)</label><select id="mcl" data-cli>${clienteOpts('')}</select></div></div>
+function escolheComanda(m){const cs=comandasDe(m.id);
+  openModal(`<h2>Mesa ${esc(m.numero)} · ${cs.length} comandas</h2><ul class="list cmdl">${cs.map(c=>`<li><button type="button" data-c="${esc(c.id)}"><span><b>${esc(cmdNome(c)||'Comanda')}</b><br><span class="small muted">${num(c.pessoas)||1} pessoa(s) · ${minutos(c.abertaEm)}${c.contaPedida?' · conta pedida':''}</span></span><b class="num">${brl(totalItens(c.itens))}</b></button></li>`).join('')}</ul>
+   <div class="acts"><button class="btn g" id="mxc">Fechar</button><button class="btn" id="mnc"><svg class="i"><use href="#i-plus"/></svg>Nova comanda nesta mesa</button></div>`,()=>{
+    $('#mxc').onclick=closeModal;$('#mnc').onclick=()=>{closeModal();abrirMesa(m)};
+    document.querySelectorAll('.cmdl [data-c]').forEach(b=>b.onclick=()=>{const c=byId('comandas',b.dataset.c);closeModal();if(c)abrirComanda(c)})})}
+function abrirMesa(m){const n=comandasDe(m.id).length;
+  openModal(`<h2>${n?'Nova comanda · Mesa '+esc(m.numero):'Abrir mesa '+esc(m.numero)}</h2>${n?`<p class="small muted" style="margin-top:-6px">A mesa já tem ${qtdTxt(n,'comanda aberta','comandas abertas')}. Esta comanda tem conta separada.</p>`:''}<div class="fg">${field('mps','Pessoas',String(n?1:(m.lugares||2)),'number','min="1"')}${field('mnm','Nome da comanda (opcional)','','text','placeholder="'+(n?'Ex.: João ou Comanda '+(n+1):'Ex.: Família Souza')+'"')}<div class="sp2"><label for="mcl">Cliente (opcional)</label><select id="mcl" data-cli>${clienteOpts('')}</select></div></div>
    <div class="acts"><button class="btn g" id="mxc">Cancelar</button><button class="btn" id="mab">Abrir comanda</button></div>`,()=>{
     $('#mxc').onclick=closeModal;
-    $('#mab').onclick=async()=>{if(comandaDe(m.id)){closeModal();return}const c={mesaId:m.id,mesaNumero:String(m.numero),pessoas:num(val('mps'))||1,clienteId:$('#mcl').value,abertaEm:Date.now(),aberta:true,itens:[]};
-      const id=await save('comandas',c);closeModal();abrirComanda({...c,id})};
+    $('#mab').onclick=async()=>{const b=$('#mab');b.disabled=true;const c={mesaId:m.id,mesaNumero:String(m.numero),nome:val('mnm'),nComanda:comandasDe(m.id).length+1,pessoas:num(val('mps'))||1,clienteId:$('#mcl').value,abertaEm:Date.now(),aberta:true,itens:[]};
+      try{const id=await save('comandas',c);closeModal();abrirComanda({...c,id})}catch{b.disabled=false}};
   });
 }
 function abrirComanda(c0){
@@ -2498,38 +2511,53 @@ function abrirComanda(c0){
   const lista=()=>{
     $('#cmi').innerHTML=c.itens.length?c.itens.map((i,k)=>`<div class="cl"><span><b>${esc(i.nome)}</b>${i.enviado?'':'<span class="novo">novo</span>'}<br><span class="small muted">${brl(i.preco)}${i.obs?' · '+esc(i.obs):''}</span></span><span class="qty"><button data-k="${k}" data-d="-1" aria-label="Menos">−</button><b style="min-width:22px;text-align:center">${i.qtd}</b><button data-k="${k}" data-d="1" aria-label="Mais">+</button></span><b class="num">${brl(i.qtd*i.preco)}</b></div>`).join(''):'<p class="muted">Nenhum item ainda. Toque nos produtos ao lado.</p>';
     $('#cmi').querySelectorAll('.qty button').forEach(b=>b.onclick=()=>{const i=c.itens[b.dataset.k];i.qtd+=Number(b.dataset.d);if(i.qtd<=0)c.itens.splice(b.dataset.k,1);mudou()});
-    const tot=totalItens(c.itens);$('#cmt').textContent=brl(tot);
+    const tot=totalItens(c.itens);$('#cmt').textContent=brl(tot);if($('#cmtab'))$('#cmtab').textContent=brl(tot);
     $('#cme').disabled=!c.itens.some(i=>!i.enviado);$('#cmim').disabled=!c.itens.length;$('#cmf').disabled=!c.itens.length;
     $('#cmpp').textContent=(num(c.pessoas)||1)>1?brl(tot/(num(c.pessoas)||1))+' por pessoa':'';
   };
-  const grade=()=>{const f=ps.filter(p=>!q||p.nome.toLowerCase().includes(q.toLowerCase()));
-    $('#cmp').innerHTML=f.map(p=>`<button class="prod" data-id="${esc(p.id)}">${p.foto?fotoProd(p):''}<b>${esc(p.nome)}</b><span class="p">${brl(p.preco)}</span></button>`).join('')||'<p class="muted">Nenhum produto.</p>';
-    $('#cmp').querySelectorAll('.prod').forEach(b=>b.onclick=()=>{const p=ps.find(x=>x.id===b.dataset.id);const obs=val('cmo');const i=c.itens.find(x=>x.produtoId===p.id&&!x.enviado&&(x.obs||'')===obs);i?i.qtd++:c.itens.push({produtoId:p.id,nome:p.nome,preco:num(p.preco),qtd:1,obs,enviado:false});$('#cmo').value='';mudou()})};
+  let cat='';const cats=[...new Set(ps.map(p=>p.categoria).filter(Boolean))].sort();
+  const grade=()=>{const f=ps.filter(p=>(!cat||p.categoria===cat)&&(!q||p.nome.toLowerCase().includes(q.toLowerCase())));
+    $('#cmvw').innerHTML=[['lista','Lista'],['grade','Grade']].map(([k,n])=>`<button type="button" class="${cx.vw===k?'on':''}" data-v="${k}" aria-pressed="${cx.vw===k}">${n}</button>`).join('');
+    $('#cmvw').querySelectorAll('button').forEach(b=>b.onclick=()=>{cx.vw=b.dataset.v;try{localStorage.setItem('dg-cx-vista',cx.vw)}catch{}grade()});
+    $('#cmc').innerHTML=cats.length?['',...cats].map(k=>`<button type="button" class="chip ${cat===k?'on':''}" data-c="${esc(k)}">${k?esc(k):'Todos'}</button>`).join(''):'';
+    $('#cmc').querySelectorAll('button').forEach(b=>b.onclick=()=>{cat=b.dataset.c;grade()});
+    const qtdC=id=>c.itens.filter(i=>i.produtoId===id).reduce((s,i)=>s+i.qtd,0);
+    $('#cmp').className=cx.vw==='lista'?'plist':'prods';
+    $('#cmp').innerHTML=f.length?(cx.vw==='lista'?f.map(p=>`<button class="pli" data-id="${esc(p.id)}">${fotoProd(p)}<span class="nm"><b>${esc(p.nome)}</b><span>${esc(p.categoria||'')}</span></span>${qtdC(p.id)?`<span class="qn">${qtdC(p.id)}</span>`:''}<span class="pr">${brl(p.preco)}</span><span class="add" aria-hidden="true">+</span></button>`).join(''):f.map(p=>`<button class="prod" data-id="${esc(p.id)}">${p.foto?fotoProd(p):`<span class="av">${esc((p.nome||"?").trim().charAt(0).toUpperCase())}</span>`}<b>${esc(p.nome)}</b><span class="p">${brl(p.preco)}</span></button>`).join('')):'<p class="muted">Nenhum produto.</p>';
+    $('#cmp').querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>{const p=ps.find(x=>x.id===b.dataset.id);const obs=val('cmo');const i=c.itens.find(x=>x.produtoId===p.id&&!x.enviado&&(x.obs||'')===obs);i?i.qtd++:c.itens.push({produtoId:p.id,nome:p.nome,preco:num(p.preco),qtd:1,obs,enviado:false});$('#cmo').value='';mudou();grade()})};
   const mudou=()=>{lista();salvaCmd(c)};
-  openModal(`<div class="bar" style="margin-bottom:10px"><h2 class="grow" style="margin:0">Mesa ${esc(c.mesaNumero)}</h2><span class="tag">${minutos(c.abertaEm)} aberta</span></div>
-   <div class="cmd"><div><div class="srch"><svg class="i"><use href="#i-busca"/></svg><input id="cmq" type="search" placeholder="Buscar produto…" autocomplete="off"></div>
-     <input id="cmo" placeholder="Observação para o próximo item (ex.: sem açúcar)" style="margin-top:8px"><div class="prods" id="cmp"></div></div>
-    <div><div class="row">${field('cmps','Pessoas',String(c.pessoas||1),'number','min="1"')}<div><label for="cmmv">Trocar de mesa</label><select id="cmmv"><option value="">Manter</option>${S.mesas.filter(m=>m.id!==c.mesaId&&!comandaDe(m.id)).sort((a,b)=>num(a.numero)-num(b.numero)).map(m=>`<option value="${esc(m.id)}">Mesa ${esc(m.numero)}</option>`).join('')}</select></div></div>
+  const irmas=comandasDe(c.mesaId);
+  openModal(`<div class="bar" style="margin-bottom:10px"><h2 class="grow" style="margin:0">${esc(mesaRot(c))}</h2><span class="tag">${minutos(c.abertaEm)} aberta</span></div>
+   <div class="chips cmdt" style="margin:-2px 0 12px;padding:0">${irmas.map(x=>`<button type="button" class="chip ${x.id===c.id?'on':''}" data-c="${esc(x.id)}">${esc(cmdNome(x)||'Comanda 1')} <span class="muted small" ${x.id===c.id?'id="cmtab"':''}>${brl(totalItens(x.id===c.id?c.itens:x.itens))}</span></button>`).join('')}<button type="button" class="chip" id="cmnv" title="Nova comanda nesta mesa" aria-label="Nova comanda nesta mesa"><b>+</b> Nova comanda</button></div>
+   <div class="cmd"><div><div style="display:flex;gap:8px;align-items:stretch"><div class="srch" style="flex:1;min-width:0"><svg class="i"><use href="#i-busca"/></svg><input id="cmq" type="search" placeholder="Buscar produto…" autocomplete="off"></div><span class="dseg" id="cmvw" role="group" aria-label="Exibição"></span></div>
+     <div class="chips" id="cmc" style="margin-top:10px;padding:0"></div>
+     <input id="cmo" placeholder="Observação para o próximo item (ex.: sem açúcar)" style="margin-top:8px"><div class="plist" id="cmp"></div></div>
+    <div><div class="row">${field('cmnm','Nome da comanda',c.nome||'','text','placeholder="'+esc(cmdNome({...c,nome:''})||'Ex.: João')+'"')}${field('cmps','Pessoas',String(c.pessoas||1),'number','min="1"')}</div>
+     <div style="margin-top:10px"><label for="cmcl">Cliente</label><select id="cmcl" data-cli>${clienteOpts(c.clienteId||'')}</select></div><div style="margin-top:10px"><div><label for="cmmv">Trocar de mesa</label><select id="cmmv"><option value="">Manter</option>${S.mesas.filter(m=>m.id!==c.mesaId).sort((a,b)=>num(a.numero)-num(b.numero)).map(m=>`<option value="${esc(m.id)}">Mesa ${esc(m.numero)}${comandaDe(m.id)?' (ocupada)':''}</option>`).join('')}</select></div></div>
      <div id="cmi" style="margin-top:8px"></div>
      <div class="tot"><span>Consumo</span><span id="cmt"></span></div><div class="muted small" id="cmpp" style="text-align:right"></div></div></div>
    <div class="acts"><button class="btn l del" id="cmx">Cancelar comanda</button><button class="btn g" id="cmcp">${c.contaPedida?'Desmarcar conta pedida':'Conta pedida'}</button><button class="btn g" id="cmim">Imprimir conta</button><button class="btn g" id="cme">Enviar para a produção</button><button class="btn" id="cmf">Fechar conta</button></div>`,()=>{
     lista();grade();
     $('#cmq').oninput=e=>{q=e.target.value;grade()};
     $('#cmps').onchange=e=>{c.pessoas=num(e.target.value)||1;mudou()};
-    $('#cmmv').onchange=e=>{const m=byId('mesas',e.target.value);if(!m)return;c.mesaId=m.id;c.mesaNumero=String(m.numero);salvaCmd(c);closeModal();toast('Comanda movida para a mesa '+m.numero)};
+    $('#cmnm').onchange=e=>{c.nome=e.target.value.trim();salvaCmd(c);document.querySelector('#md h2').textContent=mesaRot(c)};
+    $('#cmcl').onchange=e=>{c.clienteId=e.target.value;salvaCmd(c);document.querySelector('#md h2').textContent=mesaRot(c);toast(c.clienteId?'Cliente ligado à comanda':'Cliente tirado da comanda')};
+    document.querySelectorAll('.cmdt [data-c]').forEach(b=>b.onclick=async()=>{if(b.dataset.c===c.id)return;await filaCmd;const x=byId('comandas',b.dataset.c);closeModal();if(x)abrirComanda(x)});
+    $('#cmnv').onclick=async()=>{await filaCmd;const m=byId('mesas',c.mesaId);closeModal();if(m)abrirMesa(m)};
+    $('#cmmv').onchange=e=>{const m=byId('mesas',e.target.value);if(!m)return;const oc=comandasDe(m.id).length;c.mesaId=m.id;c.mesaNumero=String(m.numero);if(oc)c.nComanda=oc+1;salvaCmd(c);closeModal();toast('Comanda movida para a mesa '+m.numero+(oc?' (a mesa já tinha comanda: as contas continuam separadas)':''))};
     $('#cmcp').onclick=()=>{c.contaPedida=!c.contaPedida;salvaCmd(c);closeModal()};
     $('#cme').onclick=async()=>{const novos=c.itens.filter(i=>!i.enviado);if(!novos.length)return;const d=new Date();
-      await save('pedidos',{origem:'mesa',titulo:'Mesa '+c.mesaNumero,comandaId:c.id,clienteId:c.clienteId||'',entrega:today(),hora:String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'),etapa:'fila',valor:0,pago:0,itens:novos.map(i=>({produtoId:i.produtoId,nome:i.nome,qtd:i.qtd,preco:i.preco})),obs:novos.filter(i=>i.obs).map(i=>i.nome+': '+i.obs).join('\n')});
+      await save('pedidos',{origem:'mesa',titulo:mesaRot(c),comandaId:c.id,clienteId:c.clienteId||'',entrega:today(),hora:String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'),etapa:'fila',valor:0,pago:0,itens:novos.map(i=>({produtoId:i.produtoId,nome:i.nome,qtd:i.qtd,preco:i.preco})),obs:novos.filter(i=>i.obs).map(i=>i.nome+': '+i.obs).join('\n')});
       c.itens.forEach(i=>i.enviado=true);mudou();toast(novos.length+' item(ns) enviados para a produção');
       if(impAuto()&&impCfg().producao)imprimir([cupomProdMesa(c,novos,impCfg())],'producao-mesa-'+c.mesaNumero+'.pdf')};
     $('#cmim').onclick=()=>imprimir([cupomConta(c,impCfg())],'conta-mesa-'+c.mesaNumero+'.pdf');
     $('#cmf').onclick=async()=>{await filaCmd;closeModal();fecharConta(c)};
-    $('#cmx').onclick=()=>confirmar('Cancelar a comanda da mesa '+c.mesaNumero+'?',async()=>{await filaCmd;await del('comandas',c.id);toast('Comanda cancelada')});
+    $('#cmx').onclick=()=>confirmar('Cancelar a comanda '+mesaRot(c)+'?',async()=>{await filaCmd;await del('comandas',c.id);toast('Comanda cancelada')});
   });
 }
 function fecharConta(c){
   let pag='pix';const sub=totalItens(c.itens);
-  openModal(`<h2>Fechar conta · Mesa ${esc(c.mesaNumero)}</h2>
+  openModal(`<h2>Fechar conta · ${esc(mesaRot(c))}</h2>
    <ul class="list" style="margin-bottom:12px">${c.itens.map(i=>`<li><span>${i.qtd}× ${esc(i.nome)}</span><b>${brl(i.qtd*i.preco)}</b></li>`).join('')}</ul>
    <div class="fg"><div><label for="fsv">Taxa de serviço</label><select id="fsv"><option value="0">Sem taxa</option><option value="10">10%</option></select></div>${descUI('fds','','v')}${field('fdv','Dividir por','1','number','min="1"')}<div id="frw">${field('frc','Valor recebido','','text','inputmode="decimal"')}</div></div>
    <div class="pays" id="fpg"></div>
@@ -2547,10 +2575,10 @@ function fecharConta(c){
     $('#fok').onclick=async()=>{const {sv,tot,rec,ds}=calc();if(pag==='dinheiro'&&rec&&rec<tot){toast('Valor recebido menor que o total.');return}
 
       $('#fok').disabled=true;
-      try{const vd={dia:today(),origem:'mesa',mesaId:c.mesaId,mesaNumero:c.mesaNumero,comandaId:c.id,itens:c.itens.map(i=>({produtoId:i.produtoId,nome:i.nome,preco:i.preco,qtd:i.qtd})),subtotal:sub,servico:sv,desconto:ds,...(descTipo('fds')==='p'&&num(val('fds'))?{descontoPct:num(val('fds'))}:{}),total:tot,pagamento:pag,recebido:rec||tot,troco:Math.max(0,rec-tot),clienteId:c.clienteId||''};const vid=await save('vendas',vd);if(pag==='permuta')await usaPerm(c.clienteId,tot,{vendaId:vid,desc:'Mesa '+c.mesaNumero});
+      try{const vd={dia:today(),origem:'mesa',mesaId:c.mesaId,mesaNumero:c.mesaNumero,comandaId:c.id,comandaNome:cmdNome(c)||'',itens:c.itens.map(i=>({produtoId:i.produtoId,nome:i.nome,preco:i.preco,qtd:i.qtd})),subtotal:sub,servico:sv,desconto:ds,...(descTipo('fds')==='p'&&num(val('fds'))?{descontoPct:num(val('fds'))}:{}),total:tot,pagamento:pag,recebido:rec||tot,troco:Math.max(0,rec-tot),clienteId:c.clienteId||''};const vid=await save('vendas',vd);if(pag==='permuta')await usaPerm(c.clienteId,tot,{vendaId:vid,desc:'Mesa '+c.mesaNumero});
         await ajustaEstoque(c.itens,-1);if(impAuto())imprimir([cupomVenda({...vd,criadoEm:Date.now()},impCfg())],'cupom-mesa-'+c.mesaNumero+'.pdf');
         await save('comandas',{...c,aberta:false,contaPedida:false,fechadaEm:Date.now(),total:tot});
-        closeModal();toast('Mesa '+c.mesaNumero+' fechada: '+brl(tot)+(pag==='dinheiro'&&rec>tot?' · troco '+brl(rec-tot):''));
+        closeModal();toast(mesaRot(c)+' fechada: '+brl(tot)+(pag==='dinheiro'&&rec>tot?' · troco '+brl(rec-tot):''));
       }catch{$('#fok').disabled=false}};
   });
 }
