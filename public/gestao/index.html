@@ -233,6 +233,13 @@ a.wai{display:inline-flex;align-items:center;justify-content:center;width:40px;h
 #ci .cl{grid-template-columns:minmax(0,1fr) auto auto 92px}#ci .cl>.num{text-align:right}
 #ci{container-type:inline-size}@container (max-width:460px){#ci .cl{grid-template-columns:auto auto minmax(0,1fr);grid-template-areas:'n n t' 'p q q';row-gap:8px}#ci .cl>:nth-child(1){grid-area:n}#ci .cl>:nth-child(2){grid-area:p;flex-direction:row;gap:6px;min-height:44px}#ci .cl>:nth-child(3){grid-area:q;justify-self:start}#ci .cl>:nth-child(4){grid-area:t}}.cprb{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:78px;min-height:52px;padding:6px 8px;border:2px solid var(--line);background:var(--panel);color:var(--mute);border-radius:12px;font-size:12.5px;font-weight:800;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}.cprb .i{width:20px;height:20px}.cprb.on{background:var(--acc);border-color:var(--acc);color:#fff}
 #ci .qty button{width:40px;height:40px}
+#chb{position:fixed;right:16px;bottom:16px;z-index:19;display:flex;flex-direction:column;gap:10px;width:min(380px,calc(100vw - 32px));max-height:70vh;overflow:auto}
+.chc{background:var(--panel);border:2px solid var(--acc);border-radius:16px;padding:12px 14px;box-shadow:0 12px 30px rgb(0 0 0/.18)}.chc.atendente{border-color:#f59e0b}.chc.conta{border-color:#10b981}
+.cht{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:15px}.cht .i{width:18px;height:18px;color:var(--acc)}.chi{margin:8px 0 0;font-size:14px;display:grid;gap:2px}
+.cha{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}.cha .btn{min-height:42px}
+.chs{background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 12px;font-weight:700;font-size:13.5px}
+.mesa{position:relative}.mch{position:absolute;top:8px;right:8px;background:var(--acc);color:#fff;border-radius:999px;width:30px;height:30px;display:grid;place-items:center;animation:mchp 1.2s infinite}.mch .i{width:16px;height:16px}
+@keyframes mchp{50%{transform:scale(1.15)}}
 .ipr{margin-top:8px}.ipr .ipt{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700;color:var(--mute);margin-bottom:4px}.ipb{flex:1;height:6px;background:var(--line);border-radius:4px;overflow:hidden}.ipb i{display:block;height:100%;background:var(--ok)}
 .ipr label{display:flex;gap:8px;align-items:flex-start;font-size:14px;font-weight:600;color:var(--ink);margin:5px 0 0;cursor:pointer}.ipr label.ok span{text-decoration:line-through;color:var(--mute)}.ipr .ipok{width:100%;margin-top:8px;border:0;background:var(--ok);color:#fff;border-radius:10px;min-height:34px;font-weight:700;font-size:14px;cursor:pointer}
 .tk .mv button{flex:1;border:1px solid var(--line);background:var(--panel);border-radius:10px;min-height:34px;font-weight:700;font-size:14px}
@@ -434,7 +441,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script>
 {
-const COLS=['permutas','clientes','produtos','catalogos','orcamentos','pedidos','vendas','mesas','comandas','contas','fornecedores','lancamentos','receber','insumos','movimentos','receitas','notasEntrada','acessos','solicitacoes','clientesApp','leads'];
+const COLS=['permutas','clientes','produtos','catalogos','orcamentos','pedidos','vendas','mesas','comandas','contas','fornecedores','lancamentos','receber','insumos','movimentos','receitas','notasEntrada','acessos','solicitacoes','clientesApp','leads','chamados'];
 const S={};COLS.forEach(c=>S[c]=[]);S.cancelados=[];
 const loaded={};
 let db=null;
@@ -541,7 +548,7 @@ const VIEWS={};let cur='';
 const AJUDA={
  painel:['Painel',['Resumo do mês: saldo, previsão, quanto já entrou e quanto falta receber.','Próximos pedidos, contas a pagar e estoque baixo ficam logo abaixo. Toque em "Ver todos" para ir direto à tela.','O botão de PDF gera o relatório de vendas do período.']],
  caixa:['Balcão',['Toque nos produtos para montar a venda. Use a busca, as categorias e a opção Lista ou Grade.','Escolha o cliente (opcional), o desconto em R$ ou % e a forma de pagamento.','Clientes com "Pode deixar compras marcadas" ganham a opção Marcar: a venda vai para Contas a receber.','Cada item da venda mostra Vitrine ou Produção: toque para trocar. Só os itens em Produção vão para a cozinha; itens sem estoque suficiente já vêm em Produção.','Em Catálogos você escolhe quais produtos aparecem aqui.']],
- mesas:['Mesas',['Toque numa mesa livre para abrir a comanda.','Adicione os itens e toque em "Comanda": manda só os itens novos para a produção e imprime a comanda.','"Conta" imprime a conferência e marca a mesa como conta pedida; "Fechar conta" registra o pagamento, com taxa de serviço, desconto e divisão.','Em Configurar mesas você cria e remove mesas.']],
+ mesas:['Mesas',['Toque numa mesa livre para abrir a comanda.','Adicione os itens e toque em "Comanda": manda só os itens novos para a produção e imprime a comanda.','"Conta" imprime a conferência e marca a mesa como conta pedida; "Fechar conta" registra o pagamento, com taxa de serviço, desconto e divisão.','Em Configurar mesas você cria e remove mesas e imprime os QR Codes: o cliente pede, vê a conta e chama o atendente pelo celular. Os chamados aparecem no canto da tela com aviso sonoro; pedidos do cliente entram na comanda quando você toca em "Lançar na comanda".']],
  producao:['Produção',['Cada cartão é um pedido. Arraste entre as etapas ou use as setas; toque no cartão para ver os detalhes.','Toque no cartão para ver o pedido. Aqui não dá para mudar nada: alterações são feitas em Mesas, Encomendas ou Pedidos. Nas encomendas, marque cada item conforme fica pronto; com tudo marcado, toque em "Tudo pronto".','Os cartões ficam amarelos perto do prazo e vermelhos quando atrasam. Ajuste em "Tempos de produção".','Quando o pedido vai para Pronto ou Entregue, os ingredientes da receita saem do estoque.','Use Quadro ou Lista e filtre pela origem do pedido.']],
  orcamentos:['Encomendas',['Aqui ficam todos os orçamentos e encomendas em lista, com busca e filtro de etapa. O quadro por etapa fica no Funil de vendas.','"Nova encomenda" já entra aprovada e vai direto para a Produção e para Pedidos.','Orçamentos que passaram da validade sem resposta vão para Arquivados. Para retomar, abra e toque em Reabrir.','Escolha Retirada na loja ou Entrega, com o entregador.']],
  clientes:['Clientes',['Cadastre pessoa física (CPF) ou jurídica (CNPJ).','O WhatsApp abre a conversa com o cliente.','Em "Pode deixar compras marcadas" você libera compras para pagar depois, com limite e prazo.','Permutas com o cliente aparecem no cadastro dele.']],
@@ -572,7 +579,7 @@ function route(){
 function fitKpis(){document.querySelectorAll('.kpi .n').forEach(n=>{n.style.fontSize='';const box=n.parentElement;let f=parseFloat(getComputedStyle(n).fontSize)||26;let g=0;while(n.scrollWidth>box.clientWidth+1&&f>16&&g++<20){f-=1;n.style.fontSize=f+'px'}n.style.overflow=n.style.textOverflow='';if(n.scrollWidth>box.clientWidth+1){n.style.overflow='hidden';n.style.textOverflow='ellipsis';n.title=n.textContent}})}
 let fitT=0;const fitLogo=()=>{clearTimeout(fitT);fitT=setTimeout(fitKpis,30)};addEventListener('resize',fitLogo);
 new MutationObserver(fitLogo).observe(document.getElementById('view'),{childList:true,subtree:true});
-function refresh(){if(cur==='semacesso'||!permitido(cur)){route();return}aplicaAcesso();VIEWS[cur]?.fill()}
+function refresh(){if(cur==='semacesso'||!permitido(cur)){route();return}aplicaAcesso();VIEWS[cur]?.fill();try{chamPinta()}catch(e){console.error(e)}}
 addEventListener('hashchange',route);
 {const nb=$('#nvb'),nm=$('#nvm');const fecha=()=>{nm.hidden=true;nb.setAttribute('aria-expanded','false')};
  nb.onclick=e=>{e.stopPropagation();nm.hidden=!nm.hidden;nb.setAttribute('aria-expanded',String(!nm.hidden))};document.addEventListener('click',e=>{if(!e.target.closest('.nvw'))fecha()});
@@ -1461,7 +1468,11 @@ VIEWS.relatorios={
    A cada versão que vai para a produção, acrescente um item NO TOPO (id = data + letra).
    tipo: 'novo' | 'melhoria' | 'correcao'; admin:true = só aparece para o administrador. */
 const NOVIDADES=[
+  {id:'2026-12-16n',dia:'2026-12-16',titulo:'QR Code nas mesas',itens:[
+    ['novo','Cada mesa pode ter um QR Code (Mesas > Configurar mesas > Imprimir QR Codes). O cliente lê com o celular e vê o cardápio, faz pedidos, confere a conta e chama o atendente.'],
+    ['novo','Chamados e pedidos das mesas aparecem no canto da tela com aviso sonoro para atendentes. O pedido do cliente só vai para a comanda quando o atendente toca em "Lançar na comanda".']]},
   {id:'2026-12-16m',dia:'2026-12-16',titulo:'Mesas e Balcão',itens:[
+    ['melhoria','Venda do Balcão com item em Produção imprime a comanda na hora, só com os itens que a cozinha precisa fazer.'],
     ['melhoria','No Balcão, cada item tem um botão grande que alterna entre Vitrine e Produção: só os itens em Produção vão para a cozinha. Item com estoque menor que a quantidade já vem em Produção.'],
     ['melhoria','Botões da comanda simplificados: Cancelar comanda, Conta (imprime a conta e marca conta pedida), Comanda (envia os itens novos para a produção e imprime) e Fechar conta.'],
     ['melhoria','O título da comanda e do pedido da mesa mostra só a mesa (ex.: Mesa 3), sem o nome do cliente.']]},
@@ -2164,7 +2175,9 @@ VIEWS.caixa={
     const v={dia:today(),itens:cx.cart.map(({prod,...i})=>({...i})),subtotal:sub,desconto:dv,...(cx.dtp==='p'&&num(cx.desc)?{descontoPct:num(cx.desc)}:{}),total:tot,pagamento:cx.pag,recebido:marc?0:(num(cx.rec)||tot),troco:marc?0:Math.max(0,num(cx.rec)-tot),clienteId:cx.cli||'',...await gravaContato('ccl')};
     const prodChk=prodIts.length>0;
     try{const vid=await save('vendas',v);await ajustaEstoque(v.itens,-1);
-      if(impAuto()){const cfg=impCfg();imprimir([cupomVenda({...v,criadoEm:Date.now()},cfg),prodChk&&cfg.producao?cupomPedido({origem:'loja',titulo:'Venda no balcão',clienteId:v.clienteId,entrega:v.dia,itens:prodIts},cfg,false):null],'cupom-venda-'+v.dia+'.pdf',cfg)}
+      {const cfg=impCfg();const vias=[impAuto()?cupomVenda({...v,criadoEm:Date.now()},cfg):null,prodChk?cupomPedido({origem:'loja',titulo:'Balcão · produção',clienteId:v.clienteId,entrega:v.dia,itens:prodIts},cfg,false):null].filter(Boolean);
+        // item marcado para a produção: a comanda sai na hora, só com esses itens
+        if(vias.length)imprimir(vias,(prodChk?'producao-balcao-':'cupom-venda-')+v.dia+'.pdf',cfg)}
       if(perm)await usaPerm(cl.id,tot,{vendaId:vid,desc:'Venda no caixa'});
       if(marc)await save('receber',{descricao:'Compra marcada: '+v.itens.map(i=>i.qtd+'× '+i.nome).join(', '),clienteId:cl.id,clienteNome:cl.nome,valor:tot,pago:0,vencimento:cl.prazoMarcar?addDays(v.dia,num(cl.prazoMarcar)):v.dia,forma:'',vendaId:vid,origem:'marcado'});
       if(prodChk){await save('pedidos',{origem:'loja',vendaId:vid,titulo:prodIts.length===1?prodIts[0].nome:prodIts[0].nome+' e mais '+(prodIts.length-1),clienteId:v.clienteId,entrega:v.dia,hora:'',etapa:'fila',valor:tot,pago:tot,itens:prodIts.map(i=>({produtoId:i.produtoId,nome:i.nome,qtd:i.qtd,preco:i.preco})),obs:v.itens.length>prodIts.length?'Outros itens da venda saíram da vitrine.':''})}
@@ -2658,22 +2671,76 @@ VIEWS.mesas={
     $('#mkp').innerHTML=[['Consumo nas mesas abertas',brl(ab.reduce((s,c)=>s+totalItens(c.itens),0)),'hot','mesas',qtdTxt(ab.length,'comanda aberta','comandas abertas')],['Mesas ocupadas',nOc+' de '+ms.length,'','clientes',ms.length?Math.round(nOc/ms.length*100)+'% do salão'+(ab.length>nOc?' · '+ab.length+' comandas':''):'nenhuma mesa cadastrada'],['Contas fechadas hoje',brl(fech.reduce((s,v)=>s+num(v.total),0)),'','dinheiro',qtdTxt(fech.length,'conta','contas')]]
       .map(([tt,n,c,ic,sub])=>kpiCard(tt,n,sub,ic,c)).join('');
     $('#mgr').innerHTML=ms.length?ms.map(m=>{const cs=comandasDe(m.id);const c=cs[0];const cp=cs.some(x=>x.contaPedida);
-      return c?`<button class="mesa ${cp?'conta':'ocup'}" data-id="${esc(m.id)}"><span class="nm">${esc(m.numero)}</span><span class="small">${cp?'Conta pedida':'Ocupada'} · ${minutos(c.abertaEm)}</span><span class="small muted">${cs.length>1?cs.length+' comandas · ':''}${cs.reduce((s,x)=>s+(num(x.pessoas)||1),0)} pessoa(s)${cs.some(x=>(x.itens||[]).some(i=>!i.enviado))?' · itens a enviar':''}</span><span class="tt">${brl(cs.reduce((s,x)=>s+totalItens(x.itens),0))}</span></button>`
-        :`<button class="mesa livre" data-id="${esc(m.id)}"><span class="nm">${esc(m.numero)}</span><span class="small">Livre</span><span class="small">${num(m.lugares)?esc(m.lugares)+' lugares':''}</span><span class="tt" style="color:inherit;font-size:15px">Abrir mesa</span></button>`}).join('')
+      const chm=chamAbertos().some(x=>x.mesaId===m.id)?'<span class="mch" title="Chamado do cliente"><svg class="i"><use href="#i-sino"/></svg></span>':'';
+      return c?`<button class="mesa ${cp?'conta':'ocup'}" data-id="${esc(m.id)}">${chm}<span class="nm">${esc(m.numero)}</span><span class="small">${cp?'Conta pedida':'Ocupada'} · ${minutos(c.abertaEm)}</span><span class="small muted">${cs.length>1?cs.length+' comandas · ':''}${cs.reduce((s,x)=>s+(num(x.pessoas)||1),0)} pessoa(s)${cs.some(x=>(x.itens||[]).some(i=>!i.enviado))?' · itens a enviar':''}</span><span class="tt">${brl(cs.reduce((s,x)=>s+totalItens(x.itens),0))}</span></button>`
+        :`<button class="mesa livre" data-id="${esc(m.id)}">${chm}<span class="nm">${esc(m.numero)}</span><span class="small">Livre</span><span class="small">${num(m.lugares)?esc(m.lugares)+' lugares':''}</span><span class="tt" style="color:inherit;font-size:15px">Abrir mesa</span></button>`}).join('')
       :`<div class="card empty" style="grid-column:1/-1"><b>Nenhuma mesa cadastrada</b>Use Configurar mesas para criar as mesas do salão.</div>`;
     $('#mgr').querySelectorAll('.mesa').forEach(b=>b.onclick=()=>{const m=byId('mesas',b.dataset.id);const cs=comandasDe(m.id);cs.length===1?abrirComanda(cs[0]):cs.length?escolheComanda(m):abrirMesa(m)});
   }
 };
+/* ---------- QR Code das mesas e chamados dos clientes ---------- */
+// O cliente lê o QR (/mesa<n>?c=<código>) e pede itens, pede a conta ou chama o atendente: o servidor grava em "chamados".
+const chamAbertos=()=>(S.chamados||[]).filter(c=>!c.atendido).sort((a,b)=>(a.criadoEm||0)-(b.criadoEm||0));
+const chamTxt=c=>c.tipo==='pedido'?'pediu '+qtdTxt((c.itens||[]).reduce((s,i)=>s+num(i.qtd),0),'item','itens'):c.tipo==='conta'?'pediu a conta':'chamou o atendente';
+const chamVe=()=>{try{return permitido('mesas')}catch{return false}};
+const chamSom=()=>['atendente','admin'].includes(meuAcesso()?.perfil);
+let somCtx=null;const chamVistos=new Set();let chamUlt=0;
+document.addEventListener('pointerdown',()=>{try{somCtx=somCtx||new (window.AudioContext||window.webkitAudioContext)();if(somCtx.state!=='running')somCtx.resume().then(()=>chamPinta())}catch{}},{capture:true});
+function bip(){if(!somCtx||somCtx.state!=='running')return;const t=somCtx.currentTime;[0,.28,.56].forEach((d,i)=>{const o=somCtx.createOscillator(),g=somCtx.createGain();o.type='sine';o.frequency.value=i===2?1175:880;g.gain.setValueAtTime(.0001,t+d);g.gain.exponentialRampToValueAtTime(.5,t+d+.02);g.gain.exponentialRampToValueAtTime(.0001,t+d+.24);o.connect(g).connect(somCtx.destination);o.start(t+d);o.stop(t+d+.26)})}
+function chamPinta(){let box=$('#chb');if(!box){box=document.createElement('div');box.id='chb';box.setAttribute('role','status');box.setAttribute('aria-live','polite');document.body.appendChild(box)}
+  const l=chamVe()?chamAbertos():[];box.hidden=!l.length;if(!l.length){box.innerHTML='';return}
+  const novo=l.some(c=>!chamVistos.has(c.id));l.forEach(c=>chamVistos.add(c.id));
+  if(chamSom()&&(novo||Date.now()-chamUlt>20000)){bip();chamUlt=Date.now()}
+  const semSom=chamSom()&&(!somCtx||somCtx.state!=='running');
+  box.innerHTML=(semSom?'<div class="chs">Toque em qualquer lugar da tela para ligar o som dos chamados.</div>':'')+l.slice(0,4).map(c=>`<div class="chc ${c.tipo}" data-ch="${esc(c.id)}"><div class="cht"><svg class="i"><use href="#i-sino"/></svg><b>Mesa ${esc(c.mesaNumero||'')}</b> ${esc(chamTxt(c))}<span class="small muted"> · ${minutos(c.criadoEm)}</span></div>
+    ${c.tipo==='pedido'?`<div class="chi">${(c.itens||[]).map(i=>`<div>${esc(fmtQ(i.qtd))}× ${esc(i.nome)}${i.obs?' <span class="muted">('+esc(i.obs)+')</span>':''}</div>`).join('')}${c.obs?`<div class="muted">Obs.: ${esc(c.obs)}</div>`:''}</div>
+    <div class="cha"><button class="btn l s del" data-cr>Recusar</button><button class="btn s" data-cl>Lançar na comanda</button></div>`:`<div class="cha"><button class="btn s" data-ca>${c.tipo==='conta'?'Levar a conta':'Estou indo'}</button></div>`}</div>`).join('')+(l.length>4?`<div class="chs">E mais ${l.length-4} chamado(s).</div>`:'');
+  box.querySelectorAll('[data-ch]').forEach(el=>{const c=(S.chamados||[]).find(x=>x.id===el.dataset.ch);if(!c)return;
+    el.querySelector('[data-ca]')?.addEventListener('click',()=>chamAtende(c));
+    el.querySelector('[data-cr]')?.addEventListener('click',()=>confirmar('Recusar o pedido da mesa '+c.mesaNumero+'? Avise o cliente pessoalmente.',()=>chamAtende(c,{recusado:true}),'Recusar'));
+    el.querySelector('[data-cl]')?.addEventListener('click',()=>chamLanca(c))})}
+setInterval(()=>{try{chamPinta()}catch{}},20000);
+async function chamAtende(c,extra={}){await save('chamados',{...c,...extra,atendido:true,atendidoEm:Date.now(),atendidoPor:ME.user?.name||ME.user?.email||''});
+  if(c.tipo==='conta')for(const k of comandasDe(c.mesaId))if(!k.contaPedida)await save('comandas',{...k,contaPedida:true});
+  toast(extra.recusado?'Pedido recusado':'Chamado da mesa '+c.mesaNumero+' atendido')}
+async function chamLanca(c){const m=byId('mesas',c.mesaId);if(!m){toast('Mesa não encontrada.');return}
+  const novos=(c.itens||[]).map(i=>({produtoId:i.produtoId||'',nome:i.nome,qtd:num(i.qtd),preco:num(i.preco),...(i.obs?{obs:i.obs}:{}),enviado:false,doCliente:true}));
+  const usa=async k=>{const it=[...(k.itens||[]),...novos];await save('comandas',{...k,itens:it});await chamAtende(c);const nk=byId('comandas',k.id)||{...k,itens:it};abrirComanda(nk);toast('Itens lançados. Toque em Comanda para mandar para a produção.')};
+  const cs=comandasDe(m.id);
+  if(!cs.length){const k={mesaId:m.id,mesaNumero:String(m.numero),nComanda:1,pessoas:num(m.lugares)||1,clienteId:'',abertaEm:Date.now(),aberta:true,itens:[],viaQr:true};const id=await save('comandas',k);return usa({...k,id})}
+  if(cs.length===1)return usa(cs[0]);
+  openModal(`<h2>Mesa ${esc(m.numero)}: em qual comanda?</h2><ul class="list cmdl">${cs.map(k=>`<li><button type="button" data-c="${esc(k.id)}"><span><b>${esc(cmdNome(k)||'Comanda')}</b></span><b class="num">${brl(totalItens(k.itens))}</b></button></li>`).join('')}</ul><div class="acts"><button class="btn g" id="mxc">Cancelar</button></div>`,()=>{
+    $('#mxc').onclick=closeModal;document.querySelectorAll('.cmdl [data-c]').forEach(b=>b.onclick=()=>{const k=byId('comandas',b.dataset.c);closeModal();if(k)usa(k)})})}
+const mesaQrBase=()=>window.DG_PLATAFORMA?location.origin:'';
+const mesaQrOk=m=>/^\d{1,6}$/.test(String(m.numero??'').trim());
+const novoCodMesa=()=>{const a='abcdefghijkmnpqrstuvwxyz23456789';return [...crypto.getRandomValues(new Uint8Array(8))].map(x=>a[x%a.length]).join('')};
+const mesaUrl=m=>mesaQrBase()+'/mesa'+String(m.numero).trim()+'?c='+m.qr;
+async function qrMesas(trocar){if(!mesaQrBase()){toast('Os QR Codes funcionam no endereço próprio do sistema (Vercel), não nesta visualização.');return}if(!pdfOk()||!window.qrcode)return;
+  const ms=S.mesas.filter(mesaQrOk).sort((a,b)=>num(a.numero)-num(b.numero));if(!ms.length){toast('Cadastre mesas com número (ex.: 1, 2, 3).');return}
+  for(const m of ms)if(trocar||!m.qr){m.qr=novoCodMesa();await save('mesas',{...m})}
+  const {jsPDF}=window.jspdf;const doc=new jsPDF({unit:'mm',format:'a4'});const e=EMP;const cor=hexRgb(e.cor);const CW=95,CH=138,X0=10,Y0=10;
+  ms.forEach((m,ix)=>{const k=ix%4;if(ix&&!k)doc.addPage();const x=X0+(k%2)*CW,y=Y0+Math.floor(k/2)*CH,cx=x+CW/2;
+    doc.setDrawColor(200,190,194);doc.setLineDashPattern([1.5,1.5],0);doc.setLineWidth(.2);doc.rect(x,y,CW,CH);doc.setLineDashPattern([],0);
+    doc.setFont('helvetica','bold');doc.setFontSize(12);doc.setTextColor(90,80,84);doc.text(pdfTxt(e.nome||'Minha doceria'),cx,y+14,{align:'center'});
+    doc.setFontSize(34);doc.setTextColor(...cor);doc.text(pdfTxt('Mesa '+String(m.numero).trim()),cx,y+30,{align:'center'});
+    const q=qrcode(0,'M');q.addData(mesaUrl(m));q.make();const n=q.getModuleCount(),T=64,c=T/n,qx=cx-T/2,qy=y+38;doc.setFillColor(0,0,0);
+    for(let r=0;r<n;r++)for(let j=0;j<n;j++)if(q.isDark(r,j))doc.rect(qx+j*c,qy+r*c,c+.02,c+.02,'F');
+    doc.setFont('helvetica','bold');doc.setFontSize(12);doc.setTextColor(30,20,22);doc.text(pdfTxt('Aponte a câmera do celular'),cx,qy+T+10,{align:'center'});
+    doc.setFont('helvetica','normal');doc.setFontSize(9.5);doc.setTextColor(90,80,84);doc.text(doc.splitTextToSize(pdfTxt('Veja o cardápio, faça seu pedido, confira sua conta e chame o atendente.'),CW-16),cx,qy+T+16,{align:'center'})});
+  try{await dl.save({filename:'qrcodes-mesas.pdf',data:doc.output('blob')});toast(trocar?'Códigos novos gerados: imprima e troque os QR Codes das mesas':'PDF com os QR Codes pronto')}catch(err){if(err?.code!=='declined')toast('Não foi possível baixar o PDF aqui.')}}
 function configMesas(){
   const ms=[...S.mesas].sort((a,b)=>num(a.numero)-num(b.numero));
   openModal(`<h2>Configurar mesas</h2>
    <div class="fg">${field('mqt','Criar mesas numeradas até','', 'number','min="1" max="80" placeholder="Ex.: 12"')}${field('mlg','Lugares por mesa','4','number','min="1"')}</div>
    <button class="btn g s" id="mger">Criar mesas que faltam</button>
+   <h2 style="margin-top:18px">QR Code nas mesas</h2>
+   <p class="small muted" style="margin-top:0">O cliente lê o QR Code da mesa para ver o cardápio, pedir itens, ver a conta e chamar o atendente. Os pedidos e chamados aparecem aqui com aviso sonoro para o atendente. Só mesas com número (1, 2, 3…) ganham QR Code.</p>
+   <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn g s" id="mqr"><svg class="i"><use href="#i-pdf"/></svg>Imprimir QR Codes</button><button class="btn l s" id="mqn" title="Use se alguém levou um QR Code: os antigos param de funcionar">Gerar códigos novos</button></div>
    <h2 style="margin-top:18px">Mesas cadastradas</h2>
    <div id="mls">${ms.length?ms.map(m=>`<div class="chk" style="grid-template-columns:minmax(0,1fr) 120px auto"><b>Mesa ${esc(m.numero)}</b><input data-l="${esc(m.id)}" type="number" min="1" value="${esc(m.lugares||'')}" aria-label="Lugares da mesa ${esc(m.numero)}"><button class="btn l s perigo" data-x="${esc(m.id)}" ${comandaDe(m.id)?'disabled title="Mesa ocupada"':''}>Remover</button></div>`).join(''):'<p class="muted">Nenhuma ainda.</p>'}</div>
    <div class="row" style="margin-top:10px">${field('mnv','Nova mesa (número ou nome)','','text','placeholder="Ex.: 13 ou Varanda 1"')}<div style="display:flex;align-items:flex-end"><button class="btn l s bmais" id="madd" type="button" title="Adicionar mesa" aria-label="Adicionar mesa">+</button></div></div>
    <div class="acts"><button class="btn" id="mok">Concluir</button></div>`,()=>{
-    $('#mok').onclick=closeModal;
+    $('#mok').onclick=closeModal;$('#mqr').onclick=()=>qrMesas(false);$('#mqn').onclick=()=>confirmar('Gerar códigos novos? Os QR Codes impressos hoje param de funcionar e você precisa imprimir e trocar todos.',()=>qrMesas(true),'Gerar códigos novos');
     $('#mger').onclick=async()=>{const n=Math.min(80,num(val('mqt')));if(!n){toast('Informe quantas mesas.');return}const tem=new Set(S.mesas.map(m=>String(m.numero)));let k=0;
       for(let i=1;i<=n;i++)if(!tem.has(String(i))){await save('mesas',{numero:String(i),lugares:num(val('mlg'))||4});k++}closeModal();toast(k?k+' mesas criadas':'Todas já existiam')};
     $('#madd').onclick=async()=>{const n=val('mnv');if(!n)return;if(S.mesas.some(m=>String(m.numero)===n)){toast('Essa mesa já existe.');return}await save('mesas',{numero:n,lugares:num(val('mlg'))||4});closeModal();configMesas()};

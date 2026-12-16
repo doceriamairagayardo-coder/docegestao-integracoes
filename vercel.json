@@ -49,6 +49,23 @@
           "value": "SAMEORIGIN"
         }
       ]
+    },
+    {
+      "source": "/mesa(\\d+)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        }
+      ]
     }
   ],
   "rewrites": [
@@ -73,6 +90,10 @@
     {
       "source": "/o/:id",
       "destination": "/api/marca?orc=:id"
+    },
+    {
+      "source": "/mesa(\\d+)",
+      "destination": "/mesa/index.html"
     }
   ],
   "functions": {
