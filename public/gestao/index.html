@@ -232,13 +232,13 @@ a.wai{display:inline-flex;align-items:center;justify-content:center;width:40px;h
 /* modal */
 #ov{position:fixed;inset:0;background:rgb(20 8 10/.5);backdrop-filter:blur(3px);display:none;align-items:flex-start;justify-content:center;padding:5vh 12px;overflow:auto;z-index:20}
 #ov.open{display:flex}
-#ov2{position:fixed;inset:0;background:rgb(20 8 10/.45);display:none;align-items:flex-start;justify-content:center;padding:8vh 12px;overflow:auto;z-index:40}#ov2.open{display:flex}#md2{background:var(--panel);border-radius:22px;padding:24px;width:min(520px,100%);box-shadow:0 30px 80px rgb(0 0 0/.35);border:1px solid var(--line)}
+#ov2{position:fixed;inset:0;background:rgb(20 8 10/.45);display:none;align-items:flex-start;justify-content:center;padding:8vh 12px;overflow:auto;z-index:40}#ov2.open{display:flex}#md2 .fg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:14px;margin-bottom:14px}#md2 .acts{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end;margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}#md2{background:var(--panel);border-radius:22px;padding:24px;width:min(780px,100%);box-shadow:0 30px 80px rgb(0 0 0/.35);border:1px solid var(--line)}
 .psal{margin-top:5px;padding:6px 10px;border-radius:10px;background:var(--soft);color:var(--ink)}
 .cmdl{margin:0 0 6px}.cmdl li{padding:0}.cmdl button{all:unset;box-sizing:border-box;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;padding:12px 4px}.cmdl button:hover{background:var(--soft)}
 .clirow{display:flex;gap:8px;align-items:stretch}.btn.bmais{padding:0 12px;min-width:44px;min-height:44px;font-size:20px;font-weight:700;flex:none}.clirow select,.clirow .cbx{flex:1;min-width:0}
 .cbx{position:relative;display:block;min-width:0}.cbx>input{width:100%;padding-right:30px}.cbx::after{content:"";position:absolute;right:12px;top:50%;width:7px;height:7px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:translateY(-70%) rotate(45deg);pointer-events:none}.cbx .sgi small{display:inline;margin-left:8px}.clirow .btn{white-space:nowrap;flex:none}
 #md{background:var(--panel);border-radius:22px;padding:24px;width:min(780px,100%);box-shadow:0 30px 80px rgb(0 0 0/.3);border:1px solid var(--line)}
-#md h2{font-size:21px;font-weight:800}
+#md h2,#md2 h2{font-size:21px;font-weight:800}
 #md .fg>.sp2{grid-column:span 2}@media(max-width:640px){#md .fg>.sp2{grid-column:auto}}
 #md .fg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:14px;margin-bottom:14px}
 #md .acts{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end;margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}
@@ -578,24 +578,11 @@ $('#ov').addEventListener('mousedown',e=>{if(e.target.id==='ov')closeModal()});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#ov2')?.classList.contains('open')&&$('#ov').classList.contains('open'))closeModal()});
 /* Atalho: cadastrar cliente direto de qualquer formulário com campo Cliente (select[data-cli]) */
 function cliRapido(sel,nomeIni=''){
-  let o=$('#ov2');if(!o){o=document.createElement('div');o.id='ov2';o.innerHTML='<div id="md2" role="dialog" aria-modal="true"></div>';document.body.appendChild(o);o.addEventListener('mousedown',e=>{if(e.target.id==='ov2')fecha()})}
-  const m=$('#md2');const fecha=()=>{o.classList.remove('open');m.innerHTML='';removeEventListener('keydown',esc2,true);(sel._cbx||sel).focus()};
+  let o=$('#ov2');if(!o){o=document.createElement('div');o.id='ov2';o.innerHTML='<div id="md2" role="dialog" aria-modal="true"></div>';document.body.appendChild(o);o.addEventListener('mousedown',e=>{if(e.target.id==='ov2')o._fecha?.()})}
+  const m=$('#md2');const fecha=()=>{o.classList.remove('open');m.innerHTML='';removeEventListener('keydown',esc2,true);o._fecha=null;(sel._cbx||sel).focus()};o._fecha=fecha;
   const esc2=e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();fecha()}};addEventListener('keydown',esc2,true);
-  m.innerHTML=`<h2>Novo cliente</h2><div class="fg">${field('nclrn','Nome',nomeIni)}${field('nclrt','Telefone / WhatsApp','','tel')}${field('nclre','E-mail (opcional)','','email')}${field('nclra','Aniversário (opcional)','','date')}</div>
-   <div style="margin-top:12px"><label for="nclrd">Endereço de entrega (opcional)</label><textarea id="nclrd" style="min-height:60px"></textarea></div>
-   <p class="small muted" style="margin:10px 0 0">Os outros dados (CPF, CNPJ, compra marcada) você completa depois em Clientes.</p>
-   <div class="acts"><button class="btn g" id="nclrx">Cancelar</button><button class="btn" id="nclrs">Cadastrar e usar</button></div>`;
-  o.classList.add('open');setTimeout(()=>$('#nclrn').focus(),30);
   const usa=(id,nome)=>{if(![...sel.options].some(x=>x.value===id)){const op=document.createElement('option');op.value=id;op.textContent=nome;sel.insertBefore(op,sel.options[1]||null)}sel.value=id;sel.dispatchEvent(new Event('change',{bubbles:true}))};
-  $('#nclrx').onclick=fecha;
-  $('#nclrs').onclick=async()=>{const nome=val('nclrn').trim();if(!nome){toast('Informe o nome do cliente.');$('#nclrn').focus();return}
-    const tel=val('nclrt').trim(),dig=tel.replace(/\D/g,'');
-    const ja=dig.length>=8&&S.clientes.find(c=>String(c.telefone||'').replace(/\D/g,'').slice(-8)===dig.slice(-8));
-    if(ja){usa(ja.id,ja.nome);fecha();toast('Esse telefone já é de '+ja.nome+'. Selecionei o cadastro existente.');return}
-    const b=$('#nclrs');b.disabled=true;
-    try{const id=await save('clientes',{tipo:'pf',nome,telefone:tel,email:val('nclre').trim(),aniversario:val('nclra'),endereco:val('nclrd').trim(),obs:''});usa(id,nome);fecha();toast('Cliente cadastrado')}
-    catch(e){b.disabled=false}};
-  $('#md2').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'){e.preventDefault();$('#nclrs').click()}});
+  editCli({tipo:'pf',nome:nomeIni},{close:fecha,onSaved:usa,open:(html,bind)=>{m.innerHTML=html;o.classList.add('open');bind?.(m);setTimeout(()=>m.querySelector('#kn')?.focus(),30)}});
 }
 function cliAtalhos(){document.querySelectorAll('select[data-cli]:not([data-clok])').forEach(sel=>{sel.dataset.clok='1';
   const w=document.createElement('div');w.className='clirow';sel.parentNode.insertBefore(w,sel);w.appendChild(sel);
@@ -1398,6 +1385,8 @@ VIEWS.relatorios={
    A cada versão que vai para a produção, acrescente um item NO TOPO (id = data + letra).
    tipo: 'novo' | 'melhoria' | 'correcao'; admin:true = só aparece para o administrador. */
 const NOVIDADES=[
+  {id:'2026-12-16a',dia:'2026-12-16',titulo:'Cadastro de cliente completo nos atalhos',itens:[
+    ['melhoria','O botão + ao lado do campo Cliente (Balcão, Mesas, Encomendas e outros) abre o cadastro completo: pessoa física ou jurídica, Instagram, CPF ou CNPJ, contatos da empresa, endereço, observações e compras marcadas.']]},
   {id:'2026-12-15o',dia:'2026-12-15',titulo:'Próximos pedidos mais completos',itens:[
     ['melhoria','No Painel, cada pedido ocupa uma linha só: dia e hora, origem, cliente, produtos, entrega ou retirada, etapa, valor e quanto falta pagar. Toque no pedido para abrir.']]},
   {id:'2026-12-15n',dia:'2026-12-15',titulo:'Mesas com várias comandas',itens:[
@@ -3184,9 +3173,9 @@ function capJuntar(a){
       await capLigar(a,c.id);closeModal();toast('Juntado com '+c.nome+'.')};
   });
 }
-function editCli(c){
+function editCli(c,opt){const fechar=opt?opt.close:closeModal;
   const hist=c.id?[...S.pedidos.filter(p=>p.clienteId===c.id&&!p.orcamentoId&&origemDe(p)!=='mesa').map(p=>[p.entrega||new Date(p.criadoEm||0).toISOString().slice(0,10),'Pedido #'+(p.codigo||p.numero||'')+' ('+((ORIGENS.find(x=>x[0]===origemDe(p))||[])[1]||'')+')',num(p.valor)]),...S.vendas.filter(v=>v.clienteId===c.id).map(v=>[v.dia,'Venda no caixa',v.total]),...S.orcamentos.filter(o=>o.clienteId===c.id).map(o=>[o.evento||'','Orçamento #'+o.numero+' ('+(STATUS_ORC[o.status]?.[0]||'')+')',totalOrc(o)])].sort((a,b)=>b[0].localeCompare(a[0])):[];
-  openModal(`<h2>${c.id?esc(c.nome):'Novo cliente'}</h2>
+  (opt?opt.open:openModal)(`<h2>${c.id?esc(c.nome):'Novo cliente'}</h2>
    <div class="dseg" id="kctp" role="group" aria-label="Tipo de cliente" style="margin-bottom:12px">${[['pf','Pessoa física'],['pj','Pessoa jurídica']].map(([k,n])=>`<button type="button" data-t="${k}" class="${(c.tipo||'pf')===k?'on':''}">${n}</button>`).join('')}</div>
    <div class="fg">${field('kn',c.tipo==='pj'?'Nome fantasia':'Nome',c.nome||'')}${field('kt','Telefone / WhatsApp',c.telefone||'','tel')}${field('ke','E-mail',c.email||'','email')}${field('kig','Instagram',c.instagram||'','text','placeholder="@usuario" autocomplete="off"')}
     <div data-pf ${c.tipo==='pj'?'hidden':''}>${field('ka','Aniversário',c.aniversario||'','date')}</div><div data-pf ${c.tipo==='pj'?'hidden':''}>${field('kd','CPF (opcional)',c.cpf||'')}</div>
@@ -3201,18 +3190,20 @@ function editCli(c){
     ${c.id&&emAberto(c.id)?`<p style="margin:10px 0 0">Em aberto: <b>${brl(emAberto(c.id))}</b> · <a href="#receber" id="kvr">Ver em Contas a receber</a></p>`:''}
    </div>
    ${hist.length?`<h2 style="margin-top:16px">Histórico</h2><ul class="list">${hist.slice(0,10).map(h=>`<li><span>${esc(fdate(h[0]))} · ${esc(h[1])}</span><b>${brl(h[2])}</b></li>`).join('')}</ul>`:''}
-   <div class="acts">${c.id?'<button class="btn l del" id="kdl">Apagar</button>':''}${waBtn('kwa')}${igBtn('kigb')}<button class="btn g" id="kcn">Cancelar</button><button class="btn" id="ksv">Salvar</button></div>`,()=>{
-    $('#kcn').onclick=closeModal;bindWa($('#kwa'),()=>[val('kt'),ola(val('kn'))]);bindIg($('#kigb'),()=>[val('kig'),ola(val('kn'))]);
+   <div class="acts">${c.id?'<button class="btn l del" id="kdl">Apagar</button>':''}${waBtn('kwa')}${igBtn('kigb')}<button class="btn g" id="kcn">Cancelar</button><button class="btn" id="ksv">${opt?'Cadastrar e usar':'Salvar'}</button></div>`,md=>{
+    $('#kcn').onclick=fechar;bindWa($('#kwa'),()=>[val('kt'),ola(val('kn'))]);bindIg($('#kigb'),()=>[val('kig'),ola(val('kn'))]);
     $('#kpm').onchange=()=>$('#kpmf').hidden=!$('#kpm').checked;
     const cts=contatosDe(c).map(x=>({...x,id:x.id==='resp'?novoIdCt():x.id}));
     const lerCts=()=>{$('#kctl').querySelectorAll('.ctr').forEach((r,i)=>{const q=k=>r.querySelector('[data-k='+k+']').value.trim();Object.assign(cts[i],{nome:q('nome'),cargo:q('cargo'),telefone:q('telefone'),email:q('email')})})};
     const drawCts=()=>{$('#kctl').innerHTML=cts.length?cts.map((x,i)=>`<div class="ctr">${[['nome','Nome'],['cargo','Cargo / setor'],['telefone','Telefone'],['email','E-mail']].map(([k,l])=>`<div><label class="small">${l}</label><input data-k="${k}" value="${esc(x[k]||'')}" ${k==='telefone'?'type="tel"':k==='email'?'type="email"':''}></div>`).join('')}<div style="display:flex;gap:6px">${waIco(x.telefone,ola(x.nome))}<button class="btn l s del" type="button" data-rm="${i}" title="Remover contato" aria-label="Remover contato">Remover</button></div></div>`).join(''):'<p class="small muted" style="margin:0">Nenhum contato ainda.</p>';
       $('#kctl').querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{lerCts();cts.splice(+b.dataset.rm,1);drawCts()})};
     drawCts();$('#kcta').onclick=()=>{lerCts();cts.push({id:novoIdCt(),nome:'',cargo:'',telefone:'',email:''});drawCts();const l=$('#kctl').querySelectorAll('.ctr');l[l.length-1].querySelector('input').focus()};
-    let tipo=c.tipo||'pf';$('#kctp').querySelectorAll('button').forEach(b=>b.onclick=()=>{tipo=b.dataset.t;$('#kctp').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));document.querySelectorAll('#md [data-pf]').forEach(x=>x.hidden=tipo==='pj');document.querySelectorAll('#md [data-pj]').forEach(x=>x.hidden=tipo!=='pj');$('label[for=kn]').textContent=tipo==='pj'?'Nome fantasia':'Nome'});
+    let tipo=c.tipo||'pf';$('#kctp').querySelectorAll('button').forEach(b=>b.onclick=()=>{tipo=b.dataset.t;$('#kctp').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));md.querySelectorAll('[data-pf]').forEach(x=>x.hidden=tipo==='pj');md.querySelectorAll('[data-pj]').forEach(x=>x.hidden=tipo!=='pj');$('label[for=kn]').textContent=tipo==='pj'?'Nome fantasia':'Nome'});
     if($('#kprm'))$('#kprm').onclick=()=>{closeModal();editPermuta({parteTipo:'cliente',parteId:c.id})};if($('#kvr'))$('#kvr').onclick=()=>{fin.q=c.nome||'';fin.rst='abertas';closeModal()};
     if(c.id)$('#kdl').onclick=()=>confirmar('Apagar '+c.nome+'?',()=>del('clientes',c.id));
-    $('#ksv').onclick=async()=>{if(!val('kn')){toast('Informe o nome.');return}await save('clientes',{...c,tipo,nome:val('kn'),telefone:val('kt'),email:val('ke'),instagram:igUser(val('kig'))?'@'+igUser(val('kig')):val('kig'),aniversario:tipo==='pf'?val('ka'):'',cpf:tipo==='pf'?val('kd'):'',razao:tipo==='pj'?val('krz'):'',cnpj:tipo==='pj'?val('kcj'):'',ie:tipo==='pj'?val('kie'):'',...(()=>{if(tipo!=='pj')return {responsavel:'',contatos:[]};lerCts();const l=cts.filter(x=>x.nome);return {contatos:l,responsavel:l[0]?.nome||''}})(),endereco:val('kend'),obs:val('ko'),permiteMarcar:$('#kpm').checked,limiteMarcar:$('#kpm').checked?num(val('klm')):'',prazoMarcar:$('#kpm').checked&&val('kpz')!==''?num(val('kpz')):''});closeModal();toast('Cliente salvo')};
+    $('#ksv').onclick=async()=>{if(!val('kn')){toast('Informe o nome.');$('#kn').focus();return}
+      if(opt&&!c.id){const dig=val('kt').replace(/\D/g,'');const ja=dig.length>=8&&S.clientes.find(x=>String(x.telefone||'').replace(/\D/g,'').slice(-8)===dig.slice(-8));if(ja){opt.onSaved(ja.id,ja.nome);fechar();toast('Esse telefone já é de '+ja.nome+'. Selecionei o cadastro existente.');return}}
+      $('#ksv').disabled=true;let sid;try{sid=await save('clientes',{...c,tipo,nome:val('kn'),telefone:val('kt'),email:val('ke'),instagram:igUser(val('kig'))?'@'+igUser(val('kig')):val('kig'),aniversario:tipo==='pf'?val('ka'):'',cpf:tipo==='pf'?val('kd'):'',razao:tipo==='pj'?val('krz'):'',cnpj:tipo==='pj'?val('kcj'):'',ie:tipo==='pj'?val('kie'):'',...(()=>{if(tipo!=='pj')return {responsavel:'',contatos:[]};lerCts();const l=cts.filter(x=>x.nome);return {contatos:l,responsavel:l[0]?.nome||''}})(),endereco:val('kend'),obs:val('ko'),permiteMarcar:$('#kpm').checked,limiteMarcar:$('#kpm').checked?num(val('klm')):'',prazoMarcar:$('#kpm').checked&&val('kpz')!==''?num(val('kpz')):''})}catch(e){$('#ksv').disabled=false;return}if(opt)opt.onSaved(c.id||sid,val('kn'));fechar();toast(opt?'Cliente cadastrado':'Cliente salvo')};
   });
 }
 
