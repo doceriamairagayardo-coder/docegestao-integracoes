@@ -35,6 +35,7 @@ export function planejarLeads(conversas: Conversa[], clientes: Doc[], orcamentos
   const plano: PlanoLeads = { novosOrcamentos: [], atualizar: [], ignorados: { fechou: 0, recusou: 0, antigos: 0 } };
   let numero = Math.max(0, ...orcamentos.map((o) => Number(o.dados.numero) || 0));
   const vistos = new Set<string>();
+  const existe = new Set(clientes.map((x) => x.id));
   for (const c of conversas) {
     if (!c.contato || vistos.has(c.contato)) continue;
     vistos.add(c.contato);
@@ -49,7 +50,7 @@ export function planejarLeads(conversas: Conversa[], clientes: Doc[], orcamentos
     }
     const lead = { origem: 'direct', contato: c.contato, nome: c.nome || '', usuario: c.usuario || '', texto: String(c.texto || '').slice(0, 300), ultimaCliente: c.ultimaCliente, ultimaLoja: c.ultimaLoja || '', atualizadoEm: agora };
     // Sem cadastro de cliente: o lead fica só no orçamento (Filipe completa o cadastro antes de virar cliente).
-    const aberto = orcamentos.find((o) => (cid ? o.dados.clienteId === cid : !o.dados.clienteId && o.dados.lead?.contato === c.contato) && ABERTO.includes(o.dados.status || 'rascunho') && (!o.dados.validade || o.dados.validade >= hoje));
+    const aberto = orcamentos.find((o) => (cid ? o.dados.clienteId === cid : !existe.has(o.dados.clienteId) && o.dados.lead?.contato === c.contato) && ABERTO.includes(o.dados.status || 'rascunho') && (!o.dados.validade || o.dados.validade >= hoje));
     if (aberto) {
       const d = aberto.dados;
       const antes = d.lead;
@@ -57,7 +58,8 @@ export function planejarLeads(conversas: Conversa[], clientes: Doc[], orcamentos
       const voltou = !antes || ts(c.ultimaCliente) > Math.max(ts(d.crm?.ultimo), ts(antes.ultimaCliente));
       if (!voltou && antes.ultimaCliente === c.ultimaCliente) continue;
       const crm = voltou && d.crm ? { ...d.crm, feitos: Object.fromEntries(Object.entries(d.crm.feitos || {}).filter(([k]) => !k.startsWith('lead'))) } : d.crm;
-      plano.atualizar.push({ id: aberto.id, dados: { ...d, ...(crm ? { crm } : {}), lead: { ...lead, agendado: voltou ? hoje : antes.agendado || hoje }, atualizadoEm: agora } });
+      const semCli = !cid && d.clienteId ? { clienteId: '', clienteNome: (c.nome || (c.usuario ? '@' + c.usuario : '') || 'Contato do Instagram').trim() } : {};
+      plano.atualizar.push({ id: aberto.id, dados: { ...d, ...semCli, ...(crm ? { crm } : {}), lead: { ...lead, agendado: voltou ? hoje : antes.agendado || hoje }, atualizadoEm: agora } });
       continue;
     }
     numero++;
