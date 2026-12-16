@@ -78,6 +78,9 @@
   "functions": {
     "api/integracoes/sincronizar.ts": {
       "maxDuration": 60
+    },
+    "api/integracoes/acao.ts": {
+      "maxDuration": 60
     }
   }
 }

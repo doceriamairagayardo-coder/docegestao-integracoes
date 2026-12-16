@@ -925,7 +925,7 @@ const funilHead=(v,sub)=>`<div class="bar"><div class="grow"><h1>Funil de vendas
 VIEWS.funil={
   shell:()=>funilHead('funil','Com quem falar hoje, o que dizer e em que etapa está cada orçamento.')+`<div class="grid g4" id="fnk" style="margin-bottom:16px"></div><div id="ocrm"></div>
    <div class="card"><div class="ch"><h2><svg class="i"><use href="#i-funil"/></svg>Orçamentos por etapa</h2><span class="grow"></span><span class="small muted">Arraste os cartões entre as etapas · <a href="#orcamentos">ver lista e arquivados</a></span></div><div id="fnq"></div></div>`,
-  bind(){$('#fnno').onclick=()=>editOrc({});const ld=$('#fnld');if(ld)ld.onclick=()=>atualizaLeads(ld)},
+  bind(){$('#fnno').onclick=()=>editOrc({});const ld=$('#fnld');if(ld)ld.onclick=()=>leadsModal(ld)},
   fill(){const L=crmTarefas();const t=today();const atr=L.filter(x=>x.dia<t),hj=L.filter(x=>x.dia===t),pr=L.filter(x=>x.dia>t&&x.dia<=addDays(t,7));
     const ab=S.orcamentos.filter(o=>['rascunho','enviado','negociacao'].includes(o.status)&&!arqOrc(o));
     $('#fnk').innerHTML=kpiCard('Para hoje',String(hj.length+atr.length),atr.length?qtdTxt(atr.length,'atrasado','atrasados'):'nenhum atrasado','agenda',hj.length+atr.length?'hot':'')
@@ -934,9 +934,16 @@ VIEWS.funil={
       +kpiCard('Novos contatos',String(ab.filter(o=>o.status==='rascunho').length),'falta o 1º contato','clientes');
     $('#ocrm').innerHTML=crmCard();crmBind(this);orcKanban($('#fnq'),S.orcamentos.filter(o=>!arqOrc(o)))}
 };
-async function atualizaLeads(b){const api=integApi();if(!api)return;const t=b.innerHTML;b.disabled=true;b.textContent='Buscando no direct…';
-  try{const r=await api.acaoPedido('','leads',{dias:30});const ig=r.fechou+r.recusou;
-    toast(r.novos||r.atualizados?`${qtdTxt(r.novos,'lead novo','leads novos')} e ${qtdTxt(r.atualizados,'atualizado','atualizados')} na Agenda`+(ig?` · ${ig} já fecharam ou recusaram`:''):`Nenhum lead novo nas ${r.conversas} conversas dos últimos 30 dias`+(ig?` (${ig} já fecharam ou recusaram)`:''));
+function leadsModal(b){let d=7;try{d=+localStorage.getItem('dg-leads-dias')||7}catch{}
+  openModal(`<h2>Atualizar leads</h2><p class="muted" style="margin-top:-6px">Busca no direct do Instagram quem conversou com a loja no período e ainda não fechou pedido. Essas pessoas entram na Agenda de hoje.</p>
+   <label>Conversas dos últimos</label><div class="chips" id="lddi" style="padding:0;margin-bottom:6px">${[[1,'24 horas'],[3,'3 dias'],[7,'7 dias'],[15,'15 dias'],[30,'30 dias']].map(([n,l])=>`<button class="chip ${d===n?'on':''}" data-d="${n}" type="button">${l}</button>`).join('')}</div>
+   <p class="small muted" style="margin:0">Períodos longos demoram mais. Se o tempo acabar, a busca traz as conversas mais recentes e você pode tocar de novo.</p>
+   <div class="acts"><button class="btn g" id="ldx" type="button">Cancelar</button><button class="btn" id="ldok" type="button">Buscar</button></div>`,()=>{
+    $('#lddi').querySelectorAll('[data-d]').forEach(x=>x.onclick=()=>{d=+x.dataset.d;$('#lddi').querySelectorAll('[data-d]').forEach(y=>y.classList.toggle('on',y===x))});
+    $('#ldx').onclick=closeModal;$('#ldok').onclick=()=>{try{localStorage.setItem('dg-leads-dias',String(d))}catch{}closeModal();atualizaLeads(b,d)}})}
+async function atualizaLeads(b,dias=7){const api=integApi();if(!api)return;const t=b.innerHTML;b.disabled=true;b.textContent='Buscando no direct…';
+  try{const r=await api.acaoPedido('','leads',{dias});const ig=r.fechou+r.recusou;const per=r.dias===1?'das últimas 24 horas':`dos últimos ${r.dias} dias`;
+    toast((r.novos||r.atualizados?`${qtdTxt(r.novos,'lead novo','leads novos')} e ${qtdTxt(r.atualizados,'atualizado','atualizados')} na Agenda (${r.conversas} conversas ${per})`+(ig?` · ${ig} já fecharam ou recusaram`:''):`Nenhum lead novo nas ${r.conversas} conversas ${per}`+(ig?` (${ig} já fecharam ou recusaram)`:''))+(r.parcial?'. O tempo acabou antes do fim: toque de novo ou escolha um período menor.':''));
     try{localStorage.setItem('dg-leads-em',String(Date.now()))}catch{}}
   catch(e){toast(e.message||'Erro ao buscar os leads')}b.disabled=false;b.innerHTML=t}
 VIEWS.guia={
