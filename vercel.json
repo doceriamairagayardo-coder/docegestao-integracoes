@@ -69,6 +69,10 @@
     {
       "source": "/delivery",
       "destination": "/delivery/index.html"
+    },
+    {
+      "source": "/o/:id",
+      "destination": "/api/marca?orc=:id"
     }
   ],
   "functions": {

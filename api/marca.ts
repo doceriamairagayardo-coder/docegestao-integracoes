@@ -1,9 +1,12 @@
 import { db } from '../lib/db.js';
 import { versao } from '../lib/delivery.js';
+import { respostaOrcamento } from '../lib/orcamento-pdf.js';
 
 // Marca da empresa (Minha empresa) para telas que aparecem antes do login: nome, razão social,
 // cor e logo. Só dados que já são públicos no cardápio do Delivery.
-export async function GET(): Promise<Response> {
+export async function GET(req: Request): Promise<Response> {
+  const orc = new URL(req.url).searchParams.get('orc');
+  if (orc !== null) return respostaOrcamento(orc);
   try {
     const { data, error } = await db().from('docs').select('dados').eq('colecao', 'config').eq('id', 'empresa').maybeSingle();
     if (error) throw new Error(error.message);
