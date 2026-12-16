@@ -538,7 +538,7 @@ const VIEWS={};let cur='';
 const AJUDA={
  painel:['Painel',['Resumo do mês: saldo, previsão, quanto já entrou e quanto falta receber.','Próximos pedidos, contas a pagar e estoque baixo ficam logo abaixo. Toque em "Ver todos" para ir direto à tela.','O botão de PDF gera o relatório de vendas do período.']],
  caixa:['Balcão',['Toque nos produtos para montar a venda. Use a busca, as categorias e a opção Lista ou Grade.','Escolha o cliente (opcional), o desconto em R$ ou % e a forma de pagamento.','Clientes com "Pode deixar compras marcadas" ganham a opção Marcar: a venda vai para Contas a receber.','Marque "Enviar para a produção" quando o pedido precisa ser preparado.','Em Catálogos você escolhe quais produtos aparecem aqui.']],
- mesas:['Mesas',['Toque numa mesa livre para abrir a comanda.','Adicione os itens e use "Enviar para a produção" para mandar só os itens novos.','"Imprimir conta" mostra a conferência; "Fechar conta" registra o pagamento, com taxa de serviço, desconto e divisão.','Em Configurar mesas você cria e remove mesas.']],
+ mesas:['Mesas',['Toque numa mesa livre para abrir a comanda.','Adicione os itens e toque em "Comanda": manda só os itens novos para a produção e imprime a comanda.','"Conta" imprime a conferência e marca a mesa como conta pedida; "Fechar conta" registra o pagamento, com taxa de serviço, desconto e divisão.','Em Configurar mesas você cria e remove mesas.']],
  producao:['Produção',['Cada cartão é um pedido. Arraste entre as etapas ou use as setas; toque no cartão para ver os detalhes.','Toque no cartão para ver o pedido. Aqui não dá para mudar nada: alterações são feitas em Mesas, Encomendas ou Pedidos. Nas encomendas, marque cada item conforme fica pronto; com tudo marcado, toque em "Tudo pronto".','Os cartões ficam amarelos perto do prazo e vermelhos quando atrasam. Ajuste em "Tempos de produção".','Quando o pedido vai para Pronto ou Entregue, os ingredientes da receita saem do estoque.','Use Quadro ou Lista e filtre pela origem do pedido.']],
  orcamentos:['Encomendas',['Aqui ficam todos os orçamentos e encomendas em lista, com busca e filtro de etapa. O quadro por etapa fica no Funil de vendas.','"Nova encomenda" já entra aprovada e vai direto para a Produção e para Pedidos.','Orçamentos que passaram da validade sem resposta vão para Arquivados. Para retomar, abra e toque em Reabrir.','Escolha Retirada na loja ou Entrega, com o entregador.']],
  clientes:['Clientes',['Cadastre pessoa física (CPF) ou jurídica (CNPJ).','O WhatsApp abre a conversa com o cliente.','Em "Pode deixar compras marcadas" você libera compras para pagar depois, com limite e prazo.','Permutas com o cliente aparecem no cadastro dele.']],
@@ -1459,6 +1459,7 @@ VIEWS.relatorios={
    tipo: 'novo' | 'melhoria' | 'correcao'; admin:true = só aparece para o administrador. */
 const NOVIDADES=[
   {id:'2026-12-16m',dia:'2026-12-16',titulo:'Mesas',itens:[
+    ['melhoria','Botões da comanda simplificados: Cancelar comanda, Conta (imprime a conta e marca conta pedida), Comanda (envia os itens novos para a produção e imprime) e Fechar conta.'],
     ['melhoria','O título da comanda e do pedido da mesa mostra só a mesa (ex.: Mesa 3), sem o nome do cliente.']]},
   {id:'2026-12-16l',dia:'2026-12-16',titulo:'Itens prontos nas encomendas',itens:[
     ['novo','Na Produção, o cartão da encomenda mostra a barra de progresso (ex.: 2 de 3 itens prontos). Ao abrir o pedido, marque cada item que ficou pronto; com tudo marcado, aparece o botão para mover para Pronto. Encomenda que vai para Pronto já conta todos os itens como prontos.'],
@@ -2717,7 +2718,7 @@ function abrirComanda(c0){
     <div><div><label for="cmcl">Cliente</label><select id="cmcl" data-cli>${clienteOpts(c.clienteId||'')}</select></div><div class="row" style="margin-top:10px">${field('cmps','Pessoas',String(c.pessoas||1),'number','min="1"')}<div><label for="cmmv">Trocar de mesa</label><select id="cmmv"><option value="">Manter</option>${S.mesas.filter(m=>m.id!==c.mesaId).sort((a,b)=>num(a.numero)-num(b.numero)).map(m=>`<option value="${esc(m.id)}">Mesa ${esc(m.numero)}${comandaDe(m.id)?' (ocupada)':''}</option>`).join('')}</select></div></div>
      <div id="cmi" style="margin-top:8px"></div>
      <div class="tot"><span>Consumo</span><span id="cmt"></span></div><div class="muted small" id="cmpp" style="text-align:right"></div></div></div>
-   <div class="acts"><button class="btn l del" id="cmx">Cancelar comanda</button><button class="btn g" id="cmcp">${c.contaPedida?'Desmarcar conta pedida':'Conta pedida'}</button><button class="btn g" id="cmim">Imprimir conta</button><button class="btn g" id="cme">Enviar para a produção</button><button class="btn" id="cmf">Fechar conta</button></div>`,()=>{
+   <div class="acts"><button class="btn l del" id="cmx">Cancelar comanda</button><button class="btn g" id="cmim" title="Imprime a conta e marca a mesa como conta pedida">Conta</button><button class="btn g" id="cme" title="Envia os itens novos para a produção e imprime a comanda">Comanda</button><button class="btn" id="cmf">Fechar conta</button></div>`,()=>{
     lista();grade();
     $('#cmq').oninput=e=>{q=e.target.value;grade()};
     $('#cmps').onchange=e=>{c.pessoas=num(e.target.value)||1;mudou()};
@@ -2725,12 +2726,11 @@ function abrirComanda(c0){
     document.querySelectorAll('.cmdt [data-c]').forEach(b=>b.onclick=async()=>{if(b.dataset.c===c.id)return;await filaCmd;const x=byId('comandas',b.dataset.c);closeModal();if(x)abrirComanda(x)});
     $('#cmnv').onclick=async()=>{await filaCmd;const m=byId('mesas',c.mesaId);closeModal();if(m)abrirMesa(m)};
     $('#cmmv').onchange=e=>{const m=byId('mesas',e.target.value);if(!m)return;const oc=comandasDe(m.id).length;c.mesaId=m.id;c.mesaNumero=String(m.numero);if(oc)c.nComanda=oc+1;salvaCmd(c);closeModal();toast('Comanda movida para a mesa '+m.numero+(oc?' (a mesa já tinha comanda: as contas continuam separadas)':''))};
-    $('#cmcp').onclick=()=>{c.contaPedida=!c.contaPedida;salvaCmd(c);closeModal()};
     $('#cme').onclick=async()=>{const novos=c.itens.filter(i=>!i.enviado);if(!novos.length)return;const d=new Date();
       await save('pedidos',{origem:'mesa',titulo:mesaRot(c),comandaId:c.id,clienteId:c.clienteId||'',entrega:today(),hora:String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'),etapa:'fila',valor:0,pago:0,itens:novos.map(i=>({produtoId:i.produtoId,nome:i.nome,qtd:i.qtd,preco:i.preco})),obs:novos.filter(i=>i.obs).map(i=>i.nome+': '+i.obs).join('\n')});
       c.itens.forEach(i=>i.enviado=true);mudou();toast(novos.length+' item(ns) enviados para a produção');
-      if(impAuto()&&impCfg().producao)imprimir([cupomProdMesa(c,novos,impCfg())],'producao-mesa-'+c.mesaNumero+'.pdf')};
-    $('#cmim').onclick=()=>imprimir([cupomConta(c,impCfg())],'conta-mesa-'+c.mesaNumero+'.pdf');
+      imprimir([cupomProdMesa(c,novos,impCfg())],'producao-mesa-'+c.mesaNumero+'.pdf')};
+    $('#cmim').onclick=()=>{if(!c.contaPedida){c.contaPedida=true;salvaCmd(c)}imprimir([cupomConta(c,impCfg())],'conta-mesa-'+c.mesaNumero+'.pdf')};
     $('#cmf').onclick=async()=>{await filaCmd;closeModal();fecharConta(c)};
     $('#cmx').onclick=()=>confirmar('Cancelar a comanda '+mesaRot(c)+'?',async()=>{await filaCmd;await del('comandas',c.id);toast('Comanda cancelada')});
   });
