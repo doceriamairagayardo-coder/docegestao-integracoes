@@ -123,9 +123,13 @@ test('WhatsApp/Instagram: cliente e orçamento automáticos', async () => {
   assert.deepEqual([p.clienteId, p.criarOrcamento, p.novoCliente], ['c1', true, null]);
   p = planejar({ canal: 'instagram', contato: '777' }, clientes, orc, hoje);
   assert.equal(p.orcamentoAberto, 'o1');
+  // Instagram sem cadastro: não cria cliente, vira lead no orçamento
   p = planejar({ canal: 'instagram', contato: '888' }, clientes, orc, hoje, { usuario: 'joana' });
-  assert.equal(p.novoCliente?.nome, '@joana');
-  assert.equal(p.novoCliente?.instagramId, '888');
+  assert.deepEqual([p.novoCliente, p.clienteId, p.clienteNome, p.lead?.contato, p.lead?.usuario], [null, null, '@joana', '888', 'joana']);
+  const ol = novoOrcamento('', { canal: 'instagram', texto: 'oi' }, 3, hoje, 1, { clienteNome: p.clienteNome, lead: p.lead });
+  assert.deepEqual([ol.clienteId, ol.clienteNome, ol.lead.contato, ol.lead.agendado, ol.lead.origem], ['', '@joana', '888', hoje, 'direct']);
+  p = planejar({ canal: 'instagram', contato: '888' }, clientes, [{ id: 'o9', clienteId: '', leadContato: '888', status: 'rascunho', validade: '2026-12-20' }], hoje);
+  assert.equal(p.orcamentoAberto, 'o9');
   p = planejar({ canal: 'whatsapp', contato: '5511912345678', nome: 'Bia' }, clientes, [{ id: 'o3', clienteId: 'c1', status: 'enviado', validade: '2026-12-01' }], hoje);
   assert.equal(p.novoCliente?.telefone, '5511912345678');
   const o = novoOrcamento('c9', { canal: 'whatsapp', texto: 'Oi, quero um bolo' }, 12, hoje, 1);
