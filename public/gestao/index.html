@@ -1107,7 +1107,7 @@ VIEWS.painel={
       k('dinheiro','Recebido no mês',brl(F.recebido),F.taxas?'taxas das plataformas: '+brl(F.taxas):'entradas do fluxo de caixa','','ok')+
       k('receber','A receber',brl(aRec),abertos.length?abertos.length+' conta'+(abertos.length===1?'':'s')+' em aberto':'nenhum pedido em aberto','','wa');
     const pe=prod.filter(p=>p.entrega&&p.entrega>=addDays(t,-1)).sort((a,b)=>(a.entrega+(a.hora||'')).localeCompare(b.entrega+(b.hora||''))).slice(0,10);
-    $('#pe').innerHTML=pe.length?pe.map(p=>`<li><span style="min-width:0">${origemTag(p)} <b>${esc(p.titulo)}</b><br><span class="small muted">${esc(clienteNome(p))} · ${esc(ETAPAS.find(e=>e[0]===etapaDe(p))?.[1]||'')}${num(p.valor)?' · '+brl(p.valor):''}</span></span><span class="tag ${p.entrega<t?'warn':p.entrega===t?'ok':''}">${p.entrega===t?'Hoje':esc(fdate(p.entrega))}${p.hora?' '+esc(p.hora):''}</span></li>`).join(''):'<li style="display:block;border:0">'+vazio('cal','Agenda tranquila','Nenhum pedido nos próximos dias.')+'</li>';
+    $('#pe').innerHTML=pe.length?pe.map(p=>`<li><span style="min-width:0">${origemTag(p)} <b>${esc(tituloPed(p))}</b><br><span class="small muted">${subPed(p)?esc(subPed(p))+' · ':''}${esc(ETAPAS.find(e=>e[0]===etapaDe(p))?.[1]||'')}${num(p.valor)?' · '+brl(p.valor):''}</span></span><span class="tag ${p.entrega<t?'warn':p.entrega===t?'ok':''}">${p.entrega===t?'Hoje':esc(fdate(p.entrega))}${p.hora?' '+esc(p.hora):''}</span></li>`).join(''):'<li style="display:block;border:0">'+vazio('cal','Agenda tranquila','Nenhum pedido nos próximos dias.')+'</li>';
     const cp=contasAbertas().filter(c=>!c.vencimento||c.vencimento<=addDays(t,7)).slice(0,6);
     $('#pcp').innerHTML=cp.length?cp.map(c=>{const [q,cl]=quando(c.vencimento);return `<li><span style="min-width:0"><b>${esc(c.descricao)}</b><br><span class="small muted">${esc(c.categoria||'')}</span></span><span style="text-align:right"><b>${brl(c.valor)}</b><br><span class="tag ${cl}">${esc(q)}</span></span></li>`}).join(''):'<li style="display:block;border:0">'+vazio('check','Tudo em dia','Nenhuma conta vencendo nos próximos dias.')+'</li>';
     const eb=estoqueBaixo().slice(0,6);
@@ -1389,7 +1389,8 @@ const NOVIDADES=[
   {id:'2026-12-15n',dia:'2026-12-15',titulo:'Mesas com várias comandas',itens:[
     ['novo','Uma mesa pode ter várias comandas, cada uma com conta separada (ex.: casais na mesma mesa). Dentro da comanda, use "+ Nova comanda" e troque entre elas pelas abas no alto.'],
     ['novo','Com a mesa aberta, dá para incluir ou trocar o cliente. A comanda aparece com o nome do cliente (ou Comanda 1, 2…).'],
-    ['melhoria','Os produtos da mesa aparecem em lista, igual ao Balcão, com categorias e opção de grade.']]},
+    ['melhoria','Os produtos da mesa aparecem em lista, igual ao Balcão, com categorias e opção de grade.'],
+    ['melhoria','No Painel, os Próximos pedidos usam o mesmo título da Produção: nome do cliente, número do pedido (iFood e Keeta) ou a mesa.']]},
   {id:'2026-12-15m',dia:'2026-12-15',titulo:'Entregas redesenhada',itens:[
     ['melhoria','Tela de Entregas refeita para celular e computador: abas grandes (Para pegar, Com entregador, Entregues hoje), cartões com número, cliente e horário numa linha, endereço com ícone, e botões Mapa, WhatsApp e Pegar/Entregue no rodapé do cartão.'],
     ['melhoria','No celular, o topo ficou mais enxuto: o botão Nova venda mostra só o +.']]},
