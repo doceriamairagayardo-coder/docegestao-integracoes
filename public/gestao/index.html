@@ -572,7 +572,9 @@ $('#hb').onclick=()=>document.body.classList.add('nav-open');$('#scrim').onclick
 $('#dt').textContent=new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'});
 
 /* ---------- modal ---------- */
-function openModal(html,bind){$('#md').classList.remove('wide');$('#md').innerHTML=html;$('#ov').classList.add('open');bind?.($('#md'));setTimeout(()=>$('#md').querySelector('input,select,textarea')?.focus(),30)}
+function openModal(html,bind){$('#md').classList.remove('wide');$('#md').innerHTML=html;$('#ov').classList.add('open');bind?.($('#md'));setTimeout(()=>focoQuieto($('#md').querySelector('input,select,textarea')),30)}
+// Foco automático (ao abrir janela) não abre a lista de sugestões: evita trocar o cliente sem querer
+function focoQuieto(el){if(!el)return;window.cbxQuieto=true;try{el.focus()}finally{window.cbxQuieto=false}}
 // trava contra clique duplo nos botões principais das janelas (evita pedido/encomenda duplicados)
 document.addEventListener('click',e=>{const b=e.target.closest?.('#md .acts .btn:not(.g):not(.l), #md2 .acts .btn:not(.g):not(.l)');if(!b)return;
   if(b.dataset.ocupado){e.preventDefault();e.stopImmediatePropagation();return}
@@ -583,7 +585,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#ov2')?.classList.contai
 /* Atalho: cadastrar cliente direto de qualquer formulário com campo Cliente (select[data-cli]) */
 function cliRapido(sel,nomeIni=''){
   let o=$('#ov2');if(!o){o=document.createElement('div');o.id='ov2';o.innerHTML='<div id="md2" role="dialog" aria-modal="true"></div>';document.body.appendChild(o);o.addEventListener('mousedown',e=>{if(e.target.id==='ov2')o._fecha?.()})}
-  const m=$('#md2');const fecha=()=>{o.classList.remove('open');m.innerHTML='';removeEventListener('keydown',esc2,true);o._fecha=null;(sel._cbx||sel).focus()};o._fecha=fecha;
+  const m=$('#md2');const fecha=()=>{o.classList.remove('open');m.innerHTML='';removeEventListener('keydown',esc2,true);o._fecha=null;focoQuieto(sel._cbx||sel)};o._fecha=fecha;
   const esc2=e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();fecha()}};addEventListener('keydown',esc2,true);
   const usa=(id,nome)=>{if(![...sel.options].some(x=>x.value===id)){const op=document.createElement('option');op.value=id;op.textContent=nome;sel.insertBefore(op,sel.options[1]||null)}sel.value=id;sel.dispatchEvent(new Event('change',{bubbles:true}))};
   editCli({tipo:'pf',nome:nomeIni},{close:fecha,onSaved:usa,open:(html,bind)=>{m.innerHTML=html;o.classList.add('open');bind?.(m);setTimeout(()=>m.querySelector('#kn')?.focus(),30)}});
@@ -619,7 +621,7 @@ function cbxMonta(sel){sel.dataset.cbx='1';
     sg.hidden=false;inp.setAttribute('aria-expanded','true');pinta()};
   const fecha=()=>{sg.hidden=true;inp.setAttribute('aria-expanded','false')};
   const escolhe=o=>{fecha();if(o&&o.v!==sel.value){d.set.call(sel,o.v);sel.dispatchEvent(new Event('change',{bubbles:true}))}inp.blur();sync()};
-  inp.addEventListener('focus',()=>{inp.select();abre('')});
+  inp.addEventListener('focus',()=>{inp.select();if(window.cbxQuieto)return;abre('')});inp.addEventListener('click',()=>{if(sg.hidden)abre('')});
   inp.addEventListener('input',()=>abre(inp.value));
   inp.addEventListener('keydown',e=>{if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(sg.hidden)abre(inp.value);else if(res.length){k=(k+(e.key==='ArrowDown'?1:-1)+res.length)%res.length;pinta()}}
     else if(e.key==='Enter'){if(!sg.hidden){e.preventDefault();if(res[k])escolhe(res[k])}}
@@ -1404,6 +1406,7 @@ const NOVIDADES=[
     ['novo','Enviar no WhatsApp leva o link do orçamento em PDF na mensagem: o cliente toca e abre. No celular, dá para mandar o arquivo anexado.'],
     ['melhoria','Botões renomeados: Comanda (impressão para a produção, sem preços) e Orçamento (PDF para o cliente).'],
     ['novo','No orçamento, o botão do Instagram gera o orçamento como imagem em alta resolução, com o QR Code do Pix, e copia para você colar na conversa.'],
+    ['correcao','Ao abrir um pedido, encomenda ou orçamento, a lista de clientes não abre mais sozinha (evita trocar o cliente sem querer). Ela abre quando você clica ou digita no campo.'],
     ['correcao','O botão do Instagram agora abre o perfil do cliente (toque em Mensagem). Se você colar no cadastro do cliente o link da conversa (instagram.com/direct/t/...), ele abre direto a conversa.'],
     ['novo','Para o Pix funcionar, a chave Pix precisa estar em Minha empresa.',1]]},
   {id:'2026-12-16g',dia:'2026-12-16',titulo:'Horário mais rápido de digitar',itens:[
