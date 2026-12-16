@@ -1461,7 +1461,7 @@ const NOVIDADES=[
   {id:'2026-12-16m',dia:'2026-12-16',titulo:'Mesas',itens:[
     ['melhoria','O título da comanda e do pedido da mesa mostra só a mesa (ex.: Mesa 3), sem o nome do cliente.']]},
   {id:'2026-12-16l',dia:'2026-12-16',titulo:'Itens prontos nas encomendas',itens:[
-    ['novo','Na Produção, o cartão da encomenda mostra a barra de progresso (ex.: 2 de 3 itens prontos). Ao abrir o pedido, marque cada item que ficou pronto; com tudo marcado, aparece o botão para mover para Pronto.'],
+    ['novo','Na Produção, o cartão da encomenda mostra a barra de progresso (ex.: 2 de 3 itens prontos). Ao abrir o pedido, marque cada item que ficou pronto; com tudo marcado, aparece o botão para mover para Pronto. Encomenda que vai para Pronto já conta todos os itens como prontos.'],
     ['melhoria','Na Produção, o pedido abre só para consulta (itens, entrega, cliente e observações). Alterações são feitas em Mesas, Encomendas ou Pedidos.']]},
   {id:'2026-12-16k',dia:'2026-12-16',titulo:'Leads fora das Encomendas',itens:[
     ['melhoria','Contatos novos do Instagram (e do WhatsApp, quando ligado) não aparecem mais como Encomenda/Orçamento: ficam só na Agenda do Funil, com WhatsApp, Instagram, Cadastrar cliente, Criar orçamento e Descartar.'],
@@ -2928,7 +2928,7 @@ function temposModal(){const T=temposCfg();const f=(id,lab,v,ex='')=>field(id,la
   })}
 setInterval(()=>{if(cur==='producao'&&!$('#ov').classList.contains('open')&&!document.querySelector('.tk.dragging'))refresh()},30000);
 async function moverPedido(id,e,extra={}){const p=byId('pedidos',id);if(!p||p.etapa===e)return;if(integ(p)){toast('Este pedido é atualizado sozinho pelo '+platNome(p)+'.');refresh();return false}const bx=['pronto','entregue'].includes(e)&&!p.baixaEstoque&&necessidade([p]).size>0;
-  await save('pedidos',{...p,etapa:e,etapaEm:Date.now(),entregueEm:e==='entregue'?today():'',...(e==='entregue'&&p.tipoEntrega==='entrega'&&!num(p.taxaEntrega)&&taxaEnt(p)?{taxaEntrega:taxaEnt(p)}:{}),...extra,...(bx?{baixaEstoque:true}:{})});if(bx){await baixaPedido(p);toast('Ingredientes do pedido baixados do estoque')}
+  await save('pedidos',{...p,etapa:e,etapaEm:Date.now(),entregueEm:e==='entregue'?today():'',...(e==='entregue'&&p.tipoEntrega==='entrega'&&!num(p.taxaEntrega)&&taxaEnt(p)?{taxaEntrega:taxaEnt(p)}:{}),...(e==='pronto'&&origemDe(p)==='encomenda'&&(p.itens||[]).length?{itens:p.itens.map(i=>i.pronto?i:{...i,pronto:Date.now()})}:{}),...extra,...(bx?{baixaEstoque:true}:{})});if(bx){await baixaPedido(p);toast('Ingredientes do pedido baixados do estoque')}
   if(p.externo){const pl=p.externo.plataforma==='keeta'?'Keeta':'iFood';const msg={preparo:'pedido aceito',decoracao:'',pronto:'pronto para retirada',entregue:'pedido despachado'}[e];if(msg)toast(pl+' avisado do status: '+msg+(p.externo.simulado?' (simulação)':''))}}
 /* Concluídos e cancelados da Produção: o Entregue do quadro mostra só o dia; o resto fica guardado aqui. */
 const entregueDia=p=>p.entregueEm||(p.etapaEm?ymd(new Date(p.etapaEm)):'')||p.entrega||'';
@@ -2957,7 +2957,7 @@ function prodArquivo(tipo){const t=today();const canc=tipo==='cancelados';
 }
 /* ---------- itens prontos (só encomendas) ---------- */
 const itensProntosOn=p=>origemDe(p)==='encomenda'&&(p.itens||[]).length>0&&etapaDe(p)!=='entregue';
-function itensProntosUI(p,full){if(!itensProntosOn(p))return '';const it=p.itens;const n=it.filter(i=>i.pronto).length;const pct=Math.round(n/it.length*100);const e=etapaDe(p);
+function itensProntosUI(p,full){if(!itensProntosOn(p))return '';const e=etapaDe(p);const it=e==='pronto'?p.itens.map(i=>i.pronto?i:{...i,pronto:1}):p.itens;const n=it.filter(i=>i.pronto).length;const pct=Math.round(n/it.length*100);
   return `<div class="ipr"><div class="ipt"><span>${n} de ${it.length} ${it.length===1?'item pronto':'itens prontos'}</span><span class="ipb"><i style="width:${pct}%"></i></span></div>${!full?'</div>':''}${!full?'':it.map((i,k)=>`<label class="${i.pronto?'ok':''}"><input type="checkbox" class="ck" data-ip="${k}" ${i.pronto?'checked':''}><span>${esc(fmtQ(i.qtd))}× ${esc(i.nome||'Item')}</span></label>`).join('')}${!full?'':(n===it.length&&e!=='pronto'?'<button class="ipok" data-ipok>Tudo pronto: mover para Pronto</button>':'')+'</div>'}`}
 async function marcaItemPronto(p,k,on){p=byId('pedidos',p.id)||p;const itens=(p.itens||[]).map((i,j)=>{if(j!==k)return i;const x={...i};if(on)x.pronto=Date.now();else delete x.pronto;return x});
   await save('pedidos',{...p,itens});const n=itens.filter(i=>i.pronto).length;
