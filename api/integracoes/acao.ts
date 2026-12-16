@@ -1,6 +1,7 @@
 import { db } from '../../lib/db.js';
 import { contas, gravarPedido, lerPedido, token } from '../../lib/integ-sinc.js';
 import { atualizarLeads } from '../../lib/meta-leads.js';
+import { conectarWhatsApp } from '../../lib/wa-coex.js';
 import { avisarPronto, ErroPlataforma, motivosCancelamento, pedirCancelamento, responderDisputa } from '../../lib/integ-api.js';
 
 // Ações da loja num pedido do iFood/Keeta, feitas na tela do pedido (pessoa logada com acesso):
@@ -9,6 +10,7 @@ import { avisarPronto, ErroPlataforma, motivosCancelamento, pedirCancelamento, r
 //   pronto    → pedido de retirada pronto no balcão
 //   aceitar / recusar → { motivo } resposta ao pedido de cancelamento do cliente
 // POST /api/integracoes/acao  { pedido: 'ifood-<orderId>', acao, codigo?, motivo? }
+//   whatsapp-conectar → { code, waba_id, phone_number_id } botão Conectar WhatsApp (coexistência), só a dona
 //   leads     → { dias? (1–30, padrão 7) } Funil de vendas: conversas do direct do Instagram viram leads na Agenda (sem pedido)
 
 class SemPermissao extends Error {}
@@ -36,6 +38,13 @@ export async function POST(req: Request): Promise<Response> {
   try {
     const b: any = await req.json().catch(() => ({}));
     const acao = String(b.acao || '');
+    if (acao === 'whatsapp-conectar') {
+      const tk = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '').trim();
+      const { data } = await db().auth.getUser(tk);
+      const { data: u } = await db().from('usuarios').select('dono').eq('id', data?.user?.id || '').maybeSingle();
+      if (!u?.dono) return Response.json({ erro: 'Só a dona da conta pode conectar o WhatsApp.' }, { status: 403 });
+      return Response.json({ ok: true, ...(await conectarWhatsApp(b)) });
+    }
     if (acao === 'leads') return Response.json({ ok: true, ...(await atualizarLeads(Number(b.dias) || 7)) });
     const id = String(b.pedido || '');
     const p = await lerPedido(id);

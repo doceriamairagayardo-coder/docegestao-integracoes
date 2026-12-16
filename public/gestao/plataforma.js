@@ -10,6 +10,7 @@
   'use strict';
 
   const $ = (s, r = document) => r.querySelector(s);
+  let CFG = {};
   let sb = null;          // cliente do Supabase
   let sessao = null;      // sessão atual
   // cor da última abertura já na primeira pintura (a Gestão guarda em 'dg-marca')
@@ -414,6 +415,8 @@
       if (!r.ok) throw new Error(j.erro || ('Erro ' + r.status));
       return j;
     },
+    // IDs públicos do app da Meta para o botão Conectar WhatsApp (coexistência).
+    meta() { return { appId: CFG.metaAppId || '', waConfigId: CFG.waConfigId || '' }; },
     // Ações num pedido do iFood/Keeta: motivos, cancelar {codigo,motivo}, pronto, aceitar, recusar {motivo}.
     async acaoPedido(pedido, acao, extra = {}) {
       const { data } = await sb.auth.getSession();
@@ -449,6 +452,7 @@
       const cfg = await r.json();
       if (!r.ok) throw new Error(cfg.erro || 'Configuração indisponível.');
       if (!window.supabase?.createClient) throw new Error('Não foi possível carregar o Supabase. Confira a internet.');
+      CFG = cfg;
       if (cfg.ambiente && cfg.ambiente !== 'producao') faixaTeste(cfg.supabaseUrl);
       sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey, {
         auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
