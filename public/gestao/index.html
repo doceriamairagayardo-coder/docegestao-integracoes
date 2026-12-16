@@ -1401,10 +1401,11 @@ VIEWS.relatorios={
    A cada versão que vai para a produção, acrescente um item NO TOPO (id = data + letra).
    tipo: 'novo' | 'melhoria' | 'correcao'; admin:true = só aparece para o administrador. */
 const NOVIDADES=[
+  {id:'2026-12-16i',dia:'2026-12-16',titulo:'Orçamento no WhatsApp',itens:[
+    ['correcao','Enviar no WhatsApp volta a montar a mensagem e baixar o PDF do orçamento para você anexar na conversa (o link na mensagem foi retirado).']]},
   {id:'2026-12-16h',dia:'2026-12-16',titulo:'Orçamento com Pix e PDF no WhatsApp',itens:[
     ['novo','O orçamento em PDF traz o QR Code do Pix (do sinal, se houver, ou do total) e o código Pix Copia e Cola. A mensagem do WhatsApp também leva o código.'],
-    ['novo','Enviar no WhatsApp leva o link do orçamento em PDF na mensagem: o cliente toca e abre. No celular, dá para mandar o arquivo anexado.'],
-    ['melhoria','Botões renomeados: Comanda (impressão para a produção, sem preços) e Orçamento (PDF para o cliente).'],
+        ['melhoria','Botões renomeados: Comanda (impressão para a produção, sem preços) e Orçamento (PDF para o cliente).'],
     ['novo','No orçamento, o botão do Instagram gera o orçamento como imagem em alta resolução, com o QR Code do Pix, e copia para você colar na conversa.'],
     ['correcao','Ao abrir um pedido, encomenda ou orçamento, a lista de clientes não abre mais sozinha (evita trocar o cliente sem querer). Ela abre quando você clica ou digita no campo.'],
     ['correcao','O botão do Instagram agora abre o perfil do cliente (toque em Mensagem). Se você colar no cadastro do cliente o link da conversa (instagram.com/direct/t/...), ele abre direto a conversa.'],
@@ -3291,7 +3292,7 @@ function editOrc(o,enc){
     const guarda=()=>{if(!o.criadoEm)o.criadoEm=Date.now();const x=ler();if(x.status!==st0&&['aprovado','recusado'].includes(x.status))x.status=st0;if(x.status!==st0)x.fechadoEm='';
       fila=fila.then(async()=>{const y={...x,...(o.id?{id:o.id}:{})};const id=await save('orcamentos',y);if(!o.id){o.id=id;if(!avisou){avisou=!0;setTimeout(()=>toast((novo&&enc?'Encomenda':'Orçamento')+' salvo automaticamente'),1600)}}if(y.pedidoId&&y.status==='aprovado')await orcParaPed({...y,id:o.id})}).catch(()=>{});return fila};
     $('#ocp').onclick=()=>{guarda();copiar(textoOrc(ler()))};$('#owa').addEventListener('click',e=>{const x=ler();const msg=ola(nomeOla(x))+'Segue o seu orçamento'+(window.jspdf?' (PDF em anexo)':'')+':\n\n'+textoOrc(x);if(compartilhaOrc(x,msg)){e.preventDefault();e.stopImmediatePropagation();guarda();toast('Escolha o WhatsApp e a conversa do cliente: o PDF vai junto.')}},true);
-    bindWa($('#owa'),()=>{guarda();const x=ler();const lk=linkOrc(x);if(!lk&&pdfOk()){pdfOrcamento(x);setTimeout(()=>toast('PDF baixado: arraste o arquivo para a conversa do WhatsApp.'),1500)}return [foneDoc(x),ola(nomeOla(x))+'Segue o seu orçamento'+(lk?'':' (PDF em anexo)')+':\n\n'+textoOrc(x)+(lk?'\n\n📄 Orçamento em PDF: '+lk:'')]});if($('#oig'))$('#oig').addEventListener('click',e=>{guarda();const x=ler();const u=igUrl(byId('clientes',x.clienteId));const p=orcPng(x);
+    bindWa($('#owa'),()=>{guarda();const x=ler();const lk='';/* link /o/<id> desligado a pedido do Filipe (2026-12-16): mensagem + PDF baixado */if(!lk&&pdfOk()){pdfOrcamento(x);setTimeout(()=>toast('PDF baixado: arraste o arquivo para a conversa do WhatsApp.'),1500)}return [foneDoc(x),ola(nomeOla(x))+'Segue o seu orçamento'+(lk?'':' (PDF em anexo)')+':\n\n'+textoOrc(x)+(lk?'\n\n📄 Orçamento em PDF: '+lk:'')]});if($('#oig'))$('#oig').addEventListener('click',e=>{guarda();const x=ler();const u=igUrl(byId('clientes',x.clienteId));const p=orcPng(x);
       if(matchMedia('(pointer:coarse)').matches&&navigator.canShare){e.preventDefault();p.then(b=>{const f=new File([b],nomePngOrc(x),{type:'image/png'});if(navigator.canShare({files:[f]}))return navigator.share({files:[f]});throw 0}).catch(()=>baixaPng&&p.then(b=>baixaPng(b,nomePngOrc(x))));return}
       if(!u){e.preventDefault();p.then(b=>baixaPng(b,nomePngOrc(x))).then(()=>toast('Imagem do orçamento baixada. Cadastre o Instagram do cliente para abrir a conversa direto.'));return}
       $('#oig').href=u;let foi=false;try{if(window.ClipboardItem&&navigator.clipboard?.write){navigator.clipboard.write([new ClipboardItem({'image/png':p})]).then(()=>toast('Imagem do orçamento copiada: cole (Ctrl+V ou Cmd+V) na conversa do Instagram.'),()=>p.then(b=>baixaPng(b,nomePngOrc(x))).then(()=>toast('Imagem do orçamento baixada: arraste para a conversa do Instagram.')));foi=true}}catch{}
