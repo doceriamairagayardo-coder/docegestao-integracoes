@@ -38,3 +38,23 @@ test('orçamento aberto: anota o lead; se o cliente escreveu de novo, recomeça 
   const o2 = { id: 'o2', dados: { clienteId: 'a', status: 'enviado', crm: { ultimo: agora }, lead: { ultimaCliente: dia(1), agendado: '2026-12-15' } } };
   assert.equal(planejarLeads([conv('1', 1)], clientes, [o2], [], agora).atualizar.length, 0);
 });
+
+test('token do login unificado: cai para graph.facebook.com com o id da conta', async () => {
+  const { conversasInstagram } = await import('../lib/meta-leads.js');
+  const vistos: string[] = [];
+  const orig = globalThis.fetch;
+  globalThis.fetch = (async (u: string) => {
+    vistos.push(String(u).split('?')[0]);
+    const ok = (j: unknown) => new Response(JSON.stringify(j), { status: 200 });
+    if (String(u).includes('graph.instagram.com')) return new Response(JSON.stringify({ error: { message: 'Invalid OAuth access token' } }), { status: 400 });
+    if (String(u).includes('/conversations')) return ok({ data: [{ updated_time: new Date().toISOString(), participants: { data: [{ id: '178', username: 'loja' }, { id: '99', username: 'ana' }] },
+      messages: { data: [{ from: { id: '178', username: 'loja' }, message: 'oi!', created_time: new Date().toISOString() }, { from: { id: '99', username: 'ana' }, message: 'quanto custa?', created_time: new Date(Date.now() - 6e4).toISOString() }] } }] });
+    return ok({ id: '178', username: 'loja' });
+  }) as typeof fetch;
+  try {
+    const r = await conversasInstagram({ client_secret: 'tk', merchant_id: '178' } as any, 30);
+    assert.equal(r.conversas.length, 1);
+    assert.deepEqual({ c: r.conversas[0].contato, u: r.conversas[0].usuario, t: r.conversas[0].texto }, { c: '99', u: 'ana', t: 'quanto custa?' });
+    assert.ok(vistos.some((u) => u.endsWith('graph.facebook.com/v23.0/178/conversations')));
+  } finally { globalThis.fetch = orig; }
+});

@@ -88,16 +88,27 @@ async function getJson(url: string): Promise<any> {
   return j;
 }
 
-/** Conversas do direct atualizadas nos últimos `dias` dias. */
+/** Conversas do direct atualizadas nos últimos `dias` dias.
+ * Token do login do Instagram → graph.instagram.com/me; token do login unificado (usuário do sistema)
+ * → graph.facebook.com/{id da conta}. Tenta o primeiro e, se a Meta recusar o token, o segundo. */
 export async function conversasInstagram(conta: Conta, dias: number): Promise<{ eu: string; conversas: Conversa[] }> {
   const tk = encodeURIComponent(conta.client_secret || '');
   if (!tk) throw new Error('A conta do Instagram em Integrações está sem o token de acesso.');
-  const base = `https://graph.instagram.com/${GRAPH_VERSION()}`;
-  const me = await getJson(`${base}/me?fields=user_id,username&access_token=${tk}`);
-  const eu = new Set([String(me.user_id || ''), String(me.id || ''), String(conta.merchant_id || '').trim()].filter(Boolean));
+  const igId = String(conta.merchant_id || '').trim();
+  try { return await conversasEm(`https://graph.instagram.com/${GRAPH_VERSION()}`, 'me', tk, igId, dias); }
+  catch (e: any) {
+    if (!igId || !/\((400|401|403)\)/.test(String(e?.message))) throw e;
+    try { return await conversasEm(`https://graph.facebook.com/${GRAPH_VERSION()}`, igId, tk, igId, dias); }
+    catch (e2: any) { throw new Error(String(e2?.message || e2) + ' (antes: ' + String(e?.message || e) + ')'); }
+  }
+}
+
+async function conversasEm(base: string, no: string, tk: string, igId: string, dias: number): Promise<{ eu: string; conversas: Conversa[] }> {
+  const me = await getJson(`${base}/${no}?fields=${no === 'me' ? 'user_id,username' : 'id,username'}&access_token=${tk}`);
+  const eu = new Set([String(me.user_id || ''), String(me.id || ''), igId].filter(Boolean));
   const limite = Date.now() - dias * 86400e3;
   const campos = 'participants,updated_time,messages.limit(15){from,message,created_time}';
-  let url: string | null = `${base}/me/conversations?platform=instagram&limit=50&fields=${encodeURIComponent(campos)}&access_token=${tk}`;
+  let url: string | null = `${base}/${no}/conversations?platform=instagram&limit=50&fields=${encodeURIComponent(campos)}&access_token=${tk}`;
   const lista: Conversa[] = [];
   for (let pag = 0; url && pag < 10; pag++) {
     const j: any = await getJson(url);
@@ -107,8 +118,8 @@ export async function conversasInstagram(conta: Conta, dias: number): Promise<{ 
       const outro = (cv.participants?.data ?? []).find((p: any) => !eu.has(String(p.id)) && semArroba(p.username) !== semArroba(me.username));
       if (!outro) continue;
       const msgs: any[] = cv.messages?.data ?? [];
-      const doCliente = msgs.filter((m) => String(m.from?.id) === String(outro.id));
-      const daLoja = msgs.filter((m) => String(m.from?.id) !== String(outro.id));
+      const doCliente = msgs.filter((m) => String(m.from?.id) === String(outro.id) || (!!outro.username && semArroba(m.from?.username) === semArroba(outro.username)));
+      const daLoja = msgs.filter((m) => !doCliente.includes(m));
       if (!doCliente.length) continue; // só a loja escreveu: não é lead
       lista.push({
         contato: String(outro.id), usuario: outro.username || undefined, nome: outro.name || undefined,
