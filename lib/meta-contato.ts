@@ -1,9 +1,7 @@
-// Mensagem nova no WhatsApp ou no Instagram → orçamento em "Novo contato" nas Encomendas.
-// WhatsApp cria o cliente (vem telefone e nome). Instagram NÃO cria cliente (regra do Filipe, 2026-12-16): só vem o @,
-// então vira lead no orçamento (clienteId '' + lead.contato = IGSID, mesmo formato do "Atualizar leads" do Funil)
-// e só vira cliente quando ele completar o cadastro.
+// Mensagem nova no WhatsApp ou no Instagram → lead na coleção "leads" (Agenda do Funil).
+// Regra do Filipe (2026-12-16): contato novo NÃO vira cliente nem orçamento sozinho; fica como lead até ele completar o cadastro.
+// Formato combinado com a thread do Funil: id 'ig'+IGSID ou 'wa'+telefone (só dígitos, com 55).
 import { db } from './db.js';
-import { novoId } from './delivery-db.js';
 import { diaSP } from './integracoes.js';
 import type { Conta } from './integracoes.js';
 import type { MensagemRecebida } from './meta.js';
@@ -13,63 +11,43 @@ export const chaveFone = (t: string) => {
   const d = String(t || '').replace(/\D/g, '').replace(/^55(?=\d{10,11}$)/, '');
   return d.length >= 10 ? d.slice(0, 2) + d.slice(-8) : '';
 };
+/** Telefone só com dígitos e com 55. */
+export const foneCom55 = (t: string) => { const d = String(t || '').replace(/\D/g, ''); return d.length === 10 || d.length === 11 ? '55' + d : d; };
 
-const somarDias = (dia: string, n: number) => { const d = new Date(dia + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
-const ABERTO = ['rascunho', 'enviado', 'negociacao'];
+export interface Cli { id: string; telefone?: string; instagramId?: string; instagram?: string }
+export interface Ped { clienteId?: string; criadoEm?: number; cancelado?: boolean }
 
-export interface Cli { id: string; telefone?: string; instagramId?: string; instagram?: string; nome?: string }
-export interface Orc { id: string; clienteId?: string; status?: string; validade?: string; numero?: number; leadContato?: string }
+export const idLead = (m: Pick<MensagemRecebida, 'canal' | 'contato'>) => (m.canal === 'whatsapp' ? 'wa' + foneCom55(m.contato) : 'ig' + String(m.contato).replace(/[^A-Za-z0-9]/g, '')).slice(0, 60);
 
-export interface Plano {
-  clienteId: string | null;             // cliente já cadastrado
-  novoCliente: Record<string, any> | null;
-  orcamentoAberto: string | null;        // já existe conversa em andamento: só anota
-  criarOrcamento: boolean;
-  clienteNome?: string;                  // lead do Instagram sem cliente: nome ou @usuario
-  lead?: Record<string, any>;            // só Instagram
-}
-
-/** Decide o que fazer com a mensagem (sem banco). */
-export function planejar(m: Pick<MensagemRecebida, 'canal' | 'contato' | 'nome'>, clientes: Cli[], orcamentos: Orc[], hoje: string, perfil?: { nome?: string; usuario?: string }): Plano {
-  const achado = m.canal === 'whatsapp'
+/**
+ * Decide o lead (sem banco). Devolve null quando não deve gravar nada
+ * (cliente com pedido nos últimos 30 dias e sem lead aberto).
+ */
+export function planejarLead(m: Pick<MensagemRecebida, 'canal' | 'contato' | 'nome' | 'texto' | 'quando'>, antes: Record<string, any> | null, clientes: Cli[], pedidos: Ped[], agora: number, perfil?: { nome?: string; usuario?: string }): Record<string, any> | null {
+  const hoje = diaSP(agora);
+  const quando = m.quando || new Date(agora).toISOString();
+  const texto = String(m.texto || '').slice(0, 300);
+  const cli = m.canal === 'whatsapp'
     ? clientes.find((c) => chaveFone(c.telefone || '') && chaveFone(c.telefone || '') === chaveFone(m.contato))
     : clientes.find((c) => c.instagramId === m.contato || (!!perfil?.usuario && String(c.instagram || '').replace(/^@/, '').toLowerCase() === perfil.usuario.toLowerCase()));
-  const vale = (o: Orc) => ABERTO.includes(o.status || 'rascunho') && (!o.validade || o.validade >= hoje);
-  const aberto = achado
-    ? orcamentos.find((o) => o.clienteId === achado.id && vale(o))
-    : m.canal === 'instagram' ? orcamentos.find((o) => !o.clienteId && o.leadContato === m.contato && vale(o)) : undefined;
-  if (aberto) return { clienteId: achado?.id ?? null, novoCliente: null, orcamentoAberto: aberto.id, criarOrcamento: false };
-  const nome = (m.nome || perfil?.nome || (perfil?.usuario ? '@' + perfil.usuario : '') || '').trim();
-  if (m.canal === 'instagram') {
-    return {
-      clienteId: achado?.id ?? null, novoCliente: null, orcamentoAberto: null, criarOrcamento: true,
-      clienteNome: achado ? undefined : (nome || 'Contato do Instagram'),
-      lead: { origem: 'direct', contato: m.contato, nome: perfil?.nome || m.nome || '', usuario: perfil?.usuario || '' },
-    };
+  if (antes) {
+    const base = { ...antes, texto, ultimaCliente: quando, atualizadoEm: agora };
+    if (antes.status === 'descartado' || antes.status === 'convertido') return base;
+    // Cliente escreveu de novo depois do último contato da loja: volta para a agenda de hoje.
+    const ms = (v: any) => (typeof v === 'number' ? v : Date.parse(String(v || '')) || 0);
+    const ultContato = Math.max(ms(antes.ultimaLoja), ms(antes.crm?.ultimo));
+    const voltou = ultContato > 0 && ms(quando) > ultContato;
+    return { ...base, ...(cli && !antes.clienteId ? { clienteId: cli.id } : {}), ...(perfil?.usuario && !antes.usuario ? { usuario: perfil.usuario } : {}),
+      ...(voltou ? { agendado: hoje, crm: { ...(antes.crm || {}), feitos: {} } } : {}) };
   }
+  const limite = agora - 30 * 86400e3;
+  if (cli && pedidos.some((p) => p.clienteId === cli.id && !p.cancelado && (p.criadoEm || 0) >= limite)) return null;
   return {
-    clienteId: achado?.id ?? null,
-    novoCliente: achado ? null : {
-      tipo: 'pf',
-      nome: nome || (m.canal === 'whatsapp' ? 'Contato do WhatsApp' : 'Contato do Instagram'),
-      ...(m.canal === 'whatsapp' ? { telefone: m.contato } : { instagramId: m.contato, ...(perfil?.usuario ? { instagram: '@' + perfil.usuario } : {}) }),
-      obs: `Cadastrado sozinho por uma mensagem no ${m.canal === 'whatsapp' ? 'WhatsApp' : 'Instagram'}.`,
-    },
-    orcamentoAberto: null,
-    criarOrcamento: true,
-  };
-}
-
-/** Orçamento novo em "Novo contato", com a primeira mensagem nas observações. */
-export function novoOrcamento(clienteId: string, m: Pick<MensagemRecebida, 'canal' | 'texto'>, numero: number, hoje: string, agora: number, extra?: { clienteNome?: string; lead?: Record<string, any> }) {
-  const texto = String(m.texto || '').slice(0, 300);
-  return {
-    ...(extra?.clienteNome ? { clienteNome: extra.clienteNome } : {}),
-    ...(extra?.lead ? { lead: { ...extra.lead, texto, ultimaCliente: new Date(agora).toISOString(), ultimaLoja: '', atualizadoEm: agora, agendado: hoje } } : {}),
-    numero, status: 'rascunho', clienteId, canal: m.canal === 'whatsapp' ? 'WhatsApp' : 'Instagram',
-    validade: somarDias(hoje, 7), itens: [], proximoContato: hoje,
-    obs: `Primeira mensagem (${m.canal === 'whatsapp' ? 'WhatsApp' : 'Instagram'}): ${String(m.texto || '').slice(0, 500)}`,
-    automatico: true, criadoEm: agora, atualizadoEm: agora,
+    canal: m.canal, contato: m.contato,
+    ...(m.canal === 'instagram' ? { usuario: perfil?.usuario || '' } : { telefone: foneCom55(m.contato) }),
+    nome: (m.nome || perfil?.nome || '').trim(),
+    texto, ultimaCliente: quando, ultimaLoja: '', agendado: hoje, status: 'novo',
+    ...(cli ? { clienteId: cli.id } : {}), criadoEm: agora, atualizadoEm: agora,
   };
 }
 
@@ -86,30 +64,22 @@ async function perfilInstagram(conta: Conta, igsid: string): Promise<{ nome?: st
   return {};
 }
 
-/** Aplica o plano no banco. Devolve o que foi feito. */
-export async function registrarContato(m: MensagemRecebida, conta: Conta): Promise<'cliente+orcamento' | 'orcamento' | 'ja-aberto'> {
+/** Grava o lead (merge com o que a tela já salvou, como crm). */
+export async function registrarContato(m: MensagemRecebida, conta: Conta): Promise<'novo' | 'atualizado' | 'ignorado'> {
   const b = db();
   const agora = Date.now();
-  const hoje = diaSP(agora);
-  const [cl, oc] = await Promise.all([
+  const id = idLead(m);
+  const [ld, cl, pd] = await Promise.all([
+    b.from('docs').select('dados').eq('colecao', 'leads').eq('id', id).maybeSingle(),
     b.from('docs').select('id,telefone:dados->>telefone,instagramId:dados->>instagramId,instagram:dados->>instagram').eq('colecao', 'clientes').range(0, 9999),
-    b.from('docs').select('id,clienteId:dados->>clienteId,status:dados->>status,validade:dados->>validade,numero:dados->numero,leadContato:dados->lead->>contato').eq('colecao', 'orcamentos').range(0, 9999),
+    b.from('docs').select('clienteId:dados->>clienteId,criadoEm:dados->criadoEm,cancelado:dados->cancelado').eq('colecao', 'pedidos').range(0, 19999),
   ]);
-  if (cl.error) throw new Error(cl.error.message);
-  if (oc.error) throw new Error(oc.error.message);
-  const perfil = m.canal === 'instagram' && conta.client_secret ? await perfilInstagram(conta, m.contato) : undefined;
-  const p = planejar(m, (cl.data ?? []) as Cli[], (oc.data ?? []) as Orc[], hoje, perfil);
-  if (p.orcamentoAberto) return 'ja-aberto';
-  let clienteId = p.clienteId;
-  if (!clienteId && p.novoCliente) {
-    clienteId = novoId();
-    const r = await b.from('docs').insert({ colecao: 'clientes', id: clienteId, dados: { ...p.novoCliente, criadoEm: agora, atualizadoEm: agora } });
-    if (r.error) throw new Error(r.error.message);
-  }
-  const numero = Math.max(0, ...((oc.data ?? []) as Orc[]).map((o) => Number(o.numero) || 0)) + 1;
-  // id fixo por mensagem: se a Meta reenviar o mesmo aviso, não duplica
-  const id = ('wa' + m.ref).replace(/[^A-Za-z0-9]/g, '').slice(-40);
-  const r = await b.from('docs').upsert({ colecao: 'orcamentos', id, dados: novoOrcamento(clienteId || '', m, numero, hoje, agora, { clienteNome: p.clienteNome, lead: p.lead }) }, { onConflict: 'colecao,id', ignoreDuplicates: true });
-  if (r.error) throw new Error(r.error.message);
-  return p.novoCliente ? 'cliente+orcamento' : 'orcamento';
+  for (const r of [ld, cl, pd]) if (r.error) throw new Error(r.error.message);
+  const antes = (ld.data?.dados ?? null) as Record<string, any> | null;
+  const perfil = m.canal === 'instagram' && conta.client_secret && (!antes || !antes.usuario) ? await perfilInstagram(conta, m.contato) : undefined;
+  const dados = planejarLead(m, antes, (cl.data ?? []) as Cli[], (pd.data ?? []) as Ped[], agora, perfil);
+  if (!dados) return 'ignorado';
+  const w = await b.from('docs').upsert({ colecao: 'leads', id, dados }, { onConflict: 'colecao,id' });
+  if (w.error) throw new Error(w.error.message);
+  return antes ? 'atualizado' : 'novo';
 }
