@@ -75,3 +75,10 @@ test('limpar leads: só o que não foi trabalhado e clientes criados só pelo le
   const r = planejarLimpeza(clientes, orcs, [{ id: 'p', dados: { clienteId: 'c3' } }], []);
   assert.deepEqual(r, { orcamentos: ['a', 'e'], clientes: ['c1'] });
 });
+
+test('lead apontando para cliente apagado volta a mostrar o @', () => {
+  const o = { id: 'o', dados: { clienteId: 'sumiu', status: 'rascunho', lead: { contato: '1', ultimaCliente: dia(5) } } };
+  const p = planejarLeads([conv('1', 1)], [], [o], [], agora);
+  assert.equal(p.novosOrcamentos.length, 0);
+  assert.deepEqual({ id: p.atualizar[0].dados.clienteId, n: p.atualizar[0].dados.clienteNome }, { id: '', n: '@u1' });
+});
