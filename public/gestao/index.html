@@ -1458,6 +1458,10 @@ VIEWS.relatorios={
    A cada versão que vai para a produção, acrescente um item NO TOPO (id = data + letra).
    tipo: 'novo' | 'melhoria' | 'correcao'; admin:true = só aparece para o administrador. */
 const NOVIDADES=[
+  {id:'2026-12-16m',dia:'2026-12-16',titulo:'Mesas',itens:[
+    ['melhoria','O título da comanda e do pedido da mesa mostra só a mesa (ex.: Mesa 3), sem o nome do cliente.']]},
+  {id:'2026-12-16l',dia:'2026-12-16',titulo:'Itens prontos nas encomendas',itens:[
+    ['novo','Na Produção, o cartão da encomenda mostra a barra de progresso (ex.: 2 de 3 itens prontos). Ao abrir o pedido, marque cada item que ficou pronto; com tudo marcado, aparece o botão para mover para Pronto.']]},
   {id:'2026-12-16k',dia:'2026-12-16',titulo:'Leads fora das Encomendas',itens:[
     ['melhoria','Contatos novos do Instagram (e do WhatsApp, quando ligado) não aparecem mais como Encomenda/Orçamento: ficam só na Agenda do Funil, com WhatsApp, Instagram, Cadastrar cliente, Criar orçamento e Descartar.'],
     ['melhoria','Os "Novo contato" que eram leads saíram das Encomendas sozinhos e foram para a Agenda.']]},
@@ -1466,8 +1470,6 @@ const NOVIDADES=[
     ['novo','Lead do direct não vira cliente sozinho: aparece com o @ e você toca em Cadastrar cliente quando quiser oficializar.'],
     ['novo','Mensagens › Campanha no direct: textos para quem chamou pela campanha e não fechou, inclusive para quem já é cliente.'],
     ['melhoria','Agenda com filtro por tipo (leads, entregas, agradecimentos e outros) e período em um seletor.']]},
-  {id:'2026-12-16j',dia:'2026-12-16',titulo:'Itens prontos nas encomendas',itens:[
-    ['novo','Na Produção, as encomendas mostram a lista de itens para marcar o que já está pronto, com a contagem (ex.: 2 de 3 itens prontos). Quando tudo estiver marcado, aparece o botão para mover o pedido para Pronto.']]},
   {id:'2026-12-16i',dia:'2026-12-16',titulo:'Orçamento no WhatsApp',itens:[
     ['correcao','Enviar no WhatsApp volta a montar a mensagem e baixar o PDF do orçamento para você anexar na conversa (o link na mensagem foi retirado).']]},
   {id:'2026-12-16h',dia:'2026-12-16',titulo:'Orçamento com Pix e PDF no WhatsApp',itens:[
@@ -2632,7 +2634,7 @@ function relatorioModal(){
 const comandasDe=mid=>S.comandas.filter(c=>c.aberta&&c.mesaId===mid).sort((a,b)=>(a.abertaEm||0)-(b.abertaEm||0));
 const comandaDe=mid=>comandasDe(mid)[0];
 const cmdNome=c=>{const cl=c.clienteId&&byId('clientes',c.clienteId);if(cl)return cl.nome.split(' ')[0];const l=comandasDe(c.mesaId);return l.length>1||c.nComanda?'Comanda '+(c.nComanda||l.findIndex(x=>x.id===c.id)+1):''};
-const mesaRot=c=>'Mesa '+c.mesaNumero+(cmdNome(c)?' · '+cmdNome(c):'');
+const mesaRot=c=>'Mesa '+c.mesaNumero;
 const minutos=ts=>{const m=Math.floor((Date.now()-ts)/60000);return m<60?m+' min':Math.floor(m/60)+'h'+String(m%60).padStart(2,'0')};
 let filaCmd=Promise.resolve();
 const salvaCmd=c=>filaCmd=filaCmd.then(()=>save('comandas',c)).catch(()=>{});
@@ -2954,14 +2956,17 @@ function prodArquivo(tipo){const t=today();const canc=tipo==='cancelados';
 }
 /* ---------- itens prontos (só encomendas) ---------- */
 const itensProntosOn=p=>origemDe(p)==='encomenda'&&(p.itens||[]).length>0&&etapaDe(p)!=='entregue';
-function itensProntosUI(p){if(!itensProntosOn(p))return '';const it=p.itens;const n=it.filter(i=>i.pronto).length;const pct=Math.round(n/it.length*100);const e=etapaDe(p);
-  return `<div class="ipr"><div class="ipt"><span>${n} de ${it.length} ${it.length===1?'item pronto':'itens prontos'}</span><span class="ipb"><i style="width:${pct}%"></i></span></div>${it.map((i,k)=>`<label class="${i.pronto?'ok':''}"><input type="checkbox" class="ck" data-ip="${k}" ${i.pronto?'checked':''}><span>${esc(fmtQ(i.qtd))}× ${esc(i.nome||'Item')}</span></label>`).join('')}${n===it.length&&e!=='pronto'?'<button class="ipok" data-ipok>Tudo pronto: mover para Pronto</button>':''}</div>`}
-async function marcaItemPronto(p,k,on){const itens=(p.itens||[]).map((i,j)=>{if(j!==k)return i;const x={...i};if(on)x.pronto=Date.now();else delete x.pronto;return x});
+function itensProntosUI(p,full){if(!itensProntosOn(p))return '';const it=p.itens;const n=it.filter(i=>i.pronto).length;const pct=Math.round(n/it.length*100);const e=etapaDe(p);
+  return `<div class="ipr"><div class="ipt"><span>${n} de ${it.length} ${it.length===1?'item pronto':'itens prontos'}</span><span class="ipb"><i style="width:${pct}%"></i></span></div>${!full?'</div>':''}${!full?'':it.map((i,k)=>`<label class="${i.pronto?'ok':''}"><input type="checkbox" class="ck" data-ip="${k}" ${i.pronto?'checked':''}><span>${esc(fmtQ(i.qtd))}× ${esc(i.nome||'Item')}</span></label>`).join('')}${!full?'':(n===it.length&&e!=='pronto'?'<button class="ipok" data-ipok>Tudo pronto: mover para Pronto</button>':'')+'</div>'}`}
+async function marcaItemPronto(p,k,on){p=byId('pedidos',p.id)||p;const itens=(p.itens||[]).map((i,j)=>{if(j!==k)return i;const x={...i};if(on)x.pronto=Date.now();else delete x.pronto;return x});
   await save('pedidos',{...p,itens});const n=itens.filter(i=>i.pronto).length;
   if(on&&n===itens.length&&etapaDe(p)!=='pronto')toast('Todos os itens prontos. Toque em "Tudo pronto" para mover o pedido.')}
 function bindItensProntos(root){root.querySelectorAll('[data-ip]').forEach(c=>{c.onclick=e=>e.stopPropagation();c.onchange=()=>{const p=byId('pedidos',c.closest('[data-id]').dataset.id);if(p)marcaItemPronto(p,+c.dataset.ip,c.checked)}});
   root.querySelectorAll('.ipr label').forEach(l=>l.addEventListener('click',e=>e.stopPropagation()));
-  root.querySelectorAll('[data-ipok]').forEach(b=>b.onclick=e=>{e.stopPropagation();moverPedido(b.closest('[data-id]').dataset.id,'pronto')})}
+  root.querySelectorAll('[data-ipok]').forEach(b=>b.onclick=e=>{e.stopPropagation();const id=b.closest('[data-id]').dataset.id;if(b.closest('#md'))closeModal();moverPedido(id,'pronto')})}
+// dentro do pedido aberto: redesenha a lista depois de cada marcação
+function itensProntosModal(p){const box=$('#qip');if(!box)return;const pinta=()=>{const x=byId('pedidos',p.id)||p;box.innerHTML=itensProntosUI(x,true);bindItensProntos(box);
+    box.querySelectorAll('[data-ip]').forEach(c=>c.addEventListener('change',()=>setTimeout(pinta,350)))};pinta()}
 // mantém a marcação de pronto quando os itens são regravados (editar pedido, sincronizar com o orçamento)
 function mantemProntos(novos,antigos){const ch=i=>(i.produtoId||'')+'|'+(i.nome||'');const m=new Map((antigos||[]).filter(i=>i.pronto).map(i=>[ch(i),i.pronto]));
   return (novos||[]).map(i=>{const x={...i};delete x.pronto;const v=m.get(ch(i));if(v)x.pronto=v;return x})}
@@ -2989,14 +2994,14 @@ VIEWS.producao={
         <div style="display:flex;gap:6px;align-items:center;margin-bottom:6px;flex-wrap:wrap">${origemTag(p)}<span class="small muted">Nº ${esc(numPed(p))}</span>${p.externo?.simulado?'<span class="tag no">Simulação</span>':''}${integTag(p)}</div><b>${esc(tituloPed(p))}</b>${subPed(p)?`<span class="small muted">${esc(subPed(p))}</span>`:''}
         ${p.entrega?`<div class="d ${p.entrega<t&&k!=='entregue'?'late':''}">${p.entrega===t?'Entrega hoje':'Entrega '+esc(fdate(p.entrega))}${p.hora?' às '+esc(p.hora):''}</div>`:''}
         ${z?`<div class="prz ${z.nivel}"><svg class="i" style="width:14px;height:14px"><use href="#i-relogio"/></svg>${esc(z.txt)}</div>`:''}
-        ${itensProntosUI(p)}<div class="mv">${integ(p)?'<button data-ed="1">Abrir</button>':`<button data-m="-1" ${ix===0?'disabled':''} aria-label="Etapa anterior">‹</button><button data-ed="1">Abrir</button>${p.externo&&k==='fila'?'<button data-m="1" style="flex:2;background:var(--acc);color:#fff;border-color:var(--acc)">Aceitar</button>':`<button data-m="1" ${ix===ETAPAS.length-1?'disabled':''} aria-label="Próxima etapa">›</button>`}`}</div></div>`}).join('')||`<p class="small muted" style="margin:6px">${k==='entregue'?'Os entregues vão para Concluídos no dia seguinte.':'Vazio'}</p>`}</div>`}).join('');
+        ${itensProntosUI(p,false)}<div class="mv">${integ(p)?'<button data-ed="1">Abrir</button>':`<button data-m="-1" ${ix===0?'disabled':''} aria-label="Etapa anterior">‹</button><button data-ed="1">Abrir</button>${p.externo&&k==='fila'?'<button data-m="1" style="flex:2;background:var(--acc);color:#fff;border-color:var(--acc)">Aceitar</button>':`<button data-m="1" ${ix===ETAPAS.length-1?'disabled':''} aria-label="Próxima etapa">›</button>`}`}</div></div>`}).join('')||`<p class="small muted" style="margin:6px">${k==='entregue'?'Os entregues vão para Concluídos no dia seguinte.':'Vazio'}</p>`}</div>`}).join('');
     const mover=moverPedido;
     if(kv==='lista'){
       const ETQ=['#94a3b8','#f59e0b','#10b981','#6b7280'];
       const ls=S.pedidos.filter(p=>(!kf||origemDe(p)===kf)&&doDia(p))
         .sort((a,b)=>(etapaDe(a)==='entregue')-(etapaDe(b)==='entregue')||((a.entrega||'9')+(a.hora||'')).localeCompare((b.entrega||'9')+(b.hora||'')));
       $('#kl').innerHTML=ls.length?`<div class="scroll"><table class="stack"><thead><tr><th>Entrega</th><th>Pedido</th><th>Cliente</th><th>Etapa</th><th class="num">Valor</th><th></th></tr></thead><tbody>${ls.map(p=>{const k=etapaDe(p);const ix=ETAPAS.findIndex(e=>e[0]===k);return `<tr><td>${p.entrega?`<span class="tag ${p.entrega<t&&k!=='entregue'?'warn':p.entrega===t?'ok':'no'}">${p.entrega===t?'Hoje':esc(fdate(p.entrega))}${p.hora?' '+esc(p.hora):''}</span>`:'<span class="muted">-</span>'}</td>
-        <td>${origemTag(p)} <span class="small muted">Nº ${esc(numPed(p))}</span>${p.externo?.simulado?' <span class="tag no">Simulação</span>':''}<br><b>${esc(tituloPed(p))}</b>${itensProntosOn(p)?itensProntosUI(p):(p.itens||[]).length?`<br><span class="small muted">${esc(p.itens.map(i=>i.qtd+'× '+i.nome).join(', '))}</span>`:''}</td>
+        <td>${origemTag(p)} <span class="small muted">Nº ${esc(numPed(p))}</span>${p.externo?.simulado?' <span class="tag no">Simulação</span>':''}<br><b>${esc(tituloPed(p))}</b>${itensProntosOn(p)?`<br><span class="small muted">${esc(p.itens.map(i=>i.qtd+'× '+i.nome).join(', '))}</span>`+itensProntosUI(p,false):(p.itens||[]).length?`<br><span class="small muted">${esc(p.itens.map(i=>i.qtd+'× '+i.nome).join(', '))}</span>`:''}</td>
         <td>${esc(clienteNome(p))}</td>
         <td>${integ(p)?`<b>${esc(ETAPAS[ix]?.[1]||'')}</b><br>${integTag(p)}`:`<select data-et="${esc(p.id)}" aria-label="Etapa" style="min-width:140px;border-left:4px solid ${ETQ[ix]||ETQ[0]}">${ETAPAS.map(([e,n])=>`<option value="${e}" ${e===k?'selected':''}>${n}</option>`).join('')}</select>`}</td>
         <td class="num">${p.valor?`<b>${brl(p.valor)}</b><br>${num(p.pago)>=num(p.valor)?'<span class="tag ok">Pago</span>':'<span class="small muted">falta '+brl(num(p.valor)-num(p.pago))+'</span>'}`:'-'}</td>
@@ -3009,7 +3014,7 @@ VIEWS.producao={
     }
     bindItensProntos($('#kb'));
     $('#kb').querySelectorAll('.tk').forEach(c=>{
-      c.onclick=e=>{if(e.target.closest('button,.ipr'))return;const p=byId('pedidos',c.dataset.id);if(p)editPedido(p)};c.style.cursor='pointer';
+      c.onclick=e=>{if(e.target.closest('button'))return;const p=byId('pedidos',c.dataset.id);if(p)editPedido(p)};c.style.cursor='pointer';
       c.ondragstart=ev=>{ev.dataTransfer.setData('text/plain',c.dataset.id);c.classList.add('dragging')};c.ondragend=()=>c.classList.remove('dragging');
       c.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const p=byId('pedidos',c.dataset.id);const i=ETAPAS.findIndex(e=>e[0]===etapaDe(p))+Number(b.dataset.m);if(ETAPAS[i])mover(p.id,ETAPAS[i][0])});
       c.querySelector('[data-ed]').onclick=()=>editPedido(byId('pedidos',c.dataset.id));
@@ -3140,6 +3145,7 @@ function itensEditor(itens,op={}){
 function editPedido(p){const ig=integ(p);
   const it=itensEditor((p.itens||[]).map(i=>({...i})),{catalogo:p.catalogoId});
   openModal(`<h2>${p.id?'Pedido Nº '+esc(numPed(p))+' · '+esc(tituloPed(p)):'Novo pedido'}</h2>
+   ${p.id&&itensProntosOn(p)?`<div class="card" id="qip" data-id="${esc(p.id)}" style="margin:0 0 14px;padding:12px 14px"></div>`:''}
    ${ig?integPainel(p):''}<div class="fg"><div><label for="qor">Origem</label><select id="qor" ${ig?'disabled':''}>${ORIGENS.map(([k,n])=>`<option value="${k}" ${origemDe(p)===k?'selected':''}>${n}</option>`).join('')}</select></div>${field('qcod','Nº do pedido na plataforma',p.codigo||'','text','placeholder="Ex.: código do iFood ou Keeta"'+(ig?' disabled':''))}${field('qt','Título',p.titulo||'','text','placeholder="Ex.: Bolo de aniversário 2 kg"')}<div><label for="qc">Cliente${!p.clienteId&&p.clienteNome?' (no app: '+esc(p.clienteNome)+')':''}</label><select id="qc" data-cli>${clienteOpts(p.clienteId)}</select></div>
    ${field('qe','Data de entrega',p.entrega||'','date')}${field('qh','Horário',p.hora||'','time')}
    <div><label for="qet">Etapa</label><select id="qet" ${ig?'disabled':''}>${ETAPAS.map(([k,n])=>`<option value="${k}" ${etapaDe(p)===k?'selected':''}>${n}</option>`).join('')}</select></div>
@@ -3151,7 +3157,7 @@ function editPedido(p){const ig=integ(p);
    ${ig?integCaixa(p):''}<div class="acts">${ig?integBtns(p):''}${p.id&&!ig?'<button class="btn l del" id="pdl">Apagar</button>':''}${p.id?'<button class="btn g" id="pim">Imprimir</button>':''}<button class="btn g" id="pcn">Cancelar</button><button class="btn" id="psv">Salvar</button></div>`,()=>{
     const orc=p.orcamentoId&&byId('orcamentos',p.orcamentoId);const dpct=num(p.desconto)?0:orc&&orc.descontoTipo==='p'?num(orc.descontoPct):0;
     const qdesc=its=>dpct?totalItens(its)*dpct/100:num(p.desconto)||num(orc?.desconto);
-    const v0=num(p.valor);let f0=num(p.frete);
+    itensProntosModal(p);const v0=num(p.valor);let f0=num(p.frete);
     // pedidos antigos sem taxa gravada: a diferença entre o valor e os itens é a taxa
     if(!ig&&!f0&&p.tipoEntrega==='entrega'&&(p.itens||[]).length){const df=v0-Math.max(0,totalItens(p.itens)-qdesc(p.itens));if(df>0.009){$('#qfr').value=df.toFixed(2).replace('.',',');f0=df}}
     const qs=()=>{const t=num(val('qv')),g=num(val('qg')),its=it.value(),d=its.length?qdesc(its):0;$('#qsum').innerHTML=`${its.length?`<span>Subtotal dos itens</span><span class="num">${brl(totalItens(its))}</span>${d?`<span>Desconto</span><span class="num">−${brl(d)}</span>`:''}`:''}${num(val('qfr'))?`<span>Taxa de entrega</span><span class="num">${brl(num(val('qfr')))}</span>`:''}<span class="big">Total</span><span class="num big">${brl(t)}</span><span>Já pago / sinal</span><span class="num">−${brl(g)}</span><span class="big">Saldo a pagar</span><span class="num big">${brl(Math.max(0,t-g))}</span>`};
@@ -3161,7 +3167,7 @@ function editPedido(p){const ig=integ(p);
     if(ig)bindIntegPainel(p);bindEntrega('qx','#qc');contatoCampo('qc',p.contatoId);$('#qv').oninput=e=>{e.target.dataset.touched=1;qs()};$('#qg').oninput=qs;qs();
     $('#pcn').onclick=closeModal;if(p.id)$('#pim').onclick=()=>{const cfg=impCfg();imprimir([cupomPedido(p,cfg,true),cfg.producao?cupomPedido(p,cfg,false):null],'pedido-'+nomeArq(p.titulo||'pedido')+'.pdf',cfg)};
     if(p.id&&!ig)$('#pdl').onclick=()=>confirmar('Apagar esta encomenda?',()=>del('pedidos',p.id));
-    $('#psv').onclick=async()=>{const itens=mantemProntos(it.value(),p.itens);const t=val('qt')||(itens[0]?itens[0].nome:'');if(!t){toast('Dê um título à encomenda.');return}const ctg=await gravaContato('qc');
+    $('#psv').onclick=async()=>{const itens=mantemProntos(it.value(),(byId('pedidos',p.id)||p).itens);const t=val('qt')||(itens[0]?itens[0].nome:'');if(!t){toast('Dê um título à encomenda.');return}const ctg=await gravaContato('qc');
       let np={...p,origem:$('#qor').value,codigo:val('qcod'),titulo:t,clienteId:$('#qc').value,...ctg,entrega:val('qe'),hora:val('qh'),etapa:$('#qet').value,valor:num(val('qv')),frete:num(val('qfr')),pago:num(val('qg')),...lerEntrega('qx'),catalogoId:it.catalogo(),itens,obs:val('qo')};
       if(ig){const f=byId('pedidos',p.id)||p;const le=lerEntrega('qx');const eg=f.tipoEntrega==='entrega'?le.entregadorId:'';
         np={...f,titulo:t,clienteId:$('#qc').value,...ctg,entrega:val('qe'),hora:val('qh'),catalogoId:it.catalogo(),itens,obs:val('qo'),...(f.tipoEntrega==='entrega'?{enderecoEntrega:le.enderecoEntrega||f.enderecoEntrega,bairro:le.bairro||f.bairro}:{}),entregadorId:eg,pegaEm:eg?(eg===f.entregadorId?f.pegaEm:Date.now()):''}}
