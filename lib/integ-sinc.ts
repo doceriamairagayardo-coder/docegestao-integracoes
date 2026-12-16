@@ -123,7 +123,6 @@ export async function sincronizarConta(c: Conta, testar = false): Promise<Resumo
     const porPedido = new Map<string, Evento[]>();
     for (const e of eventos) porPedido.set(e.orderId, [...(porPedido.get(e.orderId) ?? []), e]);
 
-    const processados: Evento[] = [];
     for (const [orderId, evs] of porPedido) {
       evs.sort((a, b) => a.quando - b.quando);
       try {
@@ -143,15 +142,16 @@ export async function sincronizarConta(c: Conta, testar = false): Promise<Resumo
         if (c.confirmar_auto && !dados!.cancelado && evs.some((e) => ehNovo(c.plataforma, e.codigo))) {
           try { await confirmarPedido(c, tk, orderId, dados!); } catch (e: any) { res.avisos.push(`Não deu para aceitar o pedido ${dados!.codigo}: ${e.message}`); }
         }
-        processados.push(...evs);
       } catch (e: any) {
         res.avisos.push(`Pedido ${orderId}: ${e.message}`);
       }
     }
-    // Eventos que não reconhecemos também são confirmados, senão a plataforma manda de novo para sempre.
+    // Todo evento recebido é confirmado (recomendação do iFood), mesmo os que deram erro ou não reconhecemos.
+    // Pedido que falhou não se perde: o próximo evento dele busca os detalhes de novo, porque o doc não existe.
     const conhecidos = new Set(eventos.map((e) => e.id));
     const extras = brutos.filter((b) => !conhecidos.has(String(b?.id ?? b?.eventId ?? ''))).map((b) => ({ id: String(b?.id ?? b?.eventId ?? ''), orderId: String(b?.orderId ?? ''), codigo: String(b?.code ?? b?.eventType ?? '') })).filter((x) => x.id);
-    await confirmarEventos(c, tk, [...processados.map((e) => ({ id: e.id, orderId: e.orderId, codigo: e.codigo })), ...extras]);
+    const todos = [...eventos.map((e) => ({ id: e.id, orderId: e.orderId, codigo: e.codigo })), ...extras];
+    if (todos.length) await confirmarEventos(c, tk, todos);
 
     // Entregador da loja pegou o pedido: avisa a plataforma que saiu para entrega.
     if (c.avisar_saida) {
