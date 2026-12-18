@@ -233,6 +233,12 @@ a.wai{display:inline-flex;align-items:center;justify-content:center;width:40px;h
 #ci .cl{grid-template-columns:minmax(0,1fr) auto auto 92px}#ci .cl>.num{text-align:right}
 #ci{container-type:inline-size}@container (max-width:460px){#ci .cl{grid-template-columns:auto auto minmax(0,1fr);grid-template-areas:'n n t' 'p q q';row-gap:8px}#ci .cl>:nth-child(1){grid-area:n}#ci .cl>:nth-child(2){grid-area:p;flex-direction:row;gap:6px;min-height:44px}#ci .cl>:nth-child(3){grid-area:q;justify-self:start}#ci .cl>:nth-child(4){grid-area:t}}.cprb{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:78px;min-height:52px;padding:6px 8px;border:2px solid var(--line);background:var(--panel);color:var(--mute);border-radius:12px;font-size:12.5px;font-weight:800;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}.cprb .i{width:20px;height:20px}.cprb.on{background:var(--acc);border-color:var(--acc);color:#fff}
 #ci .qty button{width:40px;height:40px}
+.vdia{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;border:1px solid var(--line);border-radius:14px;overflow:hidden}.vdia>div{padding:14px 16px;border-left:1px solid var(--line);display:flex;flex-direction:column;gap:4px}.vdia>div:first-child{border-left:0}.vdia b{font-size:26px;line-height:1.1;white-space:nowrap}
+.vmts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:8px}.vmt b{font-size:22px;margin-right:6px;white-space:nowrap}
+.vmt>div{display:flex;flex-wrap:wrap;align-items:baseline}
+@media(max-width:700px){.vmt b{font-size:19px}.vdia{grid-template-columns:repeat(3,minmax(0,1fr))}.vdia>div{border-top:0!important;border-left:1px solid var(--line)!important;padding:10px!important}.vdia>div:first-child{border-left:0!important}.vdia b{font-size:17px!important}}.vtg{font-size:12.5px;font-weight:800;white-space:nowrap}.vtg.up{color:var(--ok)}.vtg.dn{color:#e5484d}
+.lnc{width:100%;height:190px;display:block}.lnc .lng{stroke:var(--line);stroke-width:1}.lnc .lnp{fill:none;stroke:color-mix(in srgb,var(--acc) 30%,transparent);stroke-width:3;vector-effect:non-scaling-stroke}.lnc .lnn{fill:none;stroke:var(--acc);stroke-width:3.5;vector-effect:non-scaling-stroke}.lnc .lnd{fill:var(--acc)}.lnl{display:flex;justify-content:space-between;font-size:12px;font-weight:700;color:var(--mute);margin-top:-18px;padding:0 2px}
+@media(max-width:700px){.vdia{grid-template-columns:1fr}.vdia>div{border-left:0;border-top:1px solid var(--line)}.vdia>div:first-child{border-top:0}.vmts{grid-template-columns:repeat(2,minmax(0,1fr))}}
 #chb{position:fixed;right:16px;bottom:16px;z-index:19;display:flex;flex-direction:column;gap:10px;width:min(380px,calc(100vw - 32px));max-height:70vh;overflow:auto}
 .chc{background:var(--panel);border:2px solid var(--acc);border-radius:16px;padding:12px 14px;box-shadow:0 12px 30px rgb(0 0 0/.18)}.chc.atendente{border-color:#f59e0b}.chc.conta{border-color:#10b981}
 .cht{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:15px}.cht .i{width:18px;height:18px;color:var(--acc)}.chi{margin:8px 0 0;font-size:14px;display:grid;gap:2px}
@@ -1238,8 +1244,8 @@ function finBindComum(view){
   $('#fhelp').onclick=ajudaFin;$('#fper').onchange=e=>{fin.per=e.target.value;view.fill()};$('#fq').oninput=e=>{fin.q=e.target.value;view.fill()};
 }
 /* ---------- RELATÓRIOS ---------- */
-const REL_ABAS=[['financeiro','Financeiro','carteira'],['pedidos','Pedidos','orcamentos'],['catalogos','Catálogos','catalogos'],['mesas','Mesas','mesas'],['receitas','Receitas','receita'],['insumos','Insumos','estoque'],['clientes','Clientes','clientes'],['fornecedores','Fornecedores','forn'],['entregas','Entregas','forn']];
-const rel={etg:'',sim:true,aba:(()=>{try{return localStorage.getItem('dg-rel-aba')||'financeiro'}catch{return 'financeiro'}})(),per:'mes',cat:'',conta:'mesas'};
+const REL_ABAS=[['vendas','Vendas','tend'],['financeiro','Financeiro','carteira'],['pedidos','Pedidos','orcamentos'],['catalogos','Catálogos','catalogos'],['mesas','Mesas','mesas'],['receitas','Receitas','receita'],['insumos','Insumos','estoque'],['clientes','Clientes','clientes'],['fornecedores','Fornecedores','forn'],['entregas','Entregas','forn']];
+const rel={etg:'',sim:true,aba:(()=>{try{return localStorage.getItem('dg-rel-aba')||'vendas'}catch{return 'financeiro'}})(),per:'mes',cat:'',conta:'mesas'};
 // todas as vendas, sem contar duas vezes: vendas do caixa e das mesas + pedidos que não vieram do caixa
 function vendasRel(){const L=[];
   S.vendas.forEach(v=>L.push({tipo:'venda',id:v.id,dia:v.dia||'',ts:v.criadoEm||0,origem:v.mesaId||v.origem==='mesa'?'mesa':'loja',clienteId:v.clienteId||'',itens:v.itens||[],total:num(v.total),desconto:num(v.desconto),pag:v.pagamento,ref:v}));
@@ -1265,6 +1271,40 @@ const relCard=c=>`<div class="card rcd${c.wide?' wide':''}"><div class="ch"><h2>
 const relKpi=(k,i)=>`<div class="card kpi ${i===0?'hot':''}"><div style="min-width:0;width:100%"><div class="t" style="display:flex;gap:6px;align-items:center"><svg class="i" style="width:17px;height:17px;flex:none"><use href="#i-${k.ic}"/></svg>${esc(k.t)}</div><div class="n ${i===0?'':k.nc||''}" title="${esc(k.n)}">${esc(k.n)}</div><div class="s">${esc(k.s||(k.n==='—'||k.n==='0'?'sem dados no período':'no período'))}</div></div></div>`;
 
 const REL={};
+// gráfico de linhas: período atual (forte) x período anterior (claro), no estilo do painel do iFood
+function lineChart(labels,cur,prev,fmt,{h=190}={}){const W=700,H=h,pl=8,pr=8,pt=14,pb=26;const mx=Math.max(1e-9,...cur,...prev);const n=labels.length;
+  const X=i=>pl+(n<2?0:i*(W-pl-pr)/(n-1)),Y=v=>pt+(H-pt-pb)*(1-v/mx);const pts=a=>a.map((v,i)=>X(i).toFixed(1)+','+Y(v).toFixed(1)).join(' ');
+  return `<svg class="lnc" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Gráfico dos últimos ${n} dias">${[0,.25,.5,.75,1].map(f=>`<line x1="${pl}" x2="${W-pr}" y1="${pt+(H-pt-pb)*f}" y2="${pt+(H-pt-pb)*f}" class="lng"/>`).join('')}
+   <polyline points="${pts(prev)}" class="lnp"/><polyline points="${pts(cur)}" class="lnn"/>${cur.map((v,i)=>`<circle cx="${X(i)}" cy="${Y(v)}" r="4" class="lnd"><title>${esc(labels[i]+': '+fmt(v)+' (antes: '+fmt(prev[i])+')')}</title></circle>`).join('')}</svg>
+   <div class="lnl">${labels.map(l=>`<span>${esc(l)}</span>`).join('')}</div>
+   <div class="ccleg" style="justify-content:flex-end;margin-top:8px"><span><i style="background:var(--acc)"></i>últimos ${n} dias</span><span><i style="background:color-mix(in srgb,var(--acc) 30%,transparent)"></i>${n} dias anteriores</span></div>`}
+const varTag=(a,b)=>{if(!b)return a?'<span class="vtg up">novo</span>':'';const p=(a-b)/b*100;return `<span class="vtg ${p>=0?'up':'dn'}">${p>=0?'▲':'▼'} ${Math.abs(p).toLocaleString('pt-BR',{maximumFractionDigits:1})}%</span>`};
+let relVm='qtd';
+REL.vendas=(de,ate)=>{const all=vendasRel();const t=today();
+  const bruto=v=>v.total+num(v.desconto);const taxa=v=>v.total*taxaDe(v.origem)/100;
+  const res=l=>{const q=l.length,val=l.reduce((s,v)=>s+v.total,0);return {q,val,tk:q?val/q:0}};
+  // primeira compra de cada cliente (para "novos clientes")
+  const prim={};all.forEach(v=>{if(v.clienteId&&(!prim[v.clienteId]||v.dia<prim[v.clienteId]))prim[v.clienteId]=v.dia});
+  const novos=(a,b)=>Object.values(prim).filter(d=>d>=a&&d<=b).length;
+  const hoje=res(all.filter(v=>v.dia===t));
+  const d7=[6,5,4,3,2,1,0].map(n=>addDays(t,-n)),p7=d7.map(d=>addDays(d,-7));
+  const dia=d=>res(all.filter(v=>v.dia===d));const cs=d7.map(dia),ps=p7.map(dia);
+  const sem=res(all.filter(v=>v.dia>=d7[0]&&v.dia<=t)),ant=res(all.filter(v=>v.dia>=p7[0]&&v.dia<=p7[6]));
+  const nN=novos(d7[0],t),nA=novos(p7[0],p7[6]);
+  const MET=[['qtd','Total de vendas',x=>x.q,v=>String(Math.round(v))],['val','Valor das vendas',x=>x.val,brl],['tk','Ticket médio',x=>x.tk,brl],['nov','Novos clientes',null,v=>String(Math.round(v))]];
+  const m=MET.find(x=>x[0]===relVm)||MET[0];
+  const serie=m[0]==='nov'?[d7.map(d=>novos(d,d)),p7.map(d=>novos(d,d))]:[cs.map(m[2]),ps.map(m[2])];
+  const vs=noPer(all,de,ate);const B=vs.reduce((s,v)=>s+bruto(v),0),D=vs.reduce((s,v)=>s+num(v.desconto),0),T=vs.reduce((s,v)=>s+taxa(v),0),F=B-D-T;
+  const met=(k,n,a,b,f)=>`<div class="vmt"><span class="small muted">${n}</span><div><b>${f(a)}</b>${varTag(a,b)}</div></div>`;
+  return {kpis:[{ic:'tend',t:'Valor das vendas',n:brl(B),s:qtdTxt(vs.length,'venda','vendas')+' no período'},{ic:'sai',t:'Taxas e comissões',n:B?'− '+brl(T):brl(0),s:'iFood e Keeta',nc:T?'wa':''},{ic:'troca',t:'Descontos e promoções',n:D?'− '+brl(D):brl(0),s:'dados aos clientes',nc:D?'wa':''},{ic:'dinheiro',t:'Total faturado',n:brl(F),s:'o que fica com a loja',nc:'ok'}],
+   cards:[
+    {t:'Vendas do dia',ic:'cal',nota:new Date(t+'T12:00').toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'}),wide:1,html:`<div class="vdia"><div><span class="small muted">Vendas concluídas</span><b>${hoje.q}</b></div><div><span class="small muted">Valor total</span><b>${brl(hoje.val)}</b></div><div><span class="small muted">Ticket médio</span><b>${brl(hoje.tk)}</b></div></div><div class="bar" style="justify-content:flex-end;margin:10px 0 0"><button class="btn l s" id="rlatu">Atualizar</button></div>
+      <div class="ch" style="margin-top:18px"><h2><svg class="i"><use href="#i-tend"/></svg>Últimos 7 dias</h2><span class="grow"></span><span class="small muted">Comparado com os 7 dias anteriores</span></div><div class="vmts">${met('qtd','Total de vendas',sem.q,ant.q,v=>String(v))}${met('val','Valor total das vendas',sem.val,ant.val,brl)}${met('tk','Ticket médio',sem.tk,ant.tk,brl)}${met('nov','Novos clientes',nN,nA,v=>String(v))}</div>
+      <div class="chips" id="rlvm" style="margin:6px 0 4px">${MET.map(([k,n])=>`<button class="chip ${relVm===k?'on':''}" data-m="${k}">${n}</button>`).join('')}</div>${lineChart(d7.map(d=>fdate(d).slice(0,5)),serie[0],serie[1],m[3])}`,
+     pdf:[[{t:'Hoje',w:.6},{t:'Valor',w:.4,a:'r'}],[['Vendas',String(hoje.q)],['Valor total',brl(hoje.val)],['Ticket médio',brl(hoje.tk)]]],pdf2:[[{t:'Dia',w:.2},{t:'Vendas',w:.2,a:'r'},{t:'Valor',w:.3,a:'r'},{t:'Semana anterior',w:.3,a:'r'}],d7.map((d,i)=>[fdate(d),String(cs[i].q),brl(cs[i].val),brl(ps[i].val)])]},
+    {t:'Faturamento do período',ic:'dinheiro',nota:'Como no extrato do iFood',html:kvRows([['Valor das vendas',brl(B)],['Taxas e comissões (iFood e Keeta)',T?'<span style="color:var(--bad,#b91c1c)">− '+brl(T)+'</span>':brl(0)],['Descontos e promoções',D?'<span style="color:var(--bad,#b91c1c)">− '+brl(D)+'</span>':brl(0)],['<b>Total faturado</b>','<b style="color:var(--ok)">'+brl(F)+'</b>']])+'<p class="small muted" style="margin:8px 0 0">As taxas usam o percentual de Minha empresa. Para o valor exato de cada repasse, confira o extrato da plataforma.</p>',pdf:[[{t:'Item',w:.6},{t:'Valor',w:.4,a:'r'}],[['Valor das vendas',brl(B)],['Taxas e comissões','- '+brl(T)],['Descontos e promoções','- '+brl(D)],['Total faturado',brl(F)]]]},
+    {t:'Vendas por origem',ic:'caixa',html:rkList(ORIGENS.map(([k,n])=>{const x=vs.filter(v=>v.origem===k);const v=x.reduce((s,y)=>s+y.total,0);return {n,s:qtdTxt(x.length,'venda','vendas')+(x.length?' · ticket '+brl(v/x.length):''),v:brl(v),v2:pctTxt(v,vs.reduce((s,y)=>s+y.total,0)),x:v}}).filter(r=>r.x>0).sort((a,b)=>b.x-a.x),{num:false}),pdf:[[{t:'Origem',w:.5},{t:'Valor',w:.5,a:'r'}],ORIGENS.map(([k,n])=>[n,brl(vs.filter(v=>v.origem===k).reduce((s,y)=>s+y.total,0))])]},
+   ]}};
 REL.financeiro=(de,ate)=>{
   const fx=fluxoPer(de,ate);const ent=fx.filter(l=>l.tipo==='entrada'),sai=fx.filter(l=>l.tipo==='saida');const sm=l=>l.reduce((s,x)=>s+num(x.valor),0);
   const E=sm(ent),Sd=sm(sai);const vs=noPer(vendasRel(),de,ate);
@@ -1438,7 +1478,7 @@ REL.entregas=(de,ate)=>{
 async function pdfRel(){if(!pdfOk())return;const [de,ate]=periodo(rel.per);const ab=REL_ABAS.find(a=>a[0]===rel.aba);INC_SIM=rel.sim;let R;try{R=REL[rel.aba](de,ate)}finally{INC_SIM=false}
   const pt=PERIODOS.find(p=>p[0]===rel.per)?.[1]||'';const P=novoPdf('Relatório · '+ab[1],[rel.per==='tudo'?'Todo o período':pt+' · '+(de===ate?fdate(de):fdate(de)+' a '+fdate(ate)),'Gerado em '+fdate(today())]);
   P.h2('Resumo');P.tabela([{t:'Indicador',w:.45},{t:'Valor',w:.55}],R.kpis.map(k=>[k.t,k.n+(k.s?' · '+k.s:'')]));P.y+=2;
-  R.cards.forEach(c=>{if(!c.pdf||!c.pdf[1].length)return;P.h2(c.t+(c.nota?' ('+c.nota+')':''));P.tabela(...c.pdf);P.y+=2});
+  R.cards.forEach(c=>{if(c.pdf&&c.pdf[1].length){P.h2(c.t+(c.nota?' ('+c.nota+')':''));P.tabela(...c.pdf);P.y+=2}if(c.pdf2&&c.pdf2[1].length){P.h2('Últimos 7 dias (comparado com os 7 anteriores)');P.tabela(...c.pdf2);P.y+=2}});
   await P.fim('relatorio-'+rel.aba+'-'+de.replace('0000','inicio')+'.pdf')}
 /* Relatórios: quadro principal sozinho na linha; os menores dividem a linha em partes iguais,
    com o número de colunas que cabe sem cortar nem quebrar o conteúdo (e sem sobrar um sozinho na última linha). */
@@ -1454,20 +1494,23 @@ VIEWS.relatorios={
    <div id="rlsimw"></div><div class="grid g4" id="rlk"></div><div class="rgrid" id="rlc"></div>`,
   bind(){$('#rlper').onchange=e=>{rel.per=e.target.value;this.fill()};$('#rlpdf').onclick=pdfRel;
     $('#rltabs').querySelectorAll('a').forEach(a=>a.onclick=e=>{e.preventDefault();rel.aba=a.dataset.a;try{localStorage.setItem('dg-rel-aba',rel.aba)}catch{};$('#rltabs').querySelectorAll('a').forEach(x=>x.classList.toggle('on',x===a));this.fill()})},
-  fill(){if(!REL[rel.aba])rel.aba='financeiro';const [de,ate]=periodo(rel.per);INC_SIM=rel.sim;let R;try{R=REL[rel.aba](de,ate)}finally{INC_SIM=false}
+  fill(){if(!REL[rel.aba])rel.aba='vendas';const [de,ate]=periodo(rel.per);INC_SIM=rel.sim;let R;try{R=REL[rel.aba](de,ate)}finally{INC_SIM=false}
     const sims=S.pedidos.filter(p=>p.externo?.simulado&&diaPed(p)>=de&&diaPed(p)<=ate);
     $('#rlsimw').innerHTML=sims.length?`<label class="alb" style="margin-bottom:14px;cursor:pointer"><input type="checkbox" id="rlsim" ${rel.sim?'checked':''} style="width:auto;min-height:0"><span>Contar os <b style="color:inherit">${sims.length} pedido${sims.length===1?'':'s'} simulado${sims.length===1?'':'s'}</b> do iFood e da Keeta (${brl(sims.reduce((s,p)=>s+num(p.valor),0))}) neste período. São pedidos de teste: desmarque para ver só os reais.</span></label>`:'';
     const sk=$('#rlsim');if(sk)sk.onchange=e=>{rel.sim=e.target.checked;this.fill()};
     const rc=R.cards.slice(1);const cards=R.cards.length?[{...R.cards[0],wide:1},...rc.filter(c=>!c.wide),...rc.filter(c=>c.wide)]:[];
     $('#rlk').innerHTML=R.kpis.map(relKpi).join('');$('#rlc').innerHTML=cards.map(relCard).join('');relLayout();
     const cs=$('#rlcat');if(cs)cs.onchange=e=>{rel.cat=e.target.value;this.fill()};const ce=$('#rlent');if(ce)ce.onchange=e=>{rel.etg=e.target.value;this.fill()};
-    $('#rlc').querySelectorAll('#rlmc button').forEach(b=>b.onclick=()=>{rel.conta=b.dataset.t;this.fill()});}
+    $('#rlc').querySelectorAll('#rlmc button').forEach(b=>b.onclick=()=>{rel.conta=b.dataset.t;this.fill()});
+    $('#rlc').querySelectorAll('#rlvm button').forEach(b=>b.onclick=()=>{relVm=b.dataset.m;this.fill()});const ra=$('#rlatu');if(ra)ra.onclick=()=>{this.fill();toast('Vendas do dia atualizadas')};}
 };
 
 /* ---------- NOVIDADES (release notes) ----------
    A cada versão que vai para a produção, acrescente um item NO TOPO (id = data + letra).
    tipo: 'novo' | 'melhoria' | 'correcao'; admin:true = só aparece para o administrador. */
 const NOVIDADES=[
+  {id:'2026-12-18b',dia:'2026-12-18',titulo:'Relatório de Vendas (modelo iFood)',itens:[
+    ['novo','Relatórios ganhou a aba Vendas: vendas do dia (quantidade, valor e ticket médio), últimos 7 dias comparados com a semana anterior (com gráfico e novos clientes) e o faturamento do período (vendas, taxas das plataformas, descontos e total faturado).']]},
   {id:'2026-12-18a',dia:'2026-12-18',titulo:'Pix mais fácil de copiar',itens:[
     ['correcao','A mensagem do orçamento no WhatsApp e no Instagram agora mostra só a chave Pix (ex.: o CNPJ, formatado), numa linha separada, fácil de copiar. O QR Code continua no PDF e na imagem.']]},
   {id:'2026-12-16n',dia:'2026-12-16',titulo:'QR Code nas mesas',itens:[
