@@ -25,10 +25,10 @@
   #dg-login .pic{position:relative;overflow:hidden;min-height:100%;background:var(--acc,#e11d48);background-image:linear-gradient(160deg,rgba(0,0,0,.05),rgba(0,0,0,.35))}
   #dg-login .pic img.fd{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
   #dg-login .pic::after{content:"";position:absolute;inset:auto 0 0 0;height:45%;background:linear-gradient(0deg,rgba(0,0,0,.45),transparent);pointer-events:none}
-  #dg-login .pic .sel{position:absolute;left:32px;top:28px;z-index:1;display:flex;align-items:center;gap:12px;background:rgba(255,255,255,.94);border-radius:14px;padding:8px 14px 8px 8px;box-shadow:0 6px 20px rgba(0,0,0,.12);max-width:calc(100% - 64px)}
-  #dg-login .pic .sel img{width:44px;height:44px;object-fit:contain;border-radius:10px;background:#fff}
-  #dg-login .pic .sel b{font-size:15px;line-height:1.25;color:#1f1a17}
-  #dg-login .pic .sel:empty{display:none}
+  #dg-login .sel{display:flex;flex-direction:column;align-items:flex-start;gap:14px;margin-bottom:10px}
+  #dg-login .sel img{width:88px;height:88px;object-fit:contain;border-radius:22px}
+  #dg-login .sel b{font-size:13px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--mut,#6b625b)}
+  #dg-login .sel:empty{display:none}
   #dg-login .pic .fr{position:absolute;left:32px;right:32px;bottom:32px;z-index:1;color:#fff;font-size:26px;font-weight:700;line-height:1.2;letter-spacing:-.01em;text-shadow:0 2px 12px rgba(0,0,0,.25)}
   #dg-login .pic .fr:empty{display:none}
   #dg-login .fc{display:flex;align-items:center;justify-content:center;padding:48px 40px;box-sizing:border-box}
@@ -54,7 +54,7 @@
   @media(max-width:760px){
     #dg-login{grid-template-columns:minmax(0,1fr);grid-template-rows:190px auto;align-content:start}
     #dg-login .pic{min-height:190px}
-    #dg-login .pic .sel{left:16px;top:16px}
+    #dg-login .sel img{width:68px;height:68px;border-radius:18px}
     #dg-login .pic .fr{display:none}
     #dg-login .fc{padding:28px 20px 40px;align-items:flex-start}
     #dg-login h1{font-size:28px}
@@ -111,8 +111,9 @@
       nova: ['Nova senha', 'Escolha a senha nova da sua conta.'],
     };
     const [t, d] = titulos[modo];
-    w.innerHTML = `<div class="pic"><div class="sel"></div><div class="fr"></div></div>
+    w.innerHTML = `<div class="pic"><div class="fr"></div></div>
       <div class="fc"><form class="cx" novalidate>
+      <div class="sel"></div>
       <div><h1 id="dg-lt"></h1><p class="sb"></p></div>
       <div class="msg" role="status"></div>
       ${modo === 'criar' ? '<div><label for="dg-nome">Seu nome</label><input id="dg-nome" autocomplete="name" required></div>' : ''}
