@@ -230,6 +230,24 @@ a.wai{display:inline-flex;align-items:center;justify-content:center;width:40px;h
 .albar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;border-radius:14px;padding:10px 14px;margin-bottom:14px;font-weight:700}.albar.atr{background:#fee2e2;color:#991b1b}.albar.atn{background:#fef3c7;color:#92400e}
 .tk ul{margin:8px 0;padding-left:18px;font-size:13.5px}
 .tk .mv{display:flex;gap:6px;margin-top:10px}
+#ci .cl{grid-template-columns:minmax(0,1fr) auto auto 92px}#ci .cl>.num{text-align:right}
+#ci{container-type:inline-size}@container (max-width:460px){#ci .cl{grid-template-columns:auto auto minmax(0,1fr);grid-template-areas:'n n t' 'p q q';row-gap:8px}#ci .cl>:nth-child(1){grid-area:n}#ci .cl>:nth-child(2){grid-area:p;flex-direction:row;gap:6px;min-height:44px}#ci .cl>:nth-child(3){grid-area:q;justify-self:start}#ci .cl>:nth-child(4){grid-area:t}}.cprb{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:78px;min-height:52px;padding:6px 8px;border:2px solid var(--line);background:var(--panel);color:var(--mute);border-radius:12px;font-size:12.5px;font-weight:800;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}.cprb .i{width:20px;height:20px}.cprb.on{background:var(--acc);border-color:var(--acc);color:#fff}
+#ci .qty button{width:40px;height:40px}
+.vdia{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;border:1px solid var(--line);border-radius:14px;overflow:hidden}.vdia>div{padding:14px 16px;border-left:1px solid var(--line);display:flex;flex-direction:column;gap:4px}.vdia>div:first-child{border-left:0}.vdia b{font-size:26px;line-height:1.1;white-space:nowrap}
+.vmts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:8px}.vmt b{font-size:22px;margin-right:6px;white-space:nowrap}
+.vmt>div{display:flex;flex-wrap:wrap;align-items:baseline}
+@media(max-width:700px){.vmt b{font-size:19px}.vdia{grid-template-columns:repeat(3,minmax(0,1fr))}.vdia>div{border-top:0!important;border-left:1px solid var(--line)!important;padding:10px!important}.vdia>div:first-child{border-left:0!important}.vdia b{font-size:17px!important}}.vtg{font-size:12.5px;font-weight:800;white-space:nowrap}.vtg.up{color:var(--ok)}.vtg.dn{color:#e5484d}
+.lnc{width:100%;height:190px;display:block}.lnc .lng{stroke:var(--line);stroke-width:1}.lnc .lnp{fill:none;stroke:color-mix(in srgb,var(--acc) 30%,transparent);stroke-width:3;vector-effect:non-scaling-stroke}.lnc .lnn{fill:none;stroke:var(--acc);stroke-width:3.5;vector-effect:non-scaling-stroke}.lnc .lnd{fill:var(--acc)}.lnl{display:flex;justify-content:space-between;font-size:12px;font-weight:700;color:var(--mute);margin-top:-18px;padding:0 2px}
+@media(max-width:700px){.vdia{grid-template-columns:1fr}.vdia>div{border-left:0;border-top:1px solid var(--line)}.vdia>div:first-child{border-top:0}.vmts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#chb{position:fixed;right:16px;bottom:16px;z-index:19;display:flex;flex-direction:column;gap:10px;width:min(380px,calc(100vw - 32px));max-height:70vh;overflow:auto}
+.chc{background:var(--panel);border:2px solid var(--acc);border-radius:16px;padding:12px 14px;box-shadow:0 12px 30px rgb(0 0 0/.18)}.chc.atendente{border-color:#f59e0b}.chc.conta{border-color:#10b981}
+.cht{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:15px}.cht .i{width:18px;height:18px;color:var(--acc)}.chi{margin:8px 0 0;font-size:14px;display:grid;gap:2px}
+.cha{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}.cha .btn{min-height:42px}
+.chs{background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 12px;font-weight:700;font-size:13.5px}
+.mesa{position:relative}.mch{position:absolute;top:8px;right:8px;background:var(--acc);color:#fff;border-radius:999px;width:30px;height:30px;display:grid;place-items:center;animation:mchp 1.2s infinite}.mch .i{width:16px;height:16px}
+@keyframes mchp{50%{transform:scale(1.15)}}
+.ipr{margin-top:8px}.ipr .ipt{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700;color:var(--mute);margin-bottom:4px}.ipb{flex:1;height:6px;background:var(--line);border-radius:4px;overflow:hidden}.ipb i{display:block;height:100%;background:var(--ok)}
+.ipr label{display:flex;gap:8px;align-items:flex-start;font-size:14px;font-weight:600;color:var(--ink);margin:5px 0 0;cursor:pointer}.ipr label.ok span{text-decoration:line-through;color:var(--mute)}.ipr .ipok{width:100%;margin-top:8px;border:0;background:var(--ok);color:#fff;border-radius:10px;min-height:34px;font-weight:700;font-size:14px;cursor:pointer}
 .tk .mv button{flex:1;border:1px solid var(--line);background:var(--panel);border-radius:10px;min-height:34px;font-weight:700;font-size:14px}
 .tk .mv button:hover:not([disabled]){border-color:var(--acc);color:var(--acc2)}
 .tk .mv button[disabled]{opacity:.35}
@@ -429,7 +447,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script>
 {
-const COLS=['permutas','clientes','produtos','catalogos','orcamentos','pedidos','vendas','mesas','comandas','contas','fornecedores','lancamentos','receber','insumos','movimentos','receitas','notasEntrada','acessos','solicitacoes','leads'];
+const COLS=['permutas','clientes','produtos','catalogos','orcamentos','pedidos','vendas','mesas','comandas','contas','fornecedores','lancamentos','receber','insumos','movimentos','receitas','notasEntrada','acessos','solicitacoes','leads','chamados'];
 const S={};COLS.forEach(c=>S[c]=[]);S.cancelados=[];
 const loaded={};
 let db=null;
@@ -535,9 +553,9 @@ function subscribe(){
 const VIEWS={};let cur='';
 const AJUDA={
  painel:['Painel',['Resumo do mês: saldo, previsão, quanto já entrou e quanto falta receber.','Próximos pedidos, contas a pagar e estoque baixo ficam logo abaixo. Toque em "Ver todos" para ir direto à tela.','O botão de PDF gera o relatório de vendas do período.']],
- caixa:['Balcão',['Toque nos produtos para montar a venda. Use a busca, as categorias e a opção Lista ou Grade.','Escolha o cliente (opcional), o desconto em R$ ou % e a forma de pagamento.','Clientes com "Pode deixar compras marcadas" ganham a opção Marcar: a venda vai para Contas a receber.','Marque "Enviar para a produção" quando o pedido precisa ser preparado.','Em Catálogos você escolhe quais produtos aparecem aqui.']],
- mesas:['Mesas',['Toque numa mesa livre para abrir a comanda.','Adicione os itens e use "Enviar para a produção" para mandar só os itens novos.','"Imprimir conta" mostra a conferência; "Fechar conta" registra o pagamento, com taxa de serviço, desconto e divisão.','Em Configurar mesas você cria e remove mesas.']],
- producao:['Produção',['Cada cartão é um pedido. Arraste entre as etapas ou use as setas; toque no cartão para ver os detalhes.','Os cartões ficam amarelos perto do prazo e vermelhos quando atrasam. Ajuste em "Tempos de produção".','Quando o pedido vai para Pronto ou Entregue, os ingredientes da receita saem do estoque.','Use Quadro ou Lista e filtre pela origem do pedido.']],
+ caixa:['Balcão',['Toque nos produtos para montar a venda. Use a busca, as categorias e a opção Lista ou Grade.','Escolha o cliente (opcional), o desconto em R$ ou % e a forma de pagamento.','Clientes com "Pode deixar compras marcadas" ganham a opção Marcar: a venda vai para Contas a receber.','Cada item da venda mostra Vitrine ou Produção: toque para trocar. Só os itens em Produção vão para a cozinha; itens sem estoque suficiente já vêm em Produção.','Em Catálogos você escolhe quais produtos aparecem aqui.']],
+ mesas:['Mesas',['Toque numa mesa livre para abrir a comanda.','Adicione os itens e toque em "Comanda": manda só os itens novos para a produção e imprime a comanda.','"Conta" imprime a conferência e marca a mesa como conta pedida; "Fechar conta" registra o pagamento, com taxa de serviço, desconto e divisão.','Em Configurar mesas você cria e remove mesas e imprime os QR Codes: o cliente pede, vê a conta e chama o atendente pelo celular. Os chamados aparecem no canto da tela com aviso sonoro; pedidos do cliente entram na comanda quando você toca em "Lançar na comanda".']],
+ producao:['Produção',['Cada cartão é um pedido. Arraste entre as etapas ou use as setas; toque no cartão para ver os detalhes.','Toque no cartão para ver o pedido. Aqui não dá para mudar nada: alterações são feitas em Mesas, Encomendas ou Pedidos. Nas encomendas, marque cada item conforme fica pronto; com tudo marcado, toque em "Tudo pronto".','Os cartões ficam amarelos perto do prazo e vermelhos quando atrasam. Ajuste em "Tempos de produção".','Quando o pedido vai para Pronto ou Entregue, os ingredientes da receita saem do estoque.','Use Quadro ou Lista e filtre pela origem do pedido.']],
  orcamentos:['Encomendas',['Aqui ficam todos os orçamentos e encomendas em lista, com busca e filtro de etapa. O quadro por etapa fica no Funil de vendas.','"Nova encomenda" já entra aprovada e vai direto para a Produção e para Pedidos.','Orçamentos que passaram da validade sem resposta vão para Arquivados. Para retomar, abra e toque em Reabrir.','Escolha Retirada na loja ou Entrega, com o entregador.']],
  clientes:['Clientes',['Cadastre pessoa física (CPF) ou jurídica (CNPJ).','O WhatsApp abre a conversa com o cliente.','Em "Pode deixar compras marcadas" você libera compras para pagar depois, com limite e prazo.','Permutas com o cliente aparecem no cadastro dele.']],
  fornecedores:['Fornecedores',['Cadastre quem vende ingredientes, embalagens e serviços.','Use a categoria Entregador para quem faz as entregas: ele aparece nas encomendas.','As contas a pagar do fornecedor e as permutas aparecem no cadastro dele.']],
@@ -567,7 +585,7 @@ function route(){
 function fitKpis(){document.querySelectorAll('.kpi .n').forEach(n=>{n.style.fontSize='';const box=n.parentElement;let f=parseFloat(getComputedStyle(n).fontSize)||26;let g=0;while(n.scrollWidth>box.clientWidth+1&&f>16&&g++<20){f-=1;n.style.fontSize=f+'px'}n.style.overflow=n.style.textOverflow='';if(n.scrollWidth>box.clientWidth+1){n.style.overflow='hidden';n.style.textOverflow='ellipsis';n.title=n.textContent}})}
 let fitT=0;const fitLogo=()=>{clearTimeout(fitT);fitT=setTimeout(fitKpis,30)};addEventListener('resize',fitLogo);
 new MutationObserver(fitLogo).observe(document.getElementById('view'),{childList:true,subtree:true});
-function refresh(){if(cur==='semacesso'||!permitido(cur)){route();return}aplicaAcesso();VIEWS[cur]?.fill()}
+function refresh(){if(cur==='semacesso'||!permitido(cur)){route();return}aplicaAcesso();VIEWS[cur]?.fill();try{chamPinta()}catch(e){console.error(e)}}
 addEventListener('hashchange',route);
 {const nb=$('#nvb'),nm=$('#nvm');const fecha=()=>{nm.hidden=true;nb.setAttribute('aria-expanded','false')};
  nb.onclick=e=>{e.stopPropagation();nm.hidden=!nm.hidden;nb.setAttribute('aria-expanded',String(!nm.hidden))};document.addEventListener('click',e=>{if(!e.target.closest('.nvw'))fecha()});
@@ -1010,11 +1028,30 @@ const INTEG_PAD={ifood:{url:'https://merchant-api.ifood.com.br',token:'/authenti
 const INTEG_ROTAS=[['token','Pedir token'],['grantType','Tipo de acesso (grant type)'],['polling','Buscar eventos'],['ack','Confirmar eventos'],['pedido','Detalhes do pedido'],['confirmar','Aceitar pedido'],['despachar','Avisar saída']];
 const itg={lista:null,erro:'',carregando:false,t:0};
 const integApi=()=>window.DG_PLATAFORMA?.integracoes||null;
+/* Conectar WhatsApp com coexistência: janela oficial da Meta (cadastro incorporado); o app WhatsApp Business continua no celular. */
+function fbSdk(appId){return new Promise((ok,erro)=>{if(window.FB){ok(window.FB);return}
+  window.fbAsyncInit=()=>{window.FB.init({appId,autoLogAppEvents:true,xfbml:false,version:'v23.0'});ok(window.FB)};
+  const sc=document.createElement('script');sc.async=true;sc.defer=true;sc.crossOrigin='anonymous';sc.src='https://connect.facebook.net/en_US/sdk.js';sc.onerror=()=>erro(new Error('Não deu para abrir a janela da Meta. Confira a internet ou o bloqueador de anúncios.'));document.head.appendChild(sc)})}
+async function waConectar(b){const api=integApi();if(!api)return;const m=api.meta?api.meta():{};
+  if(!m.appId||!m.waConfigId){toast('Falta configurar o ID do app e da configuração do WhatsApp na Meta. Fale com o suporte do sistema.');return}
+  const t=b.innerHTML;b.disabled=true;b.textContent='Abrindo a Meta…';let info={};
+  const ouve=ev=>{if(!/facebook\.com$/.test(new URL(ev.origin).hostname))return;try{const d=typeof ev.data==='string'?JSON.parse(ev.data):ev.data;if(d?.type==='WA_EMBEDDED_SIGNUP'){if(d.data?.phone_number_id||d.data?.waba_id)info={...info,...d.data};if(d.event==='CANCEL')info.cancelou=d.data?.current_step||true}}catch{}};
+  window.addEventListener('message',ouve);
+  try{const FB=await fbSdk(m.appId);
+    const code=await new Promise(ok=>FB.login(r=>ok(r?.authResponse?.code||''),{config_id:m.waConfigId,response_type:'code',override_default_response_type:true,extras:{setup:{},featureType:'whatsapp_business_app_onboarding',sessionInfoVersion:'3'}}));
+    await new Promise(r=>setTimeout(r,800));
+    if(!code||!info.phone_number_id){toast(info.cancelou?'Conexão cancelada na janela da Meta.':'A Meta não terminou a conexão. Tente de novo.');return}
+    b.textContent='Conectando…';
+    const r=await api.acaoPedido('','whatsapp-conectar',{code,waba_id:info.waba_id||'',phone_number_id:info.phone_number_id});
+    const erros=(r.sincronizacao||[]).filter(x=>x.includes(':'));
+    openModal(`<h2>WhatsApp conectado</h2><p>Número ${esc(r.numero||'')} ${r.nome?'('+esc(r.nome)+')':''} ligado ao sistema. O app WhatsApp Business continua funcionando no celular.</p><p class="muted">Os contatos e as conversas dos últimos meses estão chegando aos poucos: quem escreveu nos últimos 30 dias vira lead na Agenda do Funil.${erros.length?'<br><br>Aviso da Meta: '+esc(erros.join(' · ')):''}</p><div class="acts"><button class="btn" id="wacok">Ok</button></div>`,md=>{md.querySelector('#wacok').onclick=()=>{closeModal();integCarrega()}});
+  }catch(e){toast(e.message||'Não deu para conectar o WhatsApp.')}
+  finally{window.removeEventListener('message',ouve);b.disabled=false;b.innerHTML=t}}
 const haQuanto=t=>{if(!t)return 'nunca';const d=new Date(t);const s=Math.round((Date.now()-d)/1000);return s<60?'agora há pouco':s<3600?'há '+Math.round(s/60)+' min':d.toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})};
 async function integCarrega(){const api=integApi();if(!api||itg.carregando)return;itg.carregando=true;try{itg.lista=await api.listar();itg.erro=''}catch(e){itg.erro=e.message||'Erro'}itg.carregando=false;if(cur==='integracoes')VIEWS.integracoes.fill()}
 VIEWS.integracoes={
-  shell:()=>`<div class="bar"><div class="grow"><h1>Integrações</h1><p class="sub" style="margin:0">iFood e Keeta: pedidos entram sozinhos na Produção. WhatsApp e Instagram: mensagem nova vira contato nas Encomendas.</p></div>${integApi()?'<button class="btn g" id="igsy"><svg class="i"><use href="#i-relogio"/></svg>Buscar pedidos agora</button><button class="btn" id="ignv"><svg class="i"><use href="#i-plus"/></svg>Nova conta</button>':''}</div><div id="igl"></div>`,
-  bind(){if(!integApi())return;$('#ignv').onclick=()=>integModal({});$('#igsy').onclick=e=>integExec(e.currentTarget,'','sincronizar');
+  shell:()=>`<div class="bar"><div class="grow"><h1>Integrações</h1><p class="sub" style="margin:0">iFood e Keeta: pedidos entram sozinhos na Produção. WhatsApp e Instagram: mensagem nova vira lead na Agenda do Funil.</p></div>${integApi()?'<button class="btn g" id="igwa" title="Liga o WhatsApp Business do celular ao sistema (o app continua funcionando)">Conectar WhatsApp</button><button class="btn g" id="igsy"><svg class="i"><use href="#i-relogio"/></svg>Buscar pedidos agora</button><button class="btn" id="ignv"><svg class="i"><use href="#i-plus"/></svg>Nova conta</button>':''}</div><div id="igl"></div>`,
+  bind(){if(!integApi())return;$('#ignv').onclick=()=>integModal({});$('#igwa').onclick=e=>waConectar(e.currentTarget);$('#igsy').onclick=e=>integExec(e.currentTarget,'','sincronizar');
     integCarrega();clearInterval(itg.t);itg.t=setInterval(()=>{if(cur!=='integracoes'){clearInterval(itg.t);return}if(!$('#ov').classList.contains('open'))integCarrega()},30000)},
   fill(){const el=$('#igl');if(!el)return;
     if(!integApi()){el.innerHTML=`<div class="card">${vazio('producao','Disponível no DoceGestão do endereço próprio','As integrações com o iFood e a Keeta funcionam em mairagayardodoceria.vercel.app/gestao, que tem um servidor para falar com as plataformas. Abra por lá, com a conta da dona, para cadastrar as contas.')}</div>`;return}
@@ -1207,8 +1244,8 @@ function finBindComum(view){
   $('#fhelp').onclick=ajudaFin;$('#fper').onchange=e=>{fin.per=e.target.value;view.fill()};$('#fq').oninput=e=>{fin.q=e.target.value;view.fill()};
 }
 /* ---------- RELATÓRIOS ---------- */
-const REL_ABAS=[['financeiro','Financeiro','carteira'],['pedidos','Pedidos','orcamentos'],['catalogos','Catálogos','catalogos'],['mesas','Mesas','mesas'],['receitas','Receitas','receita'],['insumos','Insumos','estoque'],['clientes','Clientes','clientes'],['fornecedores','Fornecedores','forn'],['entregas','Entregas','forn']];
-const rel={etg:'',sim:true,aba:(()=>{try{return localStorage.getItem('dg-rel-aba')||'financeiro'}catch{return 'financeiro'}})(),per:'mes',cat:'',conta:'mesas'};
+const REL_ABAS=[['vendas','Vendas','tend'],['financeiro','Financeiro','carteira'],['pedidos','Pedidos','orcamentos'],['catalogos','Catálogos','catalogos'],['mesas','Mesas','mesas'],['receitas','Receitas','receita'],['insumos','Insumos','estoque'],['clientes','Clientes','clientes'],['fornecedores','Fornecedores','forn'],['entregas','Entregas','forn']];
+const rel={etg:'',sim:true,aba:(()=>{try{return localStorage.getItem('dg-rel-aba')||'vendas'}catch{return 'financeiro'}})(),per:'mes',cat:'',conta:'mesas'};
 // todas as vendas, sem contar duas vezes: vendas do caixa e das mesas + pedidos que não vieram do caixa
 function vendasRel(){const L=[];
   S.vendas.forEach(v=>L.push({tipo:'venda',id:v.id,dia:v.dia||'',ts:v.criadoEm||0,origem:v.mesaId||v.origem==='mesa'?'mesa':'loja',clienteId:v.clienteId||'',itens:v.itens||[],total:num(v.total),desconto:num(v.desconto),pag:v.pagamento,ref:v}));
@@ -1234,6 +1271,40 @@ const relCard=c=>`<div class="card rcd${c.wide?' wide':''}"><div class="ch"><h2>
 const relKpi=(k,i)=>`<div class="card kpi ${i===0?'hot':''}"><div style="min-width:0;width:100%"><div class="t" style="display:flex;gap:6px;align-items:center"><svg class="i" style="width:17px;height:17px;flex:none"><use href="#i-${k.ic}"/></svg>${esc(k.t)}</div><div class="n ${i===0?'':k.nc||''}" title="${esc(k.n)}">${esc(k.n)}</div><div class="s">${esc(k.s||(k.n==='—'||k.n==='0'?'sem dados no período':'no período'))}</div></div></div>`;
 
 const REL={};
+// gráfico de linhas: período atual (forte) x período anterior (claro), no estilo do painel do iFood
+function lineChart(labels,cur,prev,fmt,{h=190}={}){const W=700,H=h,pl=8,pr=8,pt=14,pb=26;const mx=Math.max(1e-9,...cur,...prev);const n=labels.length;
+  const X=i=>pl+(n<2?0:i*(W-pl-pr)/(n-1)),Y=v=>pt+(H-pt-pb)*(1-v/mx);const pts=a=>a.map((v,i)=>X(i).toFixed(1)+','+Y(v).toFixed(1)).join(' ');
+  return `<svg class="lnc" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Gráfico dos últimos ${n} dias">${[0,.25,.5,.75,1].map(f=>`<line x1="${pl}" x2="${W-pr}" y1="${pt+(H-pt-pb)*f}" y2="${pt+(H-pt-pb)*f}" class="lng"/>`).join('')}
+   <polyline points="${pts(prev)}" class="lnp"/><polyline points="${pts(cur)}" class="lnn"/>${cur.map((v,i)=>`<circle cx="${X(i)}" cy="${Y(v)}" r="4" class="lnd"><title>${esc(labels[i]+': '+fmt(v)+' (antes: '+fmt(prev[i])+')')}</title></circle>`).join('')}</svg>
+   <div class="lnl">${labels.map(l=>`<span>${esc(l)}</span>`).join('')}</div>
+   <div class="ccleg" style="justify-content:flex-end;margin-top:8px"><span><i style="background:var(--acc)"></i>últimos ${n} dias</span><span><i style="background:color-mix(in srgb,var(--acc) 30%,transparent)"></i>${n} dias anteriores</span></div>`}
+const varTag=(a,b)=>{if(!b)return a?'<span class="vtg up">novo</span>':'';const p=(a-b)/b*100;return `<span class="vtg ${p>=0?'up':'dn'}">${p>=0?'▲':'▼'} ${Math.abs(p).toLocaleString('pt-BR',{maximumFractionDigits:1})}%</span>`};
+let relVm='qtd';
+REL.vendas=(de,ate)=>{const all=vendasRel();const t=today();
+  const bruto=v=>v.total+num(v.desconto);const taxa=v=>v.total*taxaDe(v.origem)/100;
+  const res=l=>{const q=l.length,val=l.reduce((s,v)=>s+v.total,0);return {q,val,tk:q?val/q:0}};
+  // primeira compra de cada cliente (para "novos clientes")
+  const prim={};all.forEach(v=>{if(v.clienteId&&(!prim[v.clienteId]||v.dia<prim[v.clienteId]))prim[v.clienteId]=v.dia});
+  const novos=(a,b)=>Object.values(prim).filter(d=>d>=a&&d<=b).length;
+  const hoje=res(all.filter(v=>v.dia===t));
+  const d7=[6,5,4,3,2,1,0].map(n=>addDays(t,-n)),p7=d7.map(d=>addDays(d,-7));
+  const dia=d=>res(all.filter(v=>v.dia===d));const cs=d7.map(dia),ps=p7.map(dia);
+  const sem=res(all.filter(v=>v.dia>=d7[0]&&v.dia<=t)),ant=res(all.filter(v=>v.dia>=p7[0]&&v.dia<=p7[6]));
+  const nN=novos(d7[0],t),nA=novos(p7[0],p7[6]);
+  const MET=[['qtd','Total de vendas',x=>x.q,v=>String(Math.round(v))],['val','Valor das vendas',x=>x.val,brl],['tk','Ticket médio',x=>x.tk,brl],['nov','Novos clientes',null,v=>String(Math.round(v))]];
+  const m=MET.find(x=>x[0]===relVm)||MET[0];
+  const serie=m[0]==='nov'?[d7.map(d=>novos(d,d)),p7.map(d=>novos(d,d))]:[cs.map(m[2]),ps.map(m[2])];
+  const vs=noPer(all,de,ate);const B=vs.reduce((s,v)=>s+bruto(v),0),D=vs.reduce((s,v)=>s+num(v.desconto),0),T=vs.reduce((s,v)=>s+taxa(v),0),F=B-D-T;
+  const met=(k,n,a,b,f)=>`<div class="vmt"><span class="small muted">${n}</span><div><b>${f(a)}</b>${varTag(a,b)}</div></div>`;
+  return {kpis:[{ic:'tend',t:'Valor das vendas',n:brl(B),s:qtdTxt(vs.length,'venda','vendas')+' no período'},{ic:'sai',t:'Taxas e comissões',n:B?'− '+brl(T):brl(0),s:'iFood e Keeta',nc:T?'wa':''},{ic:'troca',t:'Descontos e promoções',n:D?'− '+brl(D):brl(0),s:'dados aos clientes',nc:D?'wa':''},{ic:'dinheiro',t:'Total faturado',n:brl(F),s:'o que fica com a loja',nc:'ok'}],
+   cards:[
+    {t:'Vendas do dia',ic:'cal',nota:new Date(t+'T12:00').toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'}),wide:1,html:`<div class="vdia"><div><span class="small muted">Vendas concluídas</span><b>${hoje.q}</b></div><div><span class="small muted">Valor total</span><b>${brl(hoje.val)}</b></div><div><span class="small muted">Ticket médio</span><b>${brl(hoje.tk)}</b></div></div><div class="bar" style="justify-content:flex-end;margin:10px 0 0"><button class="btn l s" id="rlatu">Atualizar</button></div>
+      <div class="ch" style="margin-top:18px"><h2><svg class="i"><use href="#i-tend"/></svg>Últimos 7 dias</h2><span class="grow"></span><span class="small muted">Comparado com os 7 dias anteriores</span></div><div class="vmts">${met('qtd','Total de vendas',sem.q,ant.q,v=>String(v))}${met('val','Valor total das vendas',sem.val,ant.val,brl)}${met('tk','Ticket médio',sem.tk,ant.tk,brl)}${met('nov','Novos clientes',nN,nA,v=>String(v))}</div>
+      <div class="chips" id="rlvm" style="margin:6px 0 4px">${MET.map(([k,n])=>`<button class="chip ${relVm===k?'on':''}" data-m="${k}">${n}</button>`).join('')}</div>${lineChart(d7.map(d=>fdate(d).slice(0,5)),serie[0],serie[1],m[3])}`,
+     pdf:[[{t:'Hoje',w:.6},{t:'Valor',w:.4,a:'r'}],[['Vendas',String(hoje.q)],['Valor total',brl(hoje.val)],['Ticket médio',brl(hoje.tk)]]],pdf2:[[{t:'Dia',w:.2},{t:'Vendas',w:.2,a:'r'},{t:'Valor',w:.3,a:'r'},{t:'Semana anterior',w:.3,a:'r'}],d7.map((d,i)=>[fdate(d),String(cs[i].q),brl(cs[i].val),brl(ps[i].val)])]},
+    {t:'Faturamento do período',ic:'dinheiro',nota:'Como no extrato do iFood',html:kvRows([['Valor das vendas',brl(B)],['Taxas e comissões (iFood e Keeta)',T?'<span style="color:var(--bad,#b91c1c)">− '+brl(T)+'</span>':brl(0)],['Descontos e promoções',D?'<span style="color:var(--bad,#b91c1c)">− '+brl(D)+'</span>':brl(0)],['<b>Total faturado</b>','<b style="color:var(--ok)">'+brl(F)+'</b>']])+'<p class="small muted" style="margin:8px 0 0">As taxas usam o percentual de Minha empresa. Para o valor exato de cada repasse, confira o extrato da plataforma.</p>',pdf:[[{t:'Item',w:.6},{t:'Valor',w:.4,a:'r'}],[['Valor das vendas',brl(B)],['Taxas e comissões','- '+brl(T)],['Descontos e promoções','- '+brl(D)],['Total faturado',brl(F)]]]},
+    {t:'Vendas por origem',ic:'caixa',html:rkList(ORIGENS.map(([k,n])=>{const x=vs.filter(v=>v.origem===k);const v=x.reduce((s,y)=>s+y.total,0);return {n,s:qtdTxt(x.length,'venda','vendas')+(x.length?' · ticket '+brl(v/x.length):''),v:brl(v),v2:pctTxt(v,vs.reduce((s,y)=>s+y.total,0)),x:v}}).filter(r=>r.x>0).sort((a,b)=>b.x-a.x),{num:false}),pdf:[[{t:'Origem',w:.5},{t:'Valor',w:.5,a:'r'}],ORIGENS.map(([k,n])=>[n,brl(vs.filter(v=>v.origem===k).reduce((s,y)=>s+y.total,0))])]},
+   ]}};
 REL.financeiro=(de,ate)=>{
   const fx=fluxoPer(de,ate);const ent=fx.filter(l=>l.tipo==='entrada'),sai=fx.filter(l=>l.tipo==='saida');const sm=l=>l.reduce((s,x)=>s+num(x.valor),0);
   const E=sm(ent),Sd=sm(sai);const vs=noPer(vendasRel(),de,ate);
@@ -1407,7 +1478,7 @@ REL.entregas=(de,ate)=>{
 async function pdfRel(){if(!pdfOk())return;const [de,ate]=periodo(rel.per);const ab=REL_ABAS.find(a=>a[0]===rel.aba);INC_SIM=rel.sim;let R;try{R=REL[rel.aba](de,ate)}finally{INC_SIM=false}
   const pt=PERIODOS.find(p=>p[0]===rel.per)?.[1]||'';const P=novoPdf('Relatório · '+ab[1],[rel.per==='tudo'?'Todo o período':pt+' · '+(de===ate?fdate(de):fdate(de)+' a '+fdate(ate)),'Gerado em '+fdate(today())]);
   P.h2('Resumo');P.tabela([{t:'Indicador',w:.45},{t:'Valor',w:.55}],R.kpis.map(k=>[k.t,k.n+(k.s?' · '+k.s:'')]));P.y+=2;
-  R.cards.forEach(c=>{if(!c.pdf||!c.pdf[1].length)return;P.h2(c.t+(c.nota?' ('+c.nota+')':''));P.tabela(...c.pdf);P.y+=2});
+  R.cards.forEach(c=>{if(c.pdf&&c.pdf[1].length){P.h2(c.t+(c.nota?' ('+c.nota+')':''));P.tabela(...c.pdf);P.y+=2}if(c.pdf2&&c.pdf2[1].length){P.h2('Últimos 7 dias (comparado com os 7 anteriores)');P.tabela(...c.pdf2);P.y+=2}});
   await P.fim('relatorio-'+rel.aba+'-'+de.replace('0000','inicio')+'.pdf')}
 /* Relatórios: quadro principal sozinho na linha; os menores dividem a linha em partes iguais,
    com o número de colunas que cabe sem cortar nem quebrar o conteúdo (e sem sobrar um sozinho na última linha). */
@@ -1423,20 +1494,34 @@ VIEWS.relatorios={
    <div id="rlsimw"></div><div class="grid g4" id="rlk"></div><div class="rgrid" id="rlc"></div>`,
   bind(){$('#rlper').onchange=e=>{rel.per=e.target.value;this.fill()};$('#rlpdf').onclick=pdfRel;
     $('#rltabs').querySelectorAll('a').forEach(a=>a.onclick=e=>{e.preventDefault();rel.aba=a.dataset.a;try{localStorage.setItem('dg-rel-aba',rel.aba)}catch{};$('#rltabs').querySelectorAll('a').forEach(x=>x.classList.toggle('on',x===a));this.fill()})},
-  fill(){if(!REL[rel.aba])rel.aba='financeiro';const [de,ate]=periodo(rel.per);INC_SIM=rel.sim;let R;try{R=REL[rel.aba](de,ate)}finally{INC_SIM=false}
+  fill(){if(!REL[rel.aba])rel.aba='vendas';const [de,ate]=periodo(rel.per);INC_SIM=rel.sim;let R;try{R=REL[rel.aba](de,ate)}finally{INC_SIM=false}
     const sims=S.pedidos.filter(p=>p.externo?.simulado&&diaPed(p)>=de&&diaPed(p)<=ate);
     $('#rlsimw').innerHTML=sims.length?`<label class="alb" style="margin-bottom:14px;cursor:pointer"><input type="checkbox" id="rlsim" ${rel.sim?'checked':''} style="width:auto;min-height:0"><span>Contar os <b style="color:inherit">${sims.length} pedido${sims.length===1?'':'s'} simulado${sims.length===1?'':'s'}</b> do iFood e da Keeta (${brl(sims.reduce((s,p)=>s+num(p.valor),0))}) neste período. São pedidos de teste: desmarque para ver só os reais.</span></label>`:'';
     const sk=$('#rlsim');if(sk)sk.onchange=e=>{rel.sim=e.target.checked;this.fill()};
     const rc=R.cards.slice(1);const cards=R.cards.length?[{...R.cards[0],wide:1},...rc.filter(c=>!c.wide),...rc.filter(c=>c.wide)]:[];
     $('#rlk').innerHTML=R.kpis.map(relKpi).join('');$('#rlc').innerHTML=cards.map(relCard).join('');relLayout();
     const cs=$('#rlcat');if(cs)cs.onchange=e=>{rel.cat=e.target.value;this.fill()};const ce=$('#rlent');if(ce)ce.onchange=e=>{rel.etg=e.target.value;this.fill()};
-    $('#rlc').querySelectorAll('#rlmc button').forEach(b=>b.onclick=()=>{rel.conta=b.dataset.t;this.fill()});}
+    $('#rlc').querySelectorAll('#rlmc button').forEach(b=>b.onclick=()=>{rel.conta=b.dataset.t;this.fill()});
+    $('#rlc').querySelectorAll('#rlvm button').forEach(b=>b.onclick=()=>{relVm=b.dataset.m;this.fill()});const ra=$('#rlatu');if(ra)ra.onclick=()=>{this.fill();toast('Vendas do dia atualizadas')};}
 };
 
 /* ---------- NOVIDADES (release notes) ----------
    A cada versão que vai para a produção, acrescente um item NO TOPO (id = data + letra).
    tipo: 'novo' | 'melhoria' | 'correcao'; admin:true = só aparece para o administrador. */
 const NOVIDADES=[
+  {id:'2026-12-18e',dia:'2026-12-18',titulo:'Relatório de Vendas (modelo iFood)',itens:[
+    ['novo','Relatórios ganhou a aba Vendas: vendas do dia (quantidade, valor e ticket médio), últimos 7 dias comparados com a semana anterior (com gráfico e novos clientes) e o faturamento do período (vendas, taxas das plataformas, descontos e total faturado).']]},
+  {id:'2026-12-18d',dia:'2026-12-18',titulo:'QR Code nas mesas',itens:[
+    ['novo','Cada mesa pode ter um QR Code (Mesas > Configurar mesas > Imprimir QR Codes). O cliente lê com o celular e vê o cardápio, faz pedidos, confere a conta e chama o atendente.'],
+    ['novo','Chamados e pedidos das mesas aparecem no canto da tela com aviso sonoro para atendentes. O pedido do cliente só vai para a comanda quando o atendente toca em "Lançar na comanda".']]},
+  {id:'2026-12-18c',dia:'2026-12-18',titulo:'Mesas e Balcão',itens:[
+    ['melhoria','Venda do Balcão com item em Produção imprime a comanda na hora, só com os itens que a cozinha precisa fazer.'],
+    ['melhoria','No Balcão, cada item tem um botão grande que alterna entre Vitrine e Produção: só os itens em Produção vão para a cozinha. Item com estoque menor que a quantidade já vem em Produção.'],
+    ['melhoria','Botões da comanda simplificados: Cancelar comanda, Conta (imprime a conta e marca conta pedida), Comanda (envia os itens novos para a produção e imprime) e Fechar conta.'],
+    ['melhoria','O título da comanda e do pedido da mesa mostra só a mesa (ex.: Mesa 3), sem o nome do cliente.']]},
+  {id:'2026-12-18b',dia:'2026-12-18',titulo:'Itens prontos nas encomendas',itens:[
+    ['novo','Na Produção, o cartão da encomenda mostra a barra de progresso (ex.: 2 de 3 itens prontos). Ao abrir o pedido, marque cada item que ficou pronto; com tudo marcado, aparece o botão para mover para Pronto. Encomenda que vai para Pronto já conta todos os itens como prontos.'],
+    ['melhoria','Na Produção, o pedido abre só para consulta (itens, entrega, cliente e observações). Alterações são feitas em Mesas, Encomendas ou Pedidos.']]},
   {id:'2026-12-18a',dia:'2026-12-18',titulo:'Pix mais fácil de copiar',itens:[
     ['correcao','A mensagem do orçamento no WhatsApp e no Instagram agora mostra só a chave Pix (ex.: o CNPJ, formatado), numa linha separada, fácil de copiar. O QR Code continua no PDF e na imagem.']]},
   {id:'2026-12-16k',dia:'2026-12-16',titulo:'Leads fora das Encomendas',itens:[
@@ -2071,7 +2156,7 @@ VIEWS.caixa={
     <div style="margin-top:12px"><div><label for="ccl">Cliente</label><select id="ccl" data-cli></select></div></div>
     <div class="row" style="margin-top:10px">${descUI('cds',cx.desc,cx.dtp)}<div id="crw">${field('crc','Valor recebido',cx.rec,'text','inputmode="decimal"')}</div></div>
     <div class="pays" id="cpg"></div>
-    <label style="display:flex;gap:10px;align-items:center;color:var(--ink);font-size:15px;margin:4px 0 0"><input type="checkbox" id="cprd" style="width:20px;height:20px;min-height:0;accent-color:var(--acc)">Enviar para a produção (pedido para preparar)</label>
+    <p class="small muted" id="cprh" style="margin:6px 0 0">Cada item mostra "Vitrine" ou "Produção". Toque para trocar: só os itens em Produção vão para a cozinha. Itens sem estoque já vêm em Produção.</p>
     <div class="tot"><span>Total</span><span id="ct">R$ 0,00</span></div>
     <div id="ctr" class="muted" style="font-weight:800;min-height:24px"></div>
     <div class="row" style="margin-top:10px"><button class="btn g" id="clr">Limpar</button><button class="btn" id="cfin">Finalizar venda</button></div>
@@ -2101,7 +2186,8 @@ VIEWS.caixa={
     $('#cp').querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>{const p=ps.find(x=>x.id===b.dataset.id);const i=cx.cart.find(x=>x.produtoId===p.id);i?i.qtd++:cx.cart.push({produtoId:p.id,nome:p.nome,preco:num(p.preco),qtd:1});this.fillCart()});
   },
   fillCart(){
-    $('#ci').innerHTML=cx.cart.length?cx.cart.map((i,k)=>`<div class="cl"><span><b>${esc(i.nome)}</b><br><span class="small muted">${brl(i.preco)}</span></span><span class="qty"><button data-k="${k}" data-d="-1" aria-label="Menos">−</button><b style="min-width:24px;text-align:center">${i.qtd}</b><button data-k="${k}" data-d="1" aria-label="Mais">+</button></span><b class="num">${brl(i.qtd*i.preco)}</b></div>`).join(''):'<p class="muted">Nenhum item ainda.</p>';
+    $('#ci').innerHTML=cx.cart.length?cx.cart.map((i,k)=>`<div class="cl"><span><b>${esc(i.nome)}</b><br><span class="small muted">${brl(i.preco)}</span></span><button type="button" class="cprb ${prodDoItem(i)?'on':''}" data-pr="${k}" aria-pressed="${prodDoItem(i)}" title="Mandar este item para a produção"><svg class="i"><use href="#i-producao"/></svg><span>${prodDoItem(i)?'Produção':'Vitrine'}</span></button><span class="qty"><button data-k="${k}" data-d="-1" aria-label="Menos">−</button><b style="min-width:24px;text-align:center">${i.qtd}</b><button data-k="${k}" data-d="1" aria-label="Mais">+</button></span><b class="num">${brl(i.qtd*i.preco)}</b></div>`).join(''):'<p class="muted">Nenhum item ainda.</p>';
+    $('#ci').querySelectorAll('[data-pr]').forEach(b=>b.onclick=()=>{const i=cx.cart[b.dataset.pr];i.prod=!prodDoItem(i);this.fillCart()});
     $('#ci').querySelectorAll('.qty button').forEach(b=>b.onclick=()=>{const i=cx.cart[b.dataset.k];i.qtd+=Number(b.dataset.d);if(i.qtd<=0)cx.cart.splice(b.dataset.k,1);this.fillCart()});
     const podeM=!!byId('clientes',cx.cli)?.permiteMarcar;if(!podeM&&cx.pag==='marcado')cx.pag='pix';
     const crP=!!cx.cli;if(!crP&&cx.pag==='permuta')cx.pag='pix';
@@ -2130,13 +2216,16 @@ VIEWS.caixa={
     this._passou=false;
     const perm=cx.pag==='permuta';if(perm&&!cl){toast('Escolha o cliente da permuta.');return}
     const b=$('#cfin');b.disabled=true;
-    const v={dia:today(),itens:cx.cart.map(i=>({...i})),subtotal:sub,desconto:dv,...(cx.dtp==='p'&&num(cx.desc)?{descontoPct:num(cx.desc)}:{}),total:tot,pagamento:cx.pag,recebido:marc?0:(num(cx.rec)||tot),troco:marc?0:Math.max(0,num(cx.rec)-tot),clienteId:cx.cli||'',...await gravaContato('ccl')};
-    const prodChk=$('#cprd').checked;
+    const prodIts=cx.cart.filter(prodDoItem).map(({prod,...i})=>i);
+    const v={dia:today(),itens:cx.cart.map(({prod,...i})=>({...i})),subtotal:sub,desconto:dv,...(cx.dtp==='p'&&num(cx.desc)?{descontoPct:num(cx.desc)}:{}),total:tot,pagamento:cx.pag,recebido:marc?0:(num(cx.rec)||tot),troco:marc?0:Math.max(0,num(cx.rec)-tot),clienteId:cx.cli||'',...await gravaContato('ccl')};
+    const prodChk=prodIts.length>0;
     try{const vid=await save('vendas',v);await ajustaEstoque(v.itens,-1);
-      if(impAuto()){const cfg=impCfg();imprimir([cupomVenda({...v,criadoEm:Date.now()},cfg),prodChk&&cfg.producao?cupomPedido({origem:'loja',titulo:'Venda no balcão',clienteId:v.clienteId,entrega:v.dia,itens:v.itens},cfg,false):null],'cupom-venda-'+v.dia+'.pdf',cfg)}
+      {const cfg=impCfg();const vias=[impAuto()?cupomVenda({...v,criadoEm:Date.now()},cfg):null,prodChk?cupomPedido({origem:'loja',titulo:'Balcão · produção',clienteId:v.clienteId,entrega:v.dia,itens:prodIts},cfg,false):null].filter(Boolean);
+        // item marcado para a produção: a comanda sai na hora, só com esses itens
+        if(vias.length)imprimir(vias,(prodChk?'producao-balcao-':'cupom-venda-')+v.dia+'.pdf',cfg)}
       if(perm)await usaPerm(cl.id,tot,{vendaId:vid,desc:'Venda no caixa'});
       if(marc)await save('receber',{descricao:'Compra marcada: '+v.itens.map(i=>i.qtd+'× '+i.nome).join(', '),clienteId:cl.id,clienteNome:cl.nome,valor:tot,pago:0,vencimento:cl.prazoMarcar?addDays(v.dia,num(cl.prazoMarcar)):v.dia,forma:'',vendaId:vid,origem:'marcado'});
-      if($('#cprd').checked){await save('pedidos',{origem:'loja',vendaId:vid,titulo:v.itens.length===1?v.itens[0].nome:v.itens[0].nome+' e mais '+(v.itens.length-1),clienteId:v.clienteId,entrega:v.dia,hora:'',etapa:'fila',valor:tot,pago:tot,itens:v.itens.map(i=>({produtoId:i.produtoId,nome:i.nome,qtd:i.qtd,preco:i.preco})),obs:''});$('#cprd').checked=false}
+      if(prodChk){await save('pedidos',{origem:'loja',vendaId:vid,titulo:prodIts.length===1?prodIts[0].nome:prodIts[0].nome+' e mais '+(prodIts.length-1),clienteId:v.clienteId,entrega:v.dia,hora:'',etapa:'fila',valor:tot,pago:tot,itens:prodIts.map(i=>({produtoId:i.produtoId,nome:i.nome,qtd:i.qtd,preco:i.preco})),obs:v.itens.length>prodIts.length?'Outros itens da venda saíram da vitrine.':''})}
       toast(perm?'Venda paga com permuta: '+brl(tot):marc?'Compra marcada para '+cl.nome+': '+brl(tot):'Venda registrada: '+brl(tot)+(v.troco?' · troco '+brl(v.troco):''));
       if(marc||perm)cx.pag='pix';cx.cart=[];cx.desc='';cx.rec='';cx.cli='';$('#cds').value='';$('#crc').value='';$('#ccl').value='';$('#ccl-ct')?._draw?.();this.fillCart();this.fillHist();
     }catch{b.disabled=false}
@@ -2611,7 +2700,7 @@ function relatorioModal(){
 const comandasDe=mid=>S.comandas.filter(c=>c.aberta&&c.mesaId===mid).sort((a,b)=>(a.abertaEm||0)-(b.abertaEm||0));
 const comandaDe=mid=>comandasDe(mid)[0];
 const cmdNome=c=>{const cl=c.clienteId&&byId('clientes',c.clienteId);if(cl)return cl.nome.split(' ')[0];const l=comandasDe(c.mesaId);return l.length>1||c.nComanda?'Comanda '+(c.nComanda||l.findIndex(x=>x.id===c.id)+1):''};
-const mesaRot=c=>'Mesa '+c.mesaNumero+(cmdNome(c)?' · '+cmdNome(c):'');
+const mesaRot=c=>'Mesa '+c.mesaNumero;
 const minutos=ts=>{const m=Math.floor((Date.now()-ts)/60000);return m<60?m+' min':Math.floor(m/60)+'h'+String(m%60).padStart(2,'0')};
 let filaCmd=Promise.resolve();
 const salvaCmd=c=>filaCmd=filaCmd.then(()=>save('comandas',c)).catch(()=>{});
@@ -2627,22 +2716,76 @@ VIEWS.mesas={
     $('#mkp').innerHTML=[['Consumo nas mesas abertas',brl(ab.reduce((s,c)=>s+totalItens(c.itens),0)),'hot','mesas',qtdTxt(ab.length,'comanda aberta','comandas abertas')],['Mesas ocupadas',nOc+' de '+ms.length,'','clientes',ms.length?Math.round(nOc/ms.length*100)+'% do salão'+(ab.length>nOc?' · '+ab.length+' comandas':''):'nenhuma mesa cadastrada'],['Contas fechadas hoje',brl(fech.reduce((s,v)=>s+num(v.total),0)),'','dinheiro',qtdTxt(fech.length,'conta','contas')]]
       .map(([tt,n,c,ic,sub])=>kpiCard(tt,n,sub,ic,c)).join('');
     $('#mgr').innerHTML=ms.length?ms.map(m=>{const cs=comandasDe(m.id);const c=cs[0];const cp=cs.some(x=>x.contaPedida);
-      return c?`<button class="mesa ${cp?'conta':'ocup'}" data-id="${esc(m.id)}"><span class="nm">${esc(m.numero)}</span><span class="small">${cp?'Conta pedida':'Ocupada'} · ${minutos(c.abertaEm)}</span><span class="small muted">${cs.length>1?cs.length+' comandas · ':''}${cs.reduce((s,x)=>s+(num(x.pessoas)||1),0)} pessoa(s)${cs.some(x=>(x.itens||[]).some(i=>!i.enviado))?' · itens a enviar':''}</span><span class="tt">${brl(cs.reduce((s,x)=>s+totalItens(x.itens),0))}</span></button>`
-        :`<button class="mesa livre" data-id="${esc(m.id)}"><span class="nm">${esc(m.numero)}</span><span class="small">Livre</span><span class="small">${num(m.lugares)?esc(m.lugares)+' lugares':''}</span><span class="tt" style="color:inherit;font-size:15px">Abrir mesa</span></button>`}).join('')
+      const chm=chamAbertos().some(x=>x.mesaId===m.id)?'<span class="mch" title="Chamado do cliente"><svg class="i"><use href="#i-sino"/></svg></span>':'';
+      return c?`<button class="mesa ${cp?'conta':'ocup'}" data-id="${esc(m.id)}">${chm}<span class="nm">${esc(m.numero)}</span><span class="small">${cp?'Conta pedida':'Ocupada'} · ${minutos(c.abertaEm)}</span><span class="small muted">${cs.length>1?cs.length+' comandas · ':''}${cs.reduce((s,x)=>s+(num(x.pessoas)||1),0)} pessoa(s)${cs.some(x=>(x.itens||[]).some(i=>!i.enviado))?' · itens a enviar':''}</span><span class="tt">${brl(cs.reduce((s,x)=>s+totalItens(x.itens),0))}</span></button>`
+        :`<button class="mesa livre" data-id="${esc(m.id)}">${chm}<span class="nm">${esc(m.numero)}</span><span class="small">Livre</span><span class="small">${num(m.lugares)?esc(m.lugares)+' lugares':''}</span><span class="tt" style="color:inherit;font-size:15px">Abrir mesa</span></button>`}).join('')
       :`<div class="card empty" style="grid-column:1/-1"><b>Nenhuma mesa cadastrada</b>Use Configurar mesas para criar as mesas do salão.</div>`;
     $('#mgr').querySelectorAll('.mesa').forEach(b=>b.onclick=()=>{const m=byId('mesas',b.dataset.id);const cs=comandasDe(m.id);cs.length===1?abrirComanda(cs[0]):cs.length?escolheComanda(m):abrirMesa(m)});
   }
 };
+/* ---------- QR Code das mesas e chamados dos clientes ---------- */
+// O cliente lê o QR (/mesa<n>?c=<código>) e pede itens, pede a conta ou chama o atendente: o servidor grava em "chamados".
+const chamAbertos=()=>(S.chamados||[]).filter(c=>!c.atendido).sort((a,b)=>(a.criadoEm||0)-(b.criadoEm||0));
+const chamTxt=c=>c.tipo==='pedido'?'pediu '+qtdTxt((c.itens||[]).reduce((s,i)=>s+num(i.qtd),0),'item','itens'):c.tipo==='conta'?'pediu a conta':'chamou o atendente';
+const chamVe=()=>{try{return permitido('mesas')}catch{return false}};
+const chamSom=()=>['atendente','admin'].includes(meuAcesso()?.perfil);
+let somCtx=null;const chamVistos=new Set();let chamUlt=0;
+document.addEventListener('pointerdown',()=>{try{somCtx=somCtx||new (window.AudioContext||window.webkitAudioContext)();if(somCtx.state!=='running')somCtx.resume().then(()=>chamPinta())}catch{}},{capture:true});
+function bip(){if(!somCtx||somCtx.state!=='running')return;const t=somCtx.currentTime;[0,.28,.56].forEach((d,i)=>{const o=somCtx.createOscillator(),g=somCtx.createGain();o.type='sine';o.frequency.value=i===2?1175:880;g.gain.setValueAtTime(.0001,t+d);g.gain.exponentialRampToValueAtTime(.5,t+d+.02);g.gain.exponentialRampToValueAtTime(.0001,t+d+.24);o.connect(g).connect(somCtx.destination);o.start(t+d);o.stop(t+d+.26)})}
+function chamPinta(){let box=$('#chb');if(!box){box=document.createElement('div');box.id='chb';box.setAttribute('role','status');box.setAttribute('aria-live','polite');document.body.appendChild(box)}
+  const l=chamVe()?chamAbertos():[];box.hidden=!l.length;if(!l.length){box.innerHTML='';return}
+  const novo=l.some(c=>!chamVistos.has(c.id));l.forEach(c=>chamVistos.add(c.id));
+  if(chamSom()&&(novo||Date.now()-chamUlt>20000)){bip();chamUlt=Date.now()}
+  const semSom=chamSom()&&(!somCtx||somCtx.state!=='running');
+  box.innerHTML=(semSom?'<div class="chs">Toque em qualquer lugar da tela para ligar o som dos chamados.</div>':'')+l.slice(0,4).map(c=>`<div class="chc ${c.tipo}" data-ch="${esc(c.id)}"><div class="cht"><svg class="i"><use href="#i-sino"/></svg><b>Mesa ${esc(c.mesaNumero||'')}</b> ${esc(chamTxt(c))}<span class="small muted"> · ${minutos(c.criadoEm)}</span></div>
+    ${c.tipo==='pedido'?`<div class="chi">${(c.itens||[]).map(i=>`<div>${esc(fmtQ(i.qtd))}× ${esc(i.nome)}${i.obs?' <span class="muted">('+esc(i.obs)+')</span>':''}</div>`).join('')}${c.obs?`<div class="muted">Obs.: ${esc(c.obs)}</div>`:''}</div>
+    <div class="cha"><button class="btn l s del" data-cr>Recusar</button><button class="btn s" data-cl>Lançar na comanda</button></div>`:`<div class="cha"><button class="btn s" data-ca>${c.tipo==='conta'?'Levar a conta':'Estou indo'}</button></div>`}</div>`).join('')+(l.length>4?`<div class="chs">E mais ${l.length-4} chamado(s).</div>`:'');
+  box.querySelectorAll('[data-ch]').forEach(el=>{const c=(S.chamados||[]).find(x=>x.id===el.dataset.ch);if(!c)return;
+    el.querySelector('[data-ca]')?.addEventListener('click',()=>chamAtende(c));
+    el.querySelector('[data-cr]')?.addEventListener('click',()=>confirmar('Recusar o pedido da mesa '+c.mesaNumero+'? Avise o cliente pessoalmente.',()=>chamAtende(c,{recusado:true}),'Recusar'));
+    el.querySelector('[data-cl]')?.addEventListener('click',()=>chamLanca(c))})}
+setInterval(()=>{try{chamPinta()}catch{}},20000);
+async function chamAtende(c,extra={}){await save('chamados',{...c,...extra,atendido:true,atendidoEm:Date.now(),atendidoPor:ME.user?.name||ME.user?.email||''});
+  if(c.tipo==='conta')for(const k of comandasDe(c.mesaId))if(!k.contaPedida)await save('comandas',{...k,contaPedida:true});
+  toast(extra.recusado?'Pedido recusado':'Chamado da mesa '+c.mesaNumero+' atendido')}
+async function chamLanca(c){const m=byId('mesas',c.mesaId);if(!m){toast('Mesa não encontrada.');return}
+  const novos=(c.itens||[]).map(i=>({produtoId:i.produtoId||'',nome:i.nome,qtd:num(i.qtd),preco:num(i.preco),...(i.obs?{obs:i.obs}:{}),enviado:false,doCliente:true}));
+  const usa=async k=>{const it=[...(k.itens||[]),...novos];await save('comandas',{...k,itens:it});await chamAtende(c);const nk=byId('comandas',k.id)||{...k,itens:it};abrirComanda(nk);toast('Itens lançados. Toque em Comanda para mandar para a produção.')};
+  const cs=comandasDe(m.id);
+  if(!cs.length){const k={mesaId:m.id,mesaNumero:String(m.numero),nComanda:1,pessoas:num(m.lugares)||1,clienteId:'',abertaEm:Date.now(),aberta:true,itens:[],viaQr:true};const id=await save('comandas',k);return usa({...k,id})}
+  if(cs.length===1)return usa(cs[0]);
+  openModal(`<h2>Mesa ${esc(m.numero)}: em qual comanda?</h2><ul class="list cmdl">${cs.map(k=>`<li><button type="button" data-c="${esc(k.id)}"><span><b>${esc(cmdNome(k)||'Comanda')}</b></span><b class="num">${brl(totalItens(k.itens))}</b></button></li>`).join('')}</ul><div class="acts"><button class="btn g" id="mxc">Cancelar</button></div>`,()=>{
+    $('#mxc').onclick=closeModal;document.querySelectorAll('.cmdl [data-c]').forEach(b=>b.onclick=()=>{const k=byId('comandas',b.dataset.c);closeModal();if(k)usa(k)})})}
+const mesaQrBase=()=>window.DG_PLATAFORMA?location.origin:'';
+const mesaQrOk=m=>/^\d{1,6}$/.test(String(m.numero??'').trim());
+const novoCodMesa=()=>{const a='abcdefghijkmnpqrstuvwxyz23456789';return [...crypto.getRandomValues(new Uint8Array(8))].map(x=>a[x%a.length]).join('')};
+const mesaUrl=m=>mesaQrBase()+'/mesa'+String(m.numero).trim()+'?c='+m.qr;
+async function qrMesas(trocar){if(!mesaQrBase()){toast('Os QR Codes funcionam no endereço próprio do sistema (Vercel), não nesta visualização.');return}if(!pdfOk()||!window.qrcode)return;
+  const ms=S.mesas.filter(mesaQrOk).sort((a,b)=>num(a.numero)-num(b.numero));if(!ms.length){toast('Cadastre mesas com número (ex.: 1, 2, 3).');return}
+  for(const m of ms)if(trocar||!m.qr){m.qr=novoCodMesa();await save('mesas',{...m})}
+  const {jsPDF}=window.jspdf;const doc=new jsPDF({unit:'mm',format:'a4'});const e=EMP;const cor=hexRgb(e.cor);const CW=95,CH=138,X0=10,Y0=10;
+  ms.forEach((m,ix)=>{const k=ix%4;if(ix&&!k)doc.addPage();const x=X0+(k%2)*CW,y=Y0+Math.floor(k/2)*CH,cx=x+CW/2;
+    doc.setDrawColor(200,190,194);doc.setLineDashPattern([1.5,1.5],0);doc.setLineWidth(.2);doc.rect(x,y,CW,CH);doc.setLineDashPattern([],0);
+    doc.setFont('helvetica','bold');doc.setFontSize(12);doc.setTextColor(90,80,84);doc.text(pdfTxt(e.nome||'Minha doceria'),cx,y+14,{align:'center'});
+    doc.setFontSize(34);doc.setTextColor(...cor);doc.text(pdfTxt('Mesa '+String(m.numero).trim()),cx,y+30,{align:'center'});
+    const q=qrcode(0,'M');q.addData(mesaUrl(m));q.make();const n=q.getModuleCount(),T=64,c=T/n,qx=cx-T/2,qy=y+38;doc.setFillColor(0,0,0);
+    for(let r=0;r<n;r++)for(let j=0;j<n;j++)if(q.isDark(r,j))doc.rect(qx+j*c,qy+r*c,c+.02,c+.02,'F');
+    doc.setFont('helvetica','bold');doc.setFontSize(12);doc.setTextColor(30,20,22);doc.text(pdfTxt('Aponte a câmera do celular'),cx,qy+T+10,{align:'center'});
+    doc.setFont('helvetica','normal');doc.setFontSize(9.5);doc.setTextColor(90,80,84);doc.text(doc.splitTextToSize(pdfTxt('Veja o cardápio, faça seu pedido, confira sua conta e chame o atendente.'),CW-16),cx,qy+T+16,{align:'center'})});
+  try{await dl.save({filename:'qrcodes-mesas.pdf',data:doc.output('blob')});toast(trocar?'Códigos novos gerados: imprima e troque os QR Codes das mesas':'PDF com os QR Codes pronto')}catch(err){if(err?.code!=='declined')toast('Não foi possível baixar o PDF aqui.')}}
 function configMesas(){
   const ms=[...S.mesas].sort((a,b)=>num(a.numero)-num(b.numero));
   openModal(`<h2>Configurar mesas</h2>
    <div class="fg">${field('mqt','Criar mesas numeradas até','', 'number','min="1" max="80" placeholder="Ex.: 12"')}${field('mlg','Lugares por mesa','4','number','min="1"')}</div>
    <button class="btn g s" id="mger">Criar mesas que faltam</button>
+   <h2 style="margin-top:18px">QR Code nas mesas</h2>
+   <p class="small muted" style="margin-top:0">O cliente lê o QR Code da mesa para ver o cardápio, pedir itens, ver a conta e chamar o atendente. Os pedidos e chamados aparecem aqui com aviso sonoro para o atendente. Só mesas com número (1, 2, 3…) ganham QR Code.</p>
+   <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn g s" id="mqr"><svg class="i"><use href="#i-pdf"/></svg>Imprimir QR Codes</button><button class="btn l s" id="mqn" title="Use se alguém levou um QR Code: os antigos param de funcionar">Gerar códigos novos</button></div>
    <h2 style="margin-top:18px">Mesas cadastradas</h2>
    <div id="mls">${ms.length?ms.map(m=>`<div class="chk" style="grid-template-columns:minmax(0,1fr) 120px auto"><b>Mesa ${esc(m.numero)}</b><input data-l="${esc(m.id)}" type="number" min="1" value="${esc(m.lugares||'')}" aria-label="Lugares da mesa ${esc(m.numero)}"><button class="btn l s perigo" data-x="${esc(m.id)}" ${comandaDe(m.id)?'disabled title="Mesa ocupada"':''}>Remover</button></div>`).join(''):'<p class="muted">Nenhuma ainda.</p>'}</div>
    <div class="row" style="margin-top:10px">${field('mnv','Nova mesa (número ou nome)','','text','placeholder="Ex.: 13 ou Varanda 1"')}<div style="display:flex;align-items:flex-end"><button class="btn l s bmais" id="madd" type="button" title="Adicionar mesa" aria-label="Adicionar mesa">+</button></div></div>
    <div class="acts"><button class="btn" id="mok">Concluir</button></div>`,()=>{
-    $('#mok').onclick=closeModal;
+    $('#mok').onclick=closeModal;$('#mqr').onclick=()=>qrMesas(false);$('#mqn').onclick=()=>confirmar('Gerar códigos novos? Os QR Codes impressos hoje param de funcionar e você precisa imprimir e trocar todos.',()=>qrMesas(true),'Gerar códigos novos');
     $('#mger').onclick=async()=>{const n=Math.min(80,num(val('mqt')));if(!n){toast('Informe quantas mesas.');return}const tem=new Set(S.mesas.map(m=>String(m.numero)));let k=0;
       for(let i=1;i<=n;i++)if(!tem.has(String(i))){await save('mesas',{numero:String(i),lugares:num(val('mlg'))||4});k++}closeModal();toast(k?k+' mesas criadas':'Todas já existiam')};
     $('#madd').onclick=async()=>{const n=val('mnv');if(!n)return;if(S.mesas.some(m=>String(m.numero)===n)){toast('Essa mesa já existe.');return}await save('mesas',{numero:n,lugares:num(val('mlg'))||4});closeModal();configMesas()};
@@ -2693,7 +2836,7 @@ function abrirComanda(c0){
     <div><div><label for="cmcl">Cliente</label><select id="cmcl" data-cli>${clienteOpts(c.clienteId||'')}</select></div><div class="row" style="margin-top:10px">${field('cmps','Pessoas',String(c.pessoas||1),'number','min="1"')}<div><label for="cmmv">Trocar de mesa</label><select id="cmmv"><option value="">Manter</option>${S.mesas.filter(m=>m.id!==c.mesaId).sort((a,b)=>num(a.numero)-num(b.numero)).map(m=>`<option value="${esc(m.id)}">Mesa ${esc(m.numero)}${comandaDe(m.id)?' (ocupada)':''}</option>`).join('')}</select></div></div>
      <div id="cmi" style="margin-top:8px"></div>
      <div class="tot"><span>Consumo</span><span id="cmt"></span></div><div class="muted small" id="cmpp" style="text-align:right"></div></div></div>
-   <div class="acts"><button class="btn l del" id="cmx">Cancelar comanda</button><button class="btn g" id="cmcp">${c.contaPedida?'Desmarcar conta pedida':'Conta pedida'}</button><button class="btn g" id="cmim">Imprimir conta</button><button class="btn g" id="cme">Enviar para a produção</button><button class="btn" id="cmf">Fechar conta</button></div>`,()=>{
+   <div class="acts"><button class="btn l del" id="cmx">Cancelar comanda</button><button class="btn g" id="cmim" title="Imprime a conta e marca a mesa como conta pedida">Conta</button><button class="btn g" id="cme" title="Envia os itens novos para a produção e imprime a comanda">Comanda</button><button class="btn" id="cmf">Fechar conta</button></div>`,()=>{
     lista();grade();
     $('#cmq').oninput=e=>{q=e.target.value;grade()};
     $('#cmps').onchange=e=>{c.pessoas=num(e.target.value)||1;mudou()};
@@ -2701,12 +2844,11 @@ function abrirComanda(c0){
     document.querySelectorAll('.cmdt [data-c]').forEach(b=>b.onclick=async()=>{if(b.dataset.c===c.id)return;await filaCmd;const x=byId('comandas',b.dataset.c);closeModal();if(x)abrirComanda(x)});
     $('#cmnv').onclick=async()=>{await filaCmd;const m=byId('mesas',c.mesaId);closeModal();if(m)abrirMesa(m)};
     $('#cmmv').onchange=e=>{const m=byId('mesas',e.target.value);if(!m)return;const oc=comandasDe(m.id).length;c.mesaId=m.id;c.mesaNumero=String(m.numero);if(oc)c.nComanda=oc+1;salvaCmd(c);closeModal();toast('Comanda movida para a mesa '+m.numero+(oc?' (a mesa já tinha comanda: as contas continuam separadas)':''))};
-    $('#cmcp').onclick=()=>{c.contaPedida=!c.contaPedida;salvaCmd(c);closeModal()};
     $('#cme').onclick=async()=>{const novos=c.itens.filter(i=>!i.enviado);if(!novos.length)return;const d=new Date();
       await save('pedidos',{origem:'mesa',titulo:mesaRot(c),comandaId:c.id,clienteId:c.clienteId||'',entrega:today(),hora:String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'),etapa:'fila',valor:0,pago:0,itens:novos.map(i=>({produtoId:i.produtoId,nome:i.nome,qtd:i.qtd,preco:i.preco})),obs:novos.filter(i=>i.obs).map(i=>i.nome+': '+i.obs).join('\n')});
       c.itens.forEach(i=>i.enviado=true);mudou();toast(novos.length+' item(ns) enviados para a produção');
-      if(impAuto()&&impCfg().producao)imprimir([cupomProdMesa(c,novos,impCfg())],'producao-mesa-'+c.mesaNumero+'.pdf')};
-    $('#cmim').onclick=()=>imprimir([cupomConta(c,impCfg())],'conta-mesa-'+c.mesaNumero+'.pdf');
+      imprimir([cupomProdMesa(c,novos,impCfg())],'producao-mesa-'+c.mesaNumero+'.pdf')};
+    $('#cmim').onclick=()=>{if(!c.contaPedida){c.contaPedida=true;salvaCmd(c)}imprimir([cupomConta(c,impCfg())],'conta-mesa-'+c.mesaNumero+'.pdf')};
     $('#cmf').onclick=async()=>{await filaCmd;closeModal();fecharConta(c)};
     $('#cmx').onclick=()=>confirmar('Cancelar a comanda '+mesaRot(c)+'?',async()=>{await filaCmd;await del('comandas',c.id);toast('Comanda cancelada')});
   });
@@ -2904,7 +3046,7 @@ function temposModal(){const T=temposCfg();const f=(id,lab,v,ex='')=>field(id,la
   })}
 setInterval(()=>{if(cur==='producao'&&!$('#ov').classList.contains('open')&&!document.querySelector('.tk.dragging'))refresh()},30000);
 async function moverPedido(id,e,extra={}){const p=byId('pedidos',id);if(!p||p.etapa===e)return;if(integ(p)){toast('Este pedido é atualizado sozinho pelo '+platNome(p)+'.');refresh();return false}const bx=['pronto','entregue'].includes(e)&&!p.baixaEstoque&&necessidade([p]).size>0;
-  await save('pedidos',{...p,etapa:e,etapaEm:Date.now(),entregueEm:e==='entregue'?today():'',...(e==='entregue'&&p.tipoEntrega==='entrega'&&!num(p.taxaEntrega)&&taxaEnt(p)?{taxaEntrega:taxaEnt(p)}:{}),...extra,...(bx?{baixaEstoque:true}:{})});if(bx){await baixaPedido(p);toast('Ingredientes do pedido baixados do estoque')}
+  await save('pedidos',{...p,etapa:e,etapaEm:Date.now(),entregueEm:e==='entregue'?today():'',...(e==='entregue'&&p.tipoEntrega==='entrega'&&!num(p.taxaEntrega)&&taxaEnt(p)?{taxaEntrega:taxaEnt(p)}:{}),...(e==='pronto'&&origemDe(p)==='encomenda'&&(p.itens||[]).length?{itens:p.itens.map(i=>i.pronto?i:{...i,pronto:Date.now()})}:{}),...extra,...(bx?{baixaEstoque:true}:{})});if(bx){await baixaPedido(p);toast('Ingredientes do pedido baixados do estoque')}
   if(p.externo){const pl=p.externo.plataforma==='keeta'?'Keeta':'iFood';const msg={preparo:'pedido aceito',decoracao:'',pronto:'pronto para retirada',entregue:'pedido despachado'}[e];if(msg)toast(pl+' avisado do status: '+msg+(p.externo.simulado?' (simulação)':''))}}
 /* Concluídos e cancelados da Produção: o Entregue do quadro mostra só o dia; o resto fica guardado aqui. */
 const entregueDia=p=>p.entregueEm||(p.etapaEm?ymd(new Date(p.etapaEm)):'')||p.entrega||'';
@@ -2929,8 +3071,26 @@ function prodArquivo(tipo){const t=today();const canc=tipo==='cancelados';
   $('#kap').querySelectorAll('button').forEach(b=>b.onclick=()=>{kaP=b.dataset.p;prodArquivo(tipo)});
   const iq=$('#kaq');let tm;iq.oninput=()=>{clearTimeout(tm);tm=setTimeout(()=>{kaQ=iq.value;const c=iq.selectionStart;prodArquivo(tipo);const n=$('#kaq');n.focus();try{n.setSelectionRange(c,c)}catch{}},250)};
   $('#kl').querySelectorAll('[data-pi]').forEach(b=>b.onclick=()=>{const p=ach(b.dataset.pi);imprimir([cupomPedido(p,impCfg(),false)],'pedido-'+nomeArq(p.titulo||'pedido')+'.pdf')});
-  $('#kl').querySelectorAll('[data-ab]').forEach(b=>b.onclick=()=>{const p=ach(b.dataset.ab);if(p)editPedido(p)});
+  $('#kl').querySelectorAll('[data-ab]').forEach(b=>b.onclick=()=>{const p=ach(b.dataset.ab);if(p)verPedido(p)});
 }
+// Balcão: item vai para a produção só se marcado; sem marcação, vai se o estoque (vitrine) não cobre a quantidade
+function prodDoItem(i){if(i.prod!==undefined)return !!i.prod;const p=i.produtoId&&byId('produtos',i.produtoId);if(!p)return false;const e=p.estoque;if(e===''||e==null||isNaN(Number(String(e).replace(',','.'))))return false;return num(e)<num(i.qtd)}
+/* ---------- itens prontos (só encomendas) ---------- */
+const itensProntosOn=p=>origemDe(p)==='encomenda'&&(p.itens||[]).length>0&&etapaDe(p)!=='entregue';
+function itensProntosUI(p,full){if(!itensProntosOn(p))return '';const e=etapaDe(p);const it=e==='pronto'?p.itens.map(i=>i.pronto?i:{...i,pronto:1}):p.itens;const n=it.filter(i=>i.pronto).length;const pct=Math.round(n/it.length*100);
+  return `<div class="ipr"><div class="ipt"><span>${n} de ${it.length} ${it.length===1?'item pronto':'itens prontos'}</span><span class="ipb"><i style="width:${pct}%"></i></span></div>${!full?'</div>':''}${!full?'':it.map((i,k)=>`<label class="${i.pronto?'ok':''}"><input type="checkbox" class="ck" data-ip="${k}" ${i.pronto?'checked':''}><span>${esc(fmtQ(i.qtd))}× ${esc(i.nome||'Item')}</span></label>`).join('')}${!full?'':(n===it.length&&e!=='pronto'?'<button class="ipok" data-ipok>Tudo pronto: mover para Pronto</button>':'')+'</div>'}`}
+async function marcaItemPronto(p,k,on){p=byId('pedidos',p.id)||p;const itens=(p.itens||[]).map((i,j)=>{if(j!==k)return i;const x={...i};if(on)x.pronto=Date.now();else delete x.pronto;return x});
+  await save('pedidos',{...p,itens});const n=itens.filter(i=>i.pronto).length;
+  if(on&&n===itens.length&&etapaDe(p)!=='pronto')toast('Todos os itens prontos. Toque em "Tudo pronto" para mover o pedido.')}
+function bindItensProntos(root){root.querySelectorAll('[data-ip]').forEach(c=>{c.onclick=e=>e.stopPropagation();c.onchange=()=>{const p=byId('pedidos',c.closest('[data-id]').dataset.id);if(p)marcaItemPronto(p,+c.dataset.ip,c.checked)}});
+  root.querySelectorAll('.ipr label').forEach(l=>l.addEventListener('click',e=>e.stopPropagation()));
+  root.querySelectorAll('[data-ipok]').forEach(b=>b.onclick=e=>{e.stopPropagation();const id=b.closest('[data-id]').dataset.id;if(b.closest('#md'))closeModal();moverPedido(id,'pronto')})}
+// dentro do pedido aberto: redesenha a lista depois de cada marcação
+function itensProntosModal(p){const box=$('#qip');if(!box)return;const pinta=()=>{const x=byId('pedidos',p.id)||p;box.innerHTML=itensProntosUI(x,true);bindItensProntos(box);
+    box.querySelectorAll('[data-ip]').forEach(c=>c.addEventListener('change',()=>setTimeout(pinta,350)))};pinta()}
+// mantém a marcação de pronto quando os itens são regravados (editar pedido, sincronizar com o orçamento)
+function mantemProntos(novos,antigos){const ch=i=>(i.produtoId||'')+'|'+(i.nome||'');const m=new Map((antigos||[]).filter(i=>i.pronto).map(i=>[ch(i),i.pronto]));
+  return (novos||[]).map(i=>{const x={...i};delete x.pronto;const v=m.get(ch(i));if(v)x.pronto=v;return x})}
 VIEWS.producao={
   shell:()=>`<div class="bar"><div class="grow"><h1>Produção</h1><p class="sub" style="margin:0">Pedidos da loja, mesas, encomendas, iFood e Keeta. No quadro, arraste os cartões entre as etapas ou use as setas.</p></div><button class="btn g" id="ktp"><svg class="i"><use href="#i-relogio"/></svg>Tempos de produção</button></div><div id="kal"></div><div class="bar" style="margin-bottom:14px"><div class="chips" id="kvw" style="padding:0 12px 0 0;margin-right:4px;border-right:1px solid var(--line)"></div><div class="chips" id="kfc" style="padding:0"></div></div><div class="kb" id="kb" style="grid-template-columns:repeat(4,minmax(250px,1fr))"></div><div class="card" id="kl" hidden></div>`,
   bind(){$('#ktp').onclick=temposModal;},
@@ -2955,14 +3115,14 @@ VIEWS.producao={
         <div style="display:flex;gap:6px;align-items:center;margin-bottom:6px;flex-wrap:wrap">${origemTag(p)}<span class="small muted">Nº ${esc(numPed(p))}</span>${p.externo?.simulado?'<span class="tag no">Simulação</span>':''}${integTag(p)}</div><b>${esc(tituloPed(p))}</b>${subPed(p)?`<span class="small muted">${esc(subPed(p))}</span>`:''}
         ${p.entrega?`<div class="d ${p.entrega<t&&k!=='entregue'?'late':''}">${p.entrega===t?'Entrega hoje':'Entrega '+esc(fdate(p.entrega))}${p.hora?' às '+esc(p.hora):''}</div>`:''}
         ${z?`<div class="prz ${z.nivel}"><svg class="i" style="width:14px;height:14px"><use href="#i-relogio"/></svg>${esc(z.txt)}</div>`:''}
-        <div class="mv">${integ(p)?'<button data-ed="1">Abrir</button>':`<button data-m="-1" ${ix===0?'disabled':''} aria-label="Etapa anterior">‹</button><button data-ed="1">Abrir</button>${p.externo&&k==='fila'?'<button data-m="1" style="flex:2;background:var(--acc);color:#fff;border-color:var(--acc)">Aceitar</button>':`<button data-m="1" ${ix===ETAPAS.length-1?'disabled':''} aria-label="Próxima etapa">›</button>`}`}</div></div>`}).join('')||`<p class="small muted" style="margin:6px">${k==='entregue'?'Os entregues vão para Concluídos no dia seguinte.':'Vazio'}</p>`}</div>`}).join('');
+        ${itensProntosUI(p,false)}<div class="mv">${integ(p)?'<button data-ed="1">Abrir</button>':`<button data-m="-1" ${ix===0?'disabled':''} aria-label="Etapa anterior">‹</button><button data-ed="1">Abrir</button>${p.externo&&k==='fila'?'<button data-m="1" style="flex:2;background:var(--acc);color:#fff;border-color:var(--acc)">Aceitar</button>':`<button data-m="1" ${ix===ETAPAS.length-1?'disabled':''} aria-label="Próxima etapa">›</button>`}`}</div></div>`}).join('')||`<p class="small muted" style="margin:6px">${k==='entregue'?'Os entregues vão para Concluídos no dia seguinte.':'Vazio'}</p>`}</div>`}).join('');
     const mover=moverPedido;
     if(kv==='lista'){
       const ETQ=['#94a3b8','#f59e0b','#10b981','#6b7280'];
       const ls=S.pedidos.filter(p=>(!kf||origemDe(p)===kf)&&doDia(p))
         .sort((a,b)=>(etapaDe(a)==='entregue')-(etapaDe(b)==='entregue')||((a.entrega||'9')+(a.hora||'')).localeCompare((b.entrega||'9')+(b.hora||'')));
       $('#kl').innerHTML=ls.length?`<div class="scroll"><table class="stack"><thead><tr><th>Entrega</th><th>Pedido</th><th>Cliente</th><th>Etapa</th><th class="num">Valor</th><th></th></tr></thead><tbody>${ls.map(p=>{const k=etapaDe(p);const ix=ETAPAS.findIndex(e=>e[0]===k);return `<tr><td>${p.entrega?`<span class="tag ${p.entrega<t&&k!=='entregue'?'warn':p.entrega===t?'ok':'no'}">${p.entrega===t?'Hoje':esc(fdate(p.entrega))}${p.hora?' '+esc(p.hora):''}</span>`:'<span class="muted">-</span>'}</td>
-        <td>${origemTag(p)} <span class="small muted">Nº ${esc(numPed(p))}</span>${p.externo?.simulado?' <span class="tag no">Simulação</span>':''}<br><b>${esc(tituloPed(p))}</b>${(p.itens||[]).length?`<br><span class="small muted">${esc(p.itens.map(i=>i.qtd+'× '+i.nome).join(', '))}</span>`:''}</td>
+        <td>${origemTag(p)} <span class="small muted">Nº ${esc(numPed(p))}</span>${p.externo?.simulado?' <span class="tag no">Simulação</span>':''}<br><b>${esc(tituloPed(p))}</b>${itensProntosOn(p)?`<br><span class="small muted">${esc(p.itens.map(i=>i.qtd+'× '+i.nome).join(', '))}</span>`+itensProntosUI(p,false):(p.itens||[]).length?`<br><span class="small muted">${esc(p.itens.map(i=>i.qtd+'× '+i.nome).join(', '))}</span>`:''}</td>
         <td>${esc(clienteNome(p))}</td>
         <td>${integ(p)?`<b>${esc(ETAPAS[ix]?.[1]||'')}</b><br>${integTag(p)}`:`<select data-et="${esc(p.id)}" aria-label="Etapa" style="min-width:140px;border-left:4px solid ${ETQ[ix]||ETQ[0]}">${ETAPAS.map(([e,n])=>`<option value="${e}" ${e===k?'selected':''}>${n}</option>`).join('')}</select>`}</td>
         <td class="num">${p.valor?`<b>${brl(p.valor)}</b><br>${num(p.pago)>=num(p.valor)?'<span class="tag ok">Pago</span>':'<span class="small muted">falta '+brl(num(p.valor)-num(p.pago))+'</span>'}`:'-'}</td>
@@ -2970,14 +3130,15 @@ VIEWS.producao={
         :`<div class="empty"><b>Nenhum pedido</b>Os pedidos vêm do Balcão, das Mesas e das Encomendas.</div>`;
       $('#kl').querySelectorAll('[data-et]').forEach(sl=>sl.onchange=()=>mover(sl.dataset.et,sl.value));
       $('#kl').querySelectorAll('[data-pi]').forEach(b=>b.onclick=()=>{const p=byId('pedidos',b.dataset.pi);imprimir([cupomPedido(p,impCfg(),false)],'pedido-'+nomeArq(p.titulo||'pedido')+'.pdf')});
-      $('#kl').querySelectorAll('[data-ab]').forEach(b=>b.onclick=()=>editPedido(byId('pedidos',b.dataset.ab)));
-      return;
+      $('#kl').querySelectorAll('[data-ab]').forEach(b=>b.onclick=()=>verPedido(byId('pedidos',b.dataset.ab)));
+      bindItensProntos($('#kl'));return;
     }
+    bindItensProntos($('#kb'));
     $('#kb').querySelectorAll('.tk').forEach(c=>{
-      c.onclick=e=>{if(e.target.closest('button'))return;const p=byId('pedidos',c.dataset.id);if(p)editPedido(p)};c.style.cursor='pointer';
+      c.onclick=e=>{if(e.target.closest('button'))return;const p=byId('pedidos',c.dataset.id);if(p)verPedido(p)};c.style.cursor='pointer';
       c.ondragstart=ev=>{ev.dataTransfer.setData('text/plain',c.dataset.id);c.classList.add('dragging')};c.ondragend=()=>c.classList.remove('dragging');
       c.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const p=byId('pedidos',c.dataset.id);const i=ETAPAS.findIndex(e=>e[0]===etapaDe(p))+Number(b.dataset.m);if(ETAPAS[i])mover(p.id,ETAPAS[i][0])});
-      c.querySelector('[data-ed]').onclick=()=>editPedido(byId('pedidos',c.dataset.id));
+      c.querySelector('[data-ed]').onclick=()=>verPedido(byId('pedidos',c.dataset.id));
     });
     $('#kb').querySelectorAll('.col').forEach(col=>{
       col.ondragover=ev=>{ev.preventDefault();col.classList.add('over')};col.ondragleave=()=>col.classList.remove('over');
@@ -3102,9 +3263,22 @@ function itensEditor(itens,op={}){
     value:()=>itens.filter(i=>i.produtoId||i.nome).map(i=>({produtoId:i.produtoId||'',nome:i.nome||byId('produtos',i.produtoId)?.nome||'',qtd:num(i.qtd),preco:num(i.preco)}))};
 }
 
+// Produção: pedido só para consulta. A única ação é marcar itens prontos (encomendas); mudanças são feitas em Mesas, Encomendas ou Pedidos.
+function verPedido(p){if(!p)return;const ig=integ(p);const cli=p.clienteId||p.clienteNome?clienteNome(p):'';const tel=byId('clientes',p.clienteId)?.telefone||p.contatoTel||'';
+  const lin=(r,v)=>v?`<div style="display:flex;gap:12px;padding:7px 0;border-bottom:1px solid var(--line)"><span class="muted" style="min-width:110px">${r}</span><b style="flex:1;font-weight:600">${v}</b></div>`:'';
+  const ent=p.tipoEntrega==='entrega'?'Entrega'+(p.bairro?' · '+esc(p.bairro):'')+(p.enderecoEntrega?'<br><span class="small muted">'+esc(p.enderecoEntrega)+'</span>':'')+(entregadorNome(p)?'<br><span class="small muted">Entregador: '+esc(entregadorNome(p))+'</span>':''):p.tipoEntrega==='retirada'?'Retirada na loja':'';
+  openModal(`<h2 style="margin-bottom:6px">Pedido Nº ${esc(numPed(p))} · ${esc(tituloPed(p))}</h2><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:12px">${origemTag(p)}<span class="tag no">${esc((ETAPAS.find(e=>e[0]===etapaDe(p))||ETAPAS[0])[1])}</span>${integTag(p)}</div>
+   ${ig?integPainel(p):''}
+   ${itensProntosOn(p)?`<div class="card" id="qip" data-id="${esc(p.id)}" style="margin:0 0 14px;padding:12px 14px"></div>`:(p.itens||[]).length?`<div class="card" style="margin:0 0 14px;padding:12px 14px"><b style="display:block;margin-bottom:6px">Itens</b>${p.itens.map(i=>`<div style="padding:3px 0">${esc(fmtQ(i.qtd))}× ${esc(i.nome||'Item')}</div>`).join('')}</div>`:''}
+   <div>${lin('Entrega',p.entrega?(p.entrega===today()?'Hoje':esc(fdate(p.entrega)))+(p.hora?' às '+esc(p.hora):''):'')}${lin('Cliente',cli?esc(cli)+(tel?' · '+esc(tel):''):'')}${lin('Como recebe',ent)}${lin('Observações',p.obs?esc(p.obs).replace(/\n/g,'<br>'):'')}</div>
+   <p class="small muted" style="margin:12px 0 0">Para mudar o pedido, use ${origemDe(p)==='mesa'?'Mesas':origemDe(p)==='encomenda'?'Encomendas ou Pedidos':'Pedidos'}.</p>
+   ${ig?integCaixa(p):''}<div class="acts">${ig?integBtns(p):''}<button class="btn g" id="vpim">Imprimir</button><button class="btn" id="vpx">Fechar</button></div>`,()=>{
+    $('#vpx').onclick=closeModal;$('#vpim').onclick=()=>{const cfg=impCfg();imprimir([cupomPedido(p,cfg,true),cfg.producao?cupomPedido(p,cfg,false):null],'pedido-'+nomeArq(p.titulo||'pedido')+'.pdf',cfg)};
+    if(ig)bindIntegPainel(p);itensProntosModal(p)})}
 function editPedido(p){const ig=integ(p);
   const it=itensEditor((p.itens||[]).map(i=>({...i})),{catalogo:p.catalogoId});
   openModal(`<h2>${p.id?'Pedido Nº '+esc(numPed(p))+' · '+esc(tituloPed(p)):'Novo pedido'}</h2>
+   ${p.id&&itensProntosOn(p)?`<div class="card" id="qip" data-id="${esc(p.id)}" style="margin:0 0 14px;padding:12px 14px"></div>`:''}
    ${ig?integPainel(p):''}<div class="fg"><div><label for="qor">Origem</label><select id="qor" ${ig?'disabled':''}>${ORIGENS.map(([k,n])=>`<option value="${k}" ${origemDe(p)===k?'selected':''}>${n}</option>`).join('')}</select></div>${field('qcod','Nº do pedido na plataforma',p.codigo||'','text','placeholder="Ex.: código do iFood ou Keeta"'+(ig?' disabled':''))}${field('qt','Título',p.titulo||'','text','placeholder="Ex.: Bolo de aniversário 2 kg"')}<div><label for="qc">Cliente${!p.clienteId&&p.clienteNome?' (no app: '+esc(p.clienteNome)+')':''}</label><select id="qc" data-cli>${clienteOpts(p.clienteId)}</select></div>
    ${field('qe','Data de entrega',p.entrega||'','date')}${field('qh','Horário',p.hora||'','time')}
    <div><label for="qet">Etapa</label><select id="qet" ${ig?'disabled':''}>${ETAPAS.map(([k,n])=>`<option value="${k}" ${etapaDe(p)===k?'selected':''}>${n}</option>`).join('')}</select></div>
@@ -3116,7 +3290,7 @@ function editPedido(p){const ig=integ(p);
    ${ig?integCaixa(p):''}<div class="acts">${ig?integBtns(p):''}${p.id&&!ig?'<button class="btn l del" id="pdl">Apagar</button>':''}${p.id?'<button class="btn g" id="pim">Imprimir</button>':''}<button class="btn g" id="pcn">Cancelar</button><button class="btn" id="psv">Salvar</button></div>`,()=>{
     const orc=p.orcamentoId&&byId('orcamentos',p.orcamentoId);const dpct=num(p.desconto)?0:orc&&orc.descontoTipo==='p'?num(orc.descontoPct):0;
     const qdesc=its=>dpct?totalItens(its)*dpct/100:num(p.desconto)||num(orc?.desconto);
-    const v0=num(p.valor);let f0=num(p.frete);
+    itensProntosModal(p);const v0=num(p.valor);let f0=num(p.frete);
     // pedidos antigos sem taxa gravada: a diferença entre o valor e os itens é a taxa
     if(!ig&&!f0&&p.tipoEntrega==='entrega'&&(p.itens||[]).length){const df=v0-Math.max(0,totalItens(p.itens)-qdesc(p.itens));if(df>0.009){$('#qfr').value=df.toFixed(2).replace('.',',');f0=df}}
     const qs=()=>{const t=num(val('qv')),g=num(val('qg')),its=it.value(),d=its.length?qdesc(its):0;$('#qsum').innerHTML=`${its.length?`<span>Subtotal dos itens</span><span class="num">${brl(totalItens(its))}</span>${d?`<span>Desconto</span><span class="num">−${brl(d)}</span>`:''}`:''}${num(val('qfr'))?`<span>Taxa de entrega</span><span class="num">${brl(num(val('qfr')))}</span>`:''}<span class="big">Total</span><span class="num big">${brl(t)}</span><span>Já pago / sinal</span><span class="num">−${brl(g)}</span><span class="big">Saldo a pagar</span><span class="num big">${brl(Math.max(0,t-g))}</span>`};
@@ -3126,7 +3300,7 @@ function editPedido(p){const ig=integ(p);
     if(ig)bindIntegPainel(p);bindEntrega('qx','#qc');contatoCampo('qc',p.contatoId);$('#qv').oninput=e=>{e.target.dataset.touched=1;qs()};$('#qg').oninput=qs;qs();
     $('#pcn').onclick=closeModal;if(p.id)$('#pim').onclick=()=>{const cfg=impCfg();imprimir([cupomPedido(p,cfg,true),cfg.producao?cupomPedido(p,cfg,false):null],'pedido-'+nomeArq(p.titulo||'pedido')+'.pdf',cfg)};
     if(p.id&&!ig)$('#pdl').onclick=()=>confirmar('Apagar esta encomenda?',()=>del('pedidos',p.id));
-    $('#psv').onclick=async()=>{const itens=it.value();const t=val('qt')||(itens[0]?itens[0].nome:'');if(!t){toast('Dê um título à encomenda.');return}const ctg=await gravaContato('qc');
+    $('#psv').onclick=async()=>{const itens=mantemProntos(it.value(),(byId('pedidos',p.id)||p).itens);const t=val('qt')||(itens[0]?itens[0].nome:'');if(!t){toast('Dê um título à encomenda.');return}const ctg=await gravaContato('qc');
       let np={...p,origem:$('#qor').value,codigo:val('qcod'),titulo:t,clienteId:$('#qc').value,...ctg,entrega:val('qe'),hora:val('qh'),etapa:$('#qet').value,valor:num(val('qv')),frete:num(val('qfr')),pago:num(val('qg')),...lerEntrega('qx'),catalogoId:it.catalogo(),itens,obs:val('qo')};
       if(ig){const f=byId('pedidos',p.id)||p;const le=lerEntrega('qx');const eg=f.tipoEntrega==='entrega'?le.entregadorId:'';
         np={...f,titulo:t,clienteId:$('#qc').value,...ctg,entrega:val('qe'),hora:val('qh'),catalogoId:it.catalogo(),itens,obs:val('qo'),...(f.tipoEntrega==='entrega'?{enderecoEntrega:le.enderecoEntrega||f.enderecoEntrega,bairro:le.bairro||f.bairro}:{}),entregadorId:eg,pegaEm:eg?(eg===f.entregadorId?f.pegaEm:Date.now()):''}}
@@ -3291,9 +3465,9 @@ async function moverOrc(o,st){
 // Encomenda aprovada = orçamento + pedido ligados: data, cliente, entrega e itens ficam iguais nos dois
 const tituloItens=its=>!its.length?'':its.length===1?its[0].nome:its[0].nome+' e mais '+(its.length-1);
 async function orcParaPed(x){const p=x.pedidoId&&byId('pedidos',x.pedidoId);if(!p)return;
-  await save('pedidos',{...p,titulo:tituloItens(x.itens||[])||p.titulo,clienteId:x.clienteId||'',contatoId:x.contatoId||'',contatoNome:x.contatoNome||'',contatoTel:x.contatoTel||'',entrega:x.evento||'',hora:x.hora||'',tipoEntrega:x.tipoEntrega||p.tipoEntrega||'retirada',entregadorId:x.entregadorId||'',enderecoEntrega:x.enderecoEntrega||'',bairro:x.bairro||'',frete:num(x.frete),valor:totalOrc(x),itens:x.itens||[],catalogoId:x.catalogoId||'',obs:x.obs||''})}
+  await save('pedidos',{...p,titulo:tituloItens(x.itens||[])||p.titulo,clienteId:x.clienteId||'',contatoId:x.contatoId||'',contatoNome:x.contatoNome||'',contatoTel:x.contatoTel||'',entrega:x.evento||'',hora:x.hora||'',tipoEntrega:x.tipoEntrega||p.tipoEntrega||'retirada',entregadorId:x.entregadorId||'',enderecoEntrega:x.enderecoEntrega||'',bairro:x.bairro||'',frete:num(x.frete),valor:totalOrc(x),itens:mantemProntos(x.itens||[],p.itens),catalogoId:x.catalogoId||'',obs:x.obs||''})}
 async function pedParaOrc(p){const o=p.orcamentoId&&byId('orcamentos',p.orcamentoId);if(!o)return;
-  await save('orcamentos',{...o,clienteId:p.clienteId||'',contatoId:p.contatoId||'',contatoNome:p.contatoNome||'',contatoTel:p.contatoTel||'',evento:p.entrega||'',hora:p.hora||'',tipoEntrega:p.tipoEntrega||o.tipoEntrega||'',entregadorId:p.entregadorId||'',enderecoEntrega:p.enderecoEntrega||'',bairro:p.bairro||'',frete:num(p.frete),itens:p.itens||[],catalogoId:p.catalogoId||'',obs:p.obs||''})}
+  await save('orcamentos',{...o,clienteId:p.clienteId||'',contatoId:p.contatoId||'',contatoNome:p.contatoNome||'',contatoTel:p.contatoTel||'',evento:p.entrega||'',hora:p.hora||'',tipoEntrega:p.tipoEntrega||o.tipoEntrega||'',entregadorId:p.entregadorId||'',enderecoEntrega:p.enderecoEntrega||'',bairro:p.bairro||'',frete:num(p.frete),itens:(p.itens||[]).map(({pronto,...i})=>i),catalogoId:p.catalogoId||'',obs:p.obs||''})}
 // acerta encomendas antigas em que a data ficou diferente nos dois lados (vale a alteração mais recente)
 let _sincEnc=false;
 async function sincEncomendas(){if(_sincEnc)return;_sincEnc=true;
