@@ -891,10 +891,11 @@ function permModal(){const P={};['producao','atendente','entregador'].forEach(k=
 }
 /* ---------- GUIA DE VENDAS ---------- */
 const gv={cli:'',nome:'',cat:'',sel:[],etapa:'primeiro'};
-const GV_ETAPAS=[['primeiro','Primeiro contato'],['perguntas','Perguntas'],['sugestoes','Sugestões'],['duvidas','Dúvidas'],['fechar','Fechar pedido'],['lembretes','Lembretes'],['campanha','Campanha no direct'],['depois','Depois da entrega']];
+const GV_ETAPAS=[['primeiro','Primeiro contato'],['perguntas','Perguntas'],['sugestoes','Sugestões'],['duvidas','Dúvidas'],['fechar','Fechar pedido'],['lembretes','Lembretes'],['campanha','Campanha no direct'],['whatsapp','Levar para o WhatsApp'],['depois','Depois da entrega']];
 const precoCat=i=>i.preco!==''&&i.preco!=null?num(i.preco):num(byId('produtos',i.produtoId)?.preco);
 function gvItens(){const c=byId('catalogos',gv.cat);if(!c)return [];return (c.itens||[]).map(i=>{const p=byId('produtos',i.produtoId);return p&&p.ativo!==false?{id:p.id,nome:p.nome,preco:precoCat(i),un:p.unidade||'un',cat:p.categoria||''}:null}).filter(Boolean)}
 const listaTxt=l=>l.map(p=>'• '+p.nome+' · '+brl(p.preco)).join('\n');
+const fmtZap=v=>{let d=String(v||'').replace(/\D/g,'');if(d.length>11&&d.startsWith('55'))d=d.slice(2);return d.length===11?`(${d.slice(0,2)}) ${d.slice(2,7)}-${d.slice(7)}`:d.length===10?`(${d.slice(0,2)}) ${d.slice(2,6)}-${d.slice(6)}`:String(v||'').trim()};
 function gvMsgs(){
   const c=byId('catalogos',gv.cat);const cli=byId('clientes',gv.cli);const nome=(cli?.nome||gv.nome||'').trim().split(/\s+/)[0]||'[nome]';
   const eu='Maira';const loja=EMP.nome&&!normB(EMP.nome).includes('maira')?EMP.nome:'doceria';const cat=c?.nome||'[catálogo]';
@@ -908,6 +909,7 @@ function gvMsgs(){
   const jaComprou=!!cli&&S.pedidos.some(p=>p.clienteId===cli.id&&!p.externo?.simulado);
   const ult=cli?S.pedidos.filter(p=>p.clienteId===cli.id&&(p.itens||[]).length).sort((x,y)=>diaPed(y).localeCompare(diaPed(x)))[0]:null;const ultTxt=ult?.itens?.[0]?.nome||'';
   const opc=sel.length?sel.slice(0,2).map(p=>p.nome+' ('+brl(p.preco)+')').join(' ou '):its.length?sug(its.slice().sort((x,y)=>x.preco-y.preco),2):'[duas opções do catálogo]';
+  const zap=fmtZap(EMP.whatsapp)||'(47) 98910-3215';const prodTxt=sel[0]?.nome||ultTxt||c?.nome||'[produto]';
   const M={
     primeiro:[['Curiosa',`Oi, ${nome}! Aqui é a ${eu}, da ${loja} 😊 Vi que você pediu o nosso catálogo ${cat}. Conseguiu dar uma olhada? Fiquei curiosa pra saber o que chamou mais a sua atenção!`],
       ['Ajuda',`Oi, ${nome}, tudo bem? Aqui é a ${eu}, da ${loja}. Passando pra saber se ficou alguma dúvida no catálogo ${cat}. Se quiser, te ajudo a escolher: é só me contar se é pra presentear ou pra sua mesa.`],
@@ -940,6 +942,12 @@ function gvMsgs(){
       ['Prazo chegando',`Oi, ${nome}! Passando só pra avisar que as encomendas do ${cat} vão ${prazoTxt} e cada dia da agenda tem limite. Se ainda quiser, me chama que eu encaixo você 😊`],
       ['Último recado (sem pressão)',`${nome}, não quero te encher de mensagem, então esse é meu último recado por aqui 😊 Se mudar de ideia ou precisar pra outra data, é só me chamar que eu te atendo com o maior carinho.`],
       ['Texto para gravar em áudio (uns 20 segundos)',`Oi, ${nome}, aqui é a ${eu}, da ${loja}! Vi que você chamou a gente no direct por causa do ${cat} e quis te mandar um oi. Me conta pra quando você precisa e se é presente ou pra sua mesa, que eu te indico o que combina mais. Tô por aqui, tá?`]],
+    whatsapp:[['Atendimento mais rápido',`Oi, ${nome}! Tudo bem? 😊 Para te atender com mais agilidade, que tal falar com a gente pelo WhatsApp? Lá mandamos fotos, valores e já reservamos sua encomenda: ${zap}`],
+      ['Cardápio e fotos',`Oi, ${nome}! Posso te mandar o cardápio completo com fotos e preços pelo WhatsApp? É só chamar no ${zap} 💛`],
+      ['Encomenda personalizada',`Que delícia que você se interessou! 🍫 Para montar sua encomenda do jeitinho que você quer (sabores, quantidade e data), chama a gente no WhatsApp: ${zap}`],
+      ['Datas concorridas (Natal e Ano Novo)',`Oi, ${nome}! As encomendas de fim de ano estão saindo rápido 🎄 Para garantir a sua, fala com a gente no WhatsApp, que lá a resposta é mais rápida: ${zap}`],
+      ['Retomar conversa parada',`Oi, ${nome}! Vi que conversamos sobre ${prodTxt} e queria saber se posso te ajudar a finalizar 😊 Se preferir, continuamos pelo WhatsApp: ${zap}`],
+      ['Curta (comentário ou story)',`Te chamamos no WhatsApp? 👉 ${zap}`]],
     depois:[['Agradecimento (1 dia depois da entrega)',`Oi, ${nome}! Queria saber: o que acharam ${sel.length?'do '+sel[0].nome:'[do produto]'}? Se tiver foto, vou amar ver. E se postar, marca a gente que eu compartilho 💚`]],
   };return M}
 const funilHead=(v,sub)=>`<div class="bar"><div class="grow"><h1>Funil de vendas</h1><p class="sub" style="margin:0">${sub}</p></div>${v==='funil'&&integApi()?'<button class="btn g" id="fnld" title="Busca no direct do Instagram quem conversou e ainda não fechou pedido"><svg class="i"><use href="#i-ig"/></svg>Atualizar leads</button>':''}<button class="btn" id="fnno"><svg class="i"><use href="#i-plus"/></svg>Novo orçamento</button></div>
@@ -999,7 +1007,7 @@ VIEWS.guia={
     const oc=$('#gvorc');if(oc)oc.onclick=()=>{const its2=gvItens();editOrc({clienteId:gv.cli,canal:'WhatsApp',catalogoId:gv.cat||'',itens:gv.sel.map(id=>its2.find(p=>p.id===id)).filter(Boolean).map(p=>({produtoId:p.id,nome:p.nome,qtd:1,preco:p.preco}))})};
     this.msgs()},
   msgs(){const M=gvMsgs();const l=M[gv.etapa]||[];const cli=byId('clientes',gv.cli);
-    const nota=gv.etapa==='campanha'?`<p class="small muted" style="grid-column:1/-1;margin:0">Para quem chamou no direct por causa de uma campanha e não fechou pedido. Responda na mesma conversa do Instagram, uma mensagem por vez, e pare depois do último recado.${cli&&!cli.instagram?' Cadastre o Instagram do cliente para abrir o direct daqui.':''}${!cli?' Escolha o cliente para ver também as mensagens de quem já comprou.':''}</p>`:'';
+    const nota=gv.etapa==='whatsapp'?`<p class="small muted" style="grid-column:1/-1;margin:0">Para levar o lead do Instagram para o WhatsApp da loja. Vai só o número: o próprio Instagram transforma em botão.${EMP.whatsapp?'':' O número vem de Minha empresa (WhatsApp); sem ele, usa (47) 98910-3215.'}</p>`:gv.etapa==='campanha'?`<p class="small muted" style="grid-column:1/-1;margin:0">Para quem chamou no direct por causa de uma campanha e não fechou pedido. Responda na mesma conversa do Instagram, uma mensagem por vez, e pare depois do último recado.${cli&&!cli.instagram?' Cadastre o Instagram do cliente para abrir o direct daqui.':''}${!cli?' Escolha o cliente para ver também as mensagens de quem já comprou.':''}</p>`:'';
     $('#gvm').innerHTML=nota+(l.length?l.map(([t,m],i)=>`<div class="card" style="display:flex;flex-direction:column;gap:10px"><b>${esc(t)}</b><textarea data-i="${i}" style="min-height:${Math.min(260,70+Math.ceil(m.length/52)*22)}px;flex:1">${esc(m)}</textarea>${/\[[^\]]+\]/.test(m)?'<p class="small" style="margin:0;color:var(--warn)">Complete o que está entre colchetes antes de enviar.</p>':''}<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn g s" data-cp="${i}">Copiar</button>${cli?.instagram?`<a class="btn ig s ico" data-ig="${i}" href="#" target="_blank" rel="noopener noreferrer" title="Copiar e abrir o direct do Instagram" aria-label="Copiar e abrir o direct do Instagram"><svg class="i"><use href="#i-ig"/></svg></a>`:''}${cli?.telefone?`<a class="btn wa s ico" data-wa="${i}" href="#" target="_blank" rel="noopener noreferrer" title="Enviar no WhatsApp" aria-label="Enviar no WhatsApp"><svg class="i"><use href="#i-wa"/></svg></a>`:''}</div></div>`).join('')
       :`<div class="card">${vazio('catalogos','Escolha um catálogo','As sugestões usam os produtos e preços do catálogo.')}</div>`);
     const txt=i=>$('#gvm textarea[data-i="'+i+'"]').value.trim();
@@ -1509,6 +1517,8 @@ VIEWS.relatorios={
    A cada versão que vai para a produção, acrescente um item NO TOPO (id = data + letra).
    tipo: 'novo' | 'melhoria' | 'correcao'; admin:true = só aparece para o administrador. */
 const NOVIDADES=[
+  {id:'2026-12-18f',dia:'2026-12-18',titulo:'Mensagens para levar ao WhatsApp',itens:[
+    ['novo','Funil de vendas > Mensagens ganhou a etapa "Levar para o WhatsApp": seis mensagens para chamar o lead do Instagram para o WhatsApp da loja, só com o número (o Instagram vira botão sozinho).']]},
   {id:'2026-12-18e',dia:'2026-12-18',titulo:'Relatório de Vendas (modelo iFood)',itens:[
     ['novo','Relatórios ganhou a aba Vendas: vendas do dia (quantidade, valor e ticket médio), últimos 7 dias comparados com a semana anterior (com gráfico e novos clientes) e o faturamento do período (vendas, taxas das plataformas, descontos e total faturado).']]},
   {id:'2026-12-18d',dia:'2026-12-18',titulo:'QR Code nas mesas',itens:[
