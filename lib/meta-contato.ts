@@ -23,7 +23,7 @@ export const idLead = (m: Pick<MensagemRecebida, 'canal' | 'contato'>) => (m.can
  * Decide o lead (sem banco). Devolve null quando não deve gravar nada
  * (cliente com pedido nos últimos 30 dias e sem lead aberto).
  */
-export function planejarLead(m: Pick<MensagemRecebida, 'canal' | 'contato' | 'nome' | 'texto' | 'quando'>, antes: Record<string, any> | null, clientes: Cli[], pedidos: Ped[], agora: number, perfil?: { nome?: string; usuario?: string }): Record<string, any> | null {
+export function planejarLead(m: Pick<MensagemRecebida, 'canal' | 'contato' | 'nome' | 'texto' | 'quando'>, antes: Record<string, any> | null, clientes: Cli[], pedidos: Ped[], agora: number, perfil?: PerfilIg): Record<string, any> | null {
   const hoje = diaSP(agora);
   const quando = m.quando || new Date(agora).toISOString();
   const texto = String(m.texto || '').slice(0, 300);
@@ -31,7 +31,7 @@ export function planejarLead(m: Pick<MensagemRecebida, 'canal' | 'contato' | 'no
     ? clientes.find((c) => chaveFone(c.telefone || '') && chaveFone(c.telefone || '') === chaveFone(m.contato))
     : clientes.find((c) => c.instagramId === m.contato || (!!perfil?.usuario && String(c.instagram || '').replace(/^@/, '').toLowerCase() === perfil.usuario.toLowerCase()));
   if (antes) {
-    const base = { ...antes, texto, ultimaCliente: quando, atualizadoEm: agora };
+    const base = { ...antes, texto, ultimaCliente: quando, atualizadoEm: agora, ...(typeof perfil?.segue === 'boolean' ? { segue: perfil.segue } : {}) };
     if (antes.status === 'descartado' || antes.status === 'convertido') return base;
     // Cliente escreveu de novo depois do último contato da loja: volta para a agenda de hoje.
     const ms = (v: any) => (typeof v === 'number' ? v : Date.parse(String(v || '')) || 0);
@@ -44,21 +44,23 @@ export function planejarLead(m: Pick<MensagemRecebida, 'canal' | 'contato' | 'no
   if (cli && pedidos.some((p) => p.clienteId === cli.id && !p.cancelado && (p.criadoEm || 0) >= limite)) return null;
   return {
     canal: m.canal, contato: m.contato,
-    ...(m.canal === 'instagram' ? { usuario: perfil?.usuario || '' } : { telefone: foneCom55(m.contato) }),
+    ...(m.canal === 'instagram' ? { usuario: perfil?.usuario || '', ...(typeof perfil?.segue === 'boolean' ? { segue: perfil.segue } : {}) } : { telefone: foneCom55(m.contato) }),
     nome: (m.nome || perfil?.nome || '').trim(),
     texto, ultimaCliente: quando, ultimaLoja: '', agendado: hoje, status: 'novo',
     ...(cli ? { clienteId: cli.id } : {}), criadoEm: agora, atualizadoEm: agora,
   };
 }
 
-async function perfilInstagram(conta: Conta, igsid: string): Promise<{ nome?: string; usuario?: string }> {
+export interface PerfilIg { nome?: string; usuario?: string; segue?: boolean }
+/** Nome, @ e se a pessoa segue a loja (is_user_follow_business). Quem não segue cai em "Pedidos de mensagem" no app. */
+export async function perfilInstagram(conta: Pick<Conta, 'client_secret'>, igsid: string): Promise<PerfilIg> {
   // Tenta o token do login do Instagram e, se não servir, o do login unificado (graph.facebook.com).
   for (const host of ['graph.instagram.com', 'graph.facebook.com']) {
     try {
-      const r = await fetch(`https://${host}/${igsid}?fields=name,username&access_token=${encodeURIComponent(conta.client_secret)}`, { signal: AbortSignal.timeout(5000) });
+      const r = await fetch(`https://${host}/${igsid}?fields=name,username,is_user_follow_business&access_token=${encodeURIComponent(conta.client_secret)}`, { signal: AbortSignal.timeout(5000) });
       if (!r.ok) continue;
       const j: any = await r.json();
-      return { nome: j?.name || undefined, usuario: j?.username || undefined };
+      return { nome: j?.name || undefined, usuario: j?.username || undefined, ...(typeof j?.is_user_follow_business === 'boolean' ? { segue: j.is_user_follow_business } : {}) };
     } catch { /* tenta o próximo */ }
   }
   return {};
@@ -76,7 +78,7 @@ export async function registrarContato(m: MensagemRecebida, conta: Conta): Promi
   ]);
   for (const r of [ld, cl, pd]) if (r.error) throw new Error(r.error.message);
   const antes = (ld.data?.dados ?? null) as Record<string, any> | null;
-  const perfil = m.canal === 'instagram' && conta.client_secret && (!antes || !antes.usuario) ? await perfilInstagram(conta, m.contato) : undefined;
+  const perfil = m.canal === 'instagram' && conta.client_secret && (!antes || !antes.usuario || typeof antes.segue !== 'boolean') ? await perfilInstagram(conta, m.contato) : undefined;
   const dados = planejarLead(m, antes, (cl.data ?? []) as Cli[], (pd.data ?? []) as Ped[], agora, perfil);
   if (!dados) return 'ignorado';
   const w = await b.from('docs').upsert({ colecao: 'leads', id, dados }, { onConflict: 'colecao,id' });

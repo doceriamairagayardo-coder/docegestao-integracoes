@@ -5,6 +5,7 @@ import { db } from './db.js';
 import { GRAPH_VERSION } from './env.js';
 import { diaSP } from './integracoes.js';
 import type { Conta } from './integracoes.js';
+import { perfilInstagram } from './meta-contato.js';
 
 export interface Conversa {
   contato: string;          // id do cliente no Instagram (IGSID)
@@ -149,9 +150,40 @@ export async function atualizarLeads(dias = 7) {
   for (const c of contas) { const r = await conversasInstagram(c, dias, ate); conversas.push(...r.conversas); parcial ||= r.parcial; }
   const [clientes, leads, orcamentos, pedidos] = await Promise.all([todos('clientes'), todos('leads'), todos('orcamentos'), todos('pedidos')]);
   const p = planejarLeads(conversas, clientes, leads, orcamentos, pedidos, Date.now(), dias);
+  const seg = await marcarSeguidores(contas[0], p.gravar, leads, conversas, ate + 10_000);
   if (p.gravar.length) {
     const r = await db().from('docs').upsert(p.gravar.map((g) => ({ colecao: 'leads', id: g.id, dados: g.dados })), { onConflict: 'colecao,id' });
     if (r.error) throw new Error(r.error.message);
   }
-  return { dias, parcial, conversas: conversas.length, novos: p.novos, atualizados: p.atualizados, ...p.ignorados };
+  return { dias, parcial, conversas: conversas.length, pedidosContato: seg, novos: p.novos, atualizados: p.atualizados, ...p.ignorados };
+}
+
+
+/** Pedido de contato = quem não segue a loja e ainda não teve resposta (no app fica em "Pedidos de mensagem").
+ * A API não diz a pasta; pergunta is_user_follow_business de quem ainda não tem `segue` no lead. */
+export const pedidoDeContato = (l: Record<string, any>) => l.canal !== 'whatsapp' && l.segue === false && !l.ultimaLoja && (l.status || 'novo') === 'novo';
+
+async function marcarSeguidores(conta: Conta, gravar: { id: string; dados: Record<string, any> }[], leads: Doc[], conversas: Conversa[], ate: number): Promise<number> {
+  const porId = new Map(gravar.map((g) => [g.id, g]));
+  const ants = new Map(leads.map((l) => [l.id, l.dados]));
+  const fila: string[] = [];
+  for (const c of conversas) {
+    const id = idLeadInstagram(c.contato);
+    const d = porId.get(id)?.dados ?? ants.get(id);
+    if (d && (d.status || 'novo') === 'novo' && typeof d.segue !== 'boolean' && !fila.includes(c.contato)) fila.push(c.contato);
+  }
+  let i = 0;
+  const trabalhador = async () => {
+    while (i < fila.length && Date.now() < ate) {
+      const igsid = fila[i++];
+      const { segue } = await perfilInstagram(conta, igsid);
+      if (typeof segue !== 'boolean') continue;
+      const id = idLeadInstagram(igsid);
+      const g = porId.get(id);
+      if (g) g.dados.segue = segue;
+      else { const n = { id, dados: { ...ants.get(id), segue } }; gravar.push(n); porId.set(id, n); }
+    }
+  };
+  await Promise.all(Array.from({ length: 8 }, trabalhador));
+  return gravar.filter((g) => pedidoDeContato(g.dados)).length;
 }
