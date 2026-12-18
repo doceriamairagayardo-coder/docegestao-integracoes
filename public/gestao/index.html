@@ -1520,6 +1520,8 @@ VIEWS.relatorios={
    A cada versão que vai para a produção, acrescente um item NO TOPO (id = data + letra).
    tipo: 'novo' | 'melhoria' | 'correcao'; admin:true = só aparece para o administrador. */
 const NOVIDADES=[
+  {id:'2026-12-18j',dia:'2026-12-18',titulo:'Mensagem da Agenda aparece inteira',itens:[
+    ['correcao','Na Agenda, "Ver mensagem" agora abre a mensagem inteira, sem esconder o final (onde fica o pedido do WhatsApp).']]},
   {id:'2026-12-18i',dia:'2026-12-18',titulo:'Mensagens pedem o WhatsApp do cliente',itens:[
     ['melhoria','As mensagens do direct no Funil de vendas e na Agenda agora pedem o WhatsApp do cliente para continuar a conversa por lá, e oferecem o número da loja como alternativa.']]},
   {id:'2026-12-18h',dia:'2026-12-18',titulo:'Mensagens chamam para o WhatsApp',itens:[
@@ -3402,6 +3404,8 @@ function crmBind(view){const L=crmTarefas();$('#crmv')?.querySelectorAll('button
   document.querySelectorAll('#ocrm li[data-i]').forEach(li=>{const x=L[+li.dataset.i];if(!x)return;const c=byId('clientes',x.x.clienteId);const lx=x.col==='leads';const tel=lx?leadTel(x.x):c?.telefone;const msg=()=>li.querySelector('[data-m]')?.value.trim()||x.msg;
     const wa=li.querySelector('[data-wa]');if(wa){const up=()=>{wa.href=waUrl(tel,msg())||'#'};up();wa.addEventListener('mousedown',up);wa.addEventListener('focus',up);li.querySelector('[data-m]')?.addEventListener('input',up)}
     bindIg(li.querySelector('[data-ig]'),()=>[lx?leadIg(x.x):c,msg()]);
+    // Filipe 2026-12-18: a caixa da mensagem cresce até mostrar o texto todo (o fim com o WhatsApp ficava escondido).
+    {const ta=li.querySelector('textarea[data-m]');const cresce=()=>{if(!ta)return;ta.style.height='auto';ta.style.height=Math.max(110,ta.scrollHeight+4)+'px'};ta?.closest('details')?.addEventListener('toggle',cresce);ta?.addEventListener('input',cresce)}
     const lead=()=>byId('leads',x.x.id)||x.x;
     const cc=li.querySelector('[data-cc]');if(cc)cc.onclick=()=>{const l=lead();editCli({tipo:'pf',nome:l.nome||'',telefone:l.telefone||'',instagram:l.usuario?'@'+l.usuario:'',instagramId:l.canal==='instagram'?l.contato||'':''},{open:openModal,close:closeModal,onSaved:async(id)=>{try{await save('leads',{...lead(),clienteId:id});toast('Cliente cadastrado e ligado ao lead')}catch{}}})};
     const co=li.querySelector('[data-co]');if(co)co.onclick=()=>{const l=lead();editOrc({clienteId:byId('clientes',l.clienteId)?l.clienteId:'',canal:l.canal==='whatsapp'?'WhatsApp':'Instagram',leadId:l.id,obs:l.texto?'Lead '+(l.canal==='whatsapp'?'do WhatsApp':'do direct')+': '+l.texto:''})};
