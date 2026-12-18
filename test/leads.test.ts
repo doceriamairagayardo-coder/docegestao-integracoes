@@ -54,3 +54,20 @@ test('token do login unificado: cai para graph.facebook.com com o id da conta', 
   } finally { globalThis.fetch = orig; }
 });
 
+
+test('pedido de contato: não segue a loja e ainda sem resposta', async () => {
+  const { planejarLead } = await import('../lib/meta-contato.js');
+  const { pedidoDeContato } = await import('../lib/meta-leads.js');
+  const l = planejarLead({ canal: 'instagram', contato: '77', texto: 'oi', quando: dia(0) }, null, [], [], agora, { usuario: 'bia', segue: false })!;
+  assert.equal(l.segue, false);
+  assert.equal(pedidoDeContato(l), true);
+  assert.equal(pedidoDeContato({ ...l, ultimaLoja: dia(0) }), false); // loja já respondeu
+  assert.equal(pedidoDeContato({ ...l, segue: true }), false);
+  assert.equal(pedidoDeContato({ ...l, segue: undefined }), false); // sem saber, fica nos Leads
+  assert.equal(pedidoDeContato({ ...l, status: 'descartado' }), false);
+  // mensagem nova sem perfil não apaga o que já se sabia
+  const l2 = planejarLead({ canal: 'instagram', contato: '77', texto: 'oi de novo', quando: dia(0) }, l, [], [], agora)!;
+  assert.equal(l2.segue, false);
+  const l3 = planejarLead({ canal: 'instagram', contato: '77', texto: 'segui', quando: dia(0) }, l, [], [], agora, { segue: true })!;
+  assert.equal(l3.segue, true);
+});
