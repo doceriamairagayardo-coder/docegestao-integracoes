@@ -147,6 +147,9 @@ a.wai{display:inline-flex;align-items:center;justify-content:center;width:40px;h
 .ftabs{display:inline-flex;gap:4px;padding:5px;border-radius:16px;background:var(--panel);border:1px solid var(--line);box-shadow:var(--sh);flex-wrap:wrap;margin:6px 0 16px}
 .ftabs a{display:flex;align-items:center;gap:8px;padding:9px 16px;border-radius:12px;font-weight:700;color:var(--ink);text-decoration:none;min-height:42px}
 .ftabs a:hover{background:var(--soft)}.ftabs a.on{background:var(--acc);color:#fff}
+.ftabs button{display:flex;align-items:center;gap:8px;padding:9px 16px;border-radius:12px;font:inherit;font-weight:700;color:var(--ink);background:transparent;border:0;cursor:pointer;min-height:42px}
+.ftabs button:hover{background:var(--soft)}.ftabs button.on{background:var(--acc);color:#fff}
+.eaba[hidden]{display:none!important}
 .fbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:16px}.fbar select{width:auto;min-width:0;flex:0 1 auto}.fbar input{flex:1 1 150px;width:auto}.fbar .btn{flex:none}
 .n.no{color:#be123c}@media(prefers-color-scheme:dark){.n.no{color:#fb7185}}html.dg-dark .n.no{color:#fb7185}html.dg-light .n.no{color:#be123c}
 .acs{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}
@@ -1520,6 +1523,10 @@ VIEWS.relatorios={
    A cada versão que vai para a produção, acrescente um item NO TOPO (id = data + letra).
    tipo: 'novo' | 'melhoria' | 'correcao'; admin:true = só aparece para o administrador. */
 const NOVIDADES=[
+  {id:'2026-12-18k',dia:'2026-12-18',titulo:'Tela de login nova e Minha empresa em partes',itens:[
+    ['novo','Tela de entrar no sistema renovada: foto grande ao lado (no celular, em cima), logo e nome da loja, botão para mostrar a senha e aviso de Caps Lock.'],
+    ['novo','Minha empresa > Logo e imagens > Tela de login: escolha a foto e uma frase que aparecem na tela de entrar.',true],
+    ['melhoria','Minha empresa agora é dividida em partes: Dados e endereço, Logo e imagens, Preços e taxas, Impressão e Cópia dos dados.',true]]},
   {id:'2026-12-18j',dia:'2026-12-18',titulo:'Mensagem da Agenda aparece inteira',itens:[
     ['correcao','Na Agenda, "Ver mensagem" agora abre a mensagem inteira, sem esconder o final (onde fica o pedido do WhatsApp).']]},
   {id:'2026-12-18i',dia:'2026-12-18',titulo:'Mensagens pedem o WhatsApp do cliente',itens:[
@@ -2271,7 +2278,7 @@ document.querySelectorAll('.tema button').forEach(b=>b.onclick=()=>setTema(b.dat
 setTema(TEMA);
 
 /* ================= EMPRESA, TEMA E PDF ================= */
-let EMP={};let empVer=0;let dl=null;
+let EMP={};let empVer=0;let dl=null;let LOGINCFG={};
 const CORES=[['Framboesa','#e11d48'],['Morango','#f43f5e'],['Chocolate','#7b4a2e'],['Caramelo','#b45309'],['Lavanda','#7c3aed'],['Menta','#0f766e'],['Céu','#2563eb'],['Grafite','#374151']];
 // título da aba "Tela · Razão social" e o logo da empresa como ícone da aba
 function poeTitulo(e=EMP){const tela=$('#ttl')?.textContent.trim()||'Gestão';const emp=(e.razao||e.nome||'').trim();
@@ -2322,9 +2329,11 @@ function horarioEditor(box,H,mudou){
       r.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{d.i.splice(+b.dataset.rm,1);desenha();mudou()})});
     $('#hcp').onclick=()=>{const s=H.seg;HDIAS.forEach(([k])=>{if(k!=='seg'&&H[k].on)H[k].i=s.i.map(x=>[...x])});if(!s.on)toast('Abra a segunda primeiro.');desenha();mudou()}};
   desenha()}
+const EMP_ABAS=[['dados','Dados e endereço','empresa'],['marca','Logo e imagens','foto'],['vendas','Preços e taxas','dinheiro'],['impressao','Impressão','pdf'],['copia','Cópia dos dados','nota']];
 VIEWS.empresa={
   shell:()=>`<h1>Minha empresa</h1><p class="sub">Esses dados e o logo aparecem no menu, nos orçamentos, recibos, catálogos e relatórios em PDF.</p>
-   <div class="grid g2">
+   <nav class="ftabs" id="etabs" aria-label="Partes de Minha empresa">${EMP_ABAS.filter(([k])=>k!=='copia'||mem||ME.dono).map(([k,n,ic])=>`<button type="button" data-a="${k}"><svg class="i"><use href="#i-${ic}"/></svg>${n}</button>`).join('')}</nav>
+   <div class="eaba" data-aba="dados">
     <div class="card"><h2>Dados da empresa</h2>
     <div class="ebus"><div class="grow"><label for="ecnpj">CNPJ / CPF</label><input id="ecnpj" value="${esc(EMP.cnpj||'')}" inputmode="numeric" placeholder="Digite o CNPJ e toque em Buscar"></div><button class="btn g" id="ecnpjb" type="button"><svg class="i"><use href="#i-busca"/></svg>Buscar</button></div>
     <p class="small muted" id="ecnpjs" role="status" style="margin:6px 0 0">Com o CNPJ, o sistema preenche razão social, nome, contato e endereço. Você pode mudar tudo depois.</p>
@@ -2341,8 +2350,8 @@ VIEWS.empresa={
     <p class="small muted" style="margin:8px 0 0">A cidade também serve para buscar os preços de mercado da sua região.</p>
     <h3 class="esec">Horário de funcionamento</h3><div id="ehg"></div>
     <div style="margin-top:12px"><label for="erod">Mensagem no rodapé dos documentos</label><textarea id="erod" style="min-height:60px" placeholder="Ex.: Obrigado pela preferência! Encomendas com 48h de antecedência.">${esc(EMP.rodape||'')}</textarea></div>
-    </div>
-    <div class="grid" style="align-content:start">
+    </div></div>
+    <div class="eaba grid g2" data-aba="marca" style="align-content:start">
      <div class="card"><h2>Logo</h2><div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap"><div class="lgbox" id="elgp">${EMP.logo?'':'Sem logo'}</div>
       <div style="display:grid;gap:8px"><label class="btn g" style="margin:0;color:var(--ink);cursor:pointer">Escolher imagem<input id="elg" type="file" accept="image/png,image/jpeg,image/webp" hidden></label><button class="btn l s perigo" id="elgx">Remover logo</button><span class="small muted">PNG com fundo transparente fica melhor.</span></div></div></div>
      <div class="card"><h2>Capa do Delivery</h2><div id="ecpp" style="aspect-ratio:3/1;border-radius:12px;background:#eee center/cover no-repeat;display:grid;place-items:center;color:var(--mute);font-size:14px">${EMP.capa?'':'Sem capa'}</div>
@@ -2352,10 +2361,18 @@ VIEWS.empresa={
       <div class="row" style="margin-top:12px"><div><label for="ecor">Outra cor</label><input id="ecor" type="color" value="${esc(EMP.cor||'#e11d48')}" style="padding:4px;height:44px"></div>
       <div><label for="emenu">Menu lateral</label><select id="emenu"><option value="claro">Claro</option><option value="escuro" ${EMP.menu==='escuro'?'selected':''}>Escuro</option></select></div></div>
       <p class="small muted">As mudanças aparecem na hora. Toque em Salvar para manter.</p></div>
+     <div class="card"><h2>Tela de login</h2><div id="elip" style="aspect-ratio:4/3;max-height:280px;border-radius:12px;background:#eee center/cover no-repeat;display:grid;place-items:center;color:var(--mute);font-size:14px">Sem imagem</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center"><label class="btn g" style="margin:0;color:var(--ink);cursor:pointer">Escolher foto<input id="eli" type="file" accept="image/png,image/jpeg,image/webp" hidden></label><button class="btn l s perigo" id="elix">Remover imagem</button></div>
+      <div style="margin-top:12px">${field('elfr','Frase sobre a imagem (opcional)',LOGINCFG.frase||'','text','maxlength="90" placeholder="Ex.: Feito à mão, com carinho."')}</div>
+      <p class="small muted" style="margin-bottom:0">Aparece ao lado do formulário de entrar no sistema (no celular, em cima). Foto em pé ou quadrada fica melhor. Toque em Salvar para manter.</p></div>
+    </div>
+    <div class="eaba grid g2" data-aba="vendas" style="align-content:start">
      <div class="card"><h2>Precificação</h2><p class="small muted" style="margin-top:0">Margem de lucro que você quer ter em cada produto. No cadastro do produto, o sistema sugere o preço a partir do custo e avisa quando a margem fica abaixo disso.</p>
       ${field('emg','Margem de lucro padrão (%)',EMP.margem!=null&&EMP.margem!==''?String(EMP.margem).replace('.',','):'','text','inputmode="decimal" placeholder="Ex.: 50"')}<p class="small muted" style="margin-bottom:0">Moeda: R$ (real).</p></div>
      <div class="card"><h2>Taxas das plataformas</h2><p class="small muted" style="margin-top:0">Quanto o iFood e a Keeta ficam de cada pedido (comissão + taxa de pagamento). O Painel desconta isso para mostrar o que realmente fica com você.</p>
       <div class="row">${field('etxi','iFood (%)',EMP.taxaIfood!=null&&EMP.taxaIfood!==''?String(EMP.taxaIfood).replace('.',','):'','text','inputmode="decimal" placeholder="Ex.: 27"')}${field('etxk','Keeta (%)',EMP.taxaKeeta!=null&&EMP.taxaKeeta!==''?String(EMP.taxaKeeta).replace('.',','):'','text','inputmode="decimal" placeholder="Ex.: 20"')}</div></div>
+    </div>
+    <div class="eaba grid g2" data-aba="impressao" style="align-content:start">
      <div class="card"><h2>Impressora de cupom</h2><p class="small muted" style="margin-top:0">Impressão de pedidos, vendas, mesas e orçamentos em bobina (Bematech). Use <b>Simulação</b> para testar: o cupom aparece na tela, do jeito que sairia no papel.</p>
       <div class="row"><div><label for="eimo">Modo</label><select id="eimo"><option value="simulacao">Simulação (mostra na tela)</option><option value="direto" ${impCfg().modo==='direto'?'selected':''}>Direto na impressora (recomendado)</option><option value="pdf" ${impCfg().modo==='pdf'?'selected':''}>Cupom em PDF (baixa o arquivo)</option></select></div>
        <div><label for="eimm">Modelo</label><select id="eimm">${IMP_MODELOS.map(m=>`<option ${impCfg().modelo===m?'selected':''}>${m}</option>`).join('')}</select></div></div>
@@ -2372,10 +2389,17 @@ VIEWS.empresa={
         <li>Feche todas as janelas do Chrome e abra o sistema sempre por esse atalho.</li></ol></details></div>
      <div class="card"><h2>Documentos em PDF</h2><p class="small muted" style="margin-top:0">Gere um orçamento de exemplo para ver como fica o cabeçalho com seus dados.</p><button class="btn g" id="epdf"><svg class="i"><use href="#i-pdf"/></svg>Ver PDF de exemplo</button></div>
     </div>
-   </div>
-   <div class="bar" style="margin-top:18px;justify-content:flex-end"><button class="btn g" id="edesf">Desfazer alterações</button><button class="btn" id="esv">Salvar dados da empresa</button></div>`,
+   <div class="eaba" data-aba="copia" id="ecopia"></div>
+   <div class="bar" id="esvb" style="margin-top:18px;justify-content:flex-end"><button class="btn g" id="edesf">Desfazer alterações</button><button class="btn" id="esv">Salvar dados da empresa</button></div>`,
   bind(){
     let rasc={...EMP};
+    let aba='dados';try{aba=localStorage.getItem('dg-emp-aba')||'dados'}catch{}
+    const abas=[...document.querySelectorAll('#etabs button')];if(!abas.some(b=>b.dataset.a===aba))aba='dados';
+    const mostraAba=a=>{aba=a;abas.forEach(b=>{b.classList.toggle('on',b.dataset.a===a);b.setAttribute('aria-pressed',b.dataset.a===a)});document.querySelectorAll('.eaba').forEach(x=>x.hidden=x.dataset.aba!==a);$('#esvb').hidden=a==='copia';try{localStorage.setItem('dg-emp-aba',a)}catch{}};
+    abas.forEach(b=>b.onclick=()=>mostraAba(b.dataset.a));mostraAba(aba);
+    let lgImg=LOGINCFG.img||'';const lip=()=>{const b=$('#elip');b.style.backgroundImage=lgImg?`url("${lgImg}")`:'';b.textContent=lgImg?'':'Sem imagem'};lip();
+    $('#eli').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{lgImg=await reduzCapa(f);lip()}catch{toast('Não consegui ler essa imagem.')}};
+    $('#elix').onclick=()=>{lgImg='';lip()};
     const sw=()=>{$('#esw').innerHTML=CORES.map(([n,c])=>`<button style="background:${c}" class="${(rasc.cor||'#e11d48').toLowerCase()===c?'on':''}" data-c="${c}" aria-label="${n}" title="${n}"></button>`).join('');
       $('#esw').querySelectorAll('button').forEach(b=>b.onclick=()=>{rasc.cor=b.dataset.c;$('#ecor').value=b.dataset.c;sw();aplicaTema(rasc)})};
     const lg=()=>{const b=$('#elgp');b.innerHTML='';if(rasc.logo){const im=new Image();im.src=rasc.logo;im.alt='Logo';b.append(im)}else b.textContent='Sem logo'};
@@ -2405,10 +2429,10 @@ VIEWS.empresa={
     $('#eimt').onclick=()=>{const e=ler(),cfg=impCfg(e);const C=Cupom(cfg);const sv=EMP;EMP=e;
       C.topo('TESTE',[cfg.modelo,cfg.papel+' mm · '+impCols(cfg)+' colunas',agoraTxt()]);C.item(2,'Brigadeiro gourmet',7);C.item(1,'Bolo de pote com nome bem comprido para testar a quebra de linha',18,'sem granulado');C.hr();C.lr('TOTAL',brl(25),{b:true});C.pe();
       const r='1234567890'.repeat(5).slice(0,impCols(cfg));C.l(r);EMP=sv;imprimir([C],'teste-impressora.pdf',cfg)};
-    $('#esv').onclick=async()=>{const e=ler();try{await salvaEmpresa(e);toast('Dados da empresa salvos')}catch{}};
-    if(mem||ME.dono){const c=document.createElement('div');c.className='card';c.style.marginTop='16px';
+    $('#esv').onclick=async()=>{const e=ler();try{await salvaEmpresa(e)}catch{return}const lg={img:lgImg,frase:val('elfr')};if((lg.img||'')!==(LOGINCFG.img||'')||(lg.frase||'')!==(LOGINCFG.frase||'')){try{if(mem||!db)LOGINCFG=lg;else{await db.doc('config/login').set({...lg,atualizadoEm:Date.now()});LOGINCFG=lg}}catch{toast('Não foi possível salvar a imagem do login. Tente uma foto menor.');return}}toast('Dados da empresa salvos')};
+    if(mem||ME.dono){const c=document.createElement('div');c.className='card';
       c.innerHTML=`<h2>Cópia de todos os dados</h2><p class="muted small" style="margin-top:0">Baixa um arquivo com todos os registros do sistema. Serve como cópia de segurança e para levar os dados ao DoceGestão no endereço próprio.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="dgexp" type="button">Exportar dados</button>${window.DG_PLATAFORMA?'<button class="btn g" id="dgimp" type="button">Importar dados</button><input type="file" id="dgimpf" accept="application/json,.json" hidden>':''}</div><p class="small muted" id="dgimps" role="status" style="margin-bottom:0"></p>`;
-      $('#view').appendChild(c);$('#dgexp').onclick=exportarTudo;
+      $('#ecopia').appendChild(c);$('#dgexp').onclick=exportarTudo;
       if(window.DG_PLATAFORMA){$('#dgimp').onclick=()=>$('#dgimpf').click();$('#dgimpf').onchange=ev=>{const f=ev.target.files?.[0];if(f)importarTudo(f);ev.target.value=''}}}
   },
   fill(){}
@@ -4053,6 +4077,7 @@ route();
   try{db=await window.claude?.use?.('db')}catch{db=null}
   if(!db){mem=true;$('#st').textContent='Modo de teste';const b=$('#banner');b.style.display='block';b.textContent='O banco de dados não está disponível nesta visualização. Você pode testar, mas nada será salvo ao fechar a página.';iniciaAcesso();return}
   subscribe();iniciaAcesso();
+  db.doc('config/login').onSnapshot(sn=>{LOGINCFG=sn.exists?{...sn.data()}:{}},()=>{});
   db.doc('config/empresa').onSnapshot(sn=>{EMP=sn.exists?{...sn.data()}:{};aplicaTema();if(cur!=='empresa')refresh();if(cur==='empresa'&&!document.activeElement?.closest?.('#view'))route()},()=>{});
 })();
 (async()=>{try{sampleApi=await window.claude?.use?.('sample')}catch{sampleApi=null}if(sampleApi&&cur==='producao'){const k=$('#kimp');if(k){k.hidden=false;k.onclick=importarPedido}}})();
