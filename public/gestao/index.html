@@ -2398,7 +2398,7 @@ VIEWS.empresa={
     const mostraAba=a=>{aba=a;abas.forEach(b=>{b.classList.toggle('on',b.dataset.a===a);b.setAttribute('aria-pressed',b.dataset.a===a)});document.querySelectorAll('.eaba').forEach(x=>x.hidden=x.dataset.aba!==a);$('#esvb').hidden=a==='copia';try{localStorage.setItem('dg-emp-aba',a)}catch{}};
     abas.forEach(b=>b.onclick=()=>mostraAba(b.dataset.a));mostraAba(aba);
     let lgImg=LOGINCFG.img||'';const lip=()=>{const b=$('#elip');b.style.backgroundImage=lgImg?`url("${lgImg}")`:'';b.textContent=lgImg?'':'Sem imagem'};lip();
-    $('#eli').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{lgImg=await reduzCapa(f);lip()}catch{toast('Não consegui ler essa imagem.')}};
+    $('#eli').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{lgImg=await reduzLogin(f);lip()}catch{toast('Não consegui ler essa imagem.')}};
     $('#elix').onclick=()=>{lgImg='';lip()};
     const sw=()=>{$('#esw').innerHTML=CORES.map(([n,c])=>`<button style="background:${c}" class="${(rasc.cor||'#e11d48').toLowerCase()===c?'on':''}" data-c="${c}" aria-label="${n}" title="${n}"></button>`).join('');
       $('#esw').querySelectorAll('button').forEach(b=>b.onclick=()=>{rasc.cor=b.dataset.c;$('#ecor').value=b.dataset.c;sw();aplicaTema(rasc)})};
@@ -2463,6 +2463,11 @@ async function salvaEmpresa(e){
   if(mem||!db){EMP=o;aplicaTema();return}
   try{await db.doc('config/empresa').set(o)}catch(err){toast(err?.code==='invalid_argument'?'Logo grande demais. Use uma imagem menor.':'Não foi possível salvar.');throw err}
 }
+// foto da tela de login: ocupa meia tela grande, então guarda até 2400 px e ~900 KB (só em config/login)
+function reduzLogin(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(file);const im=new Image();im.onload=()=>{
+  let max=2400,q=.9,out='';for(let t=0;t<7;t++){const k=Math.min(1,max/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(im,0,0,c.width,c.height);
+    out=c.toDataURL('image/jpeg',q);if(out.length<=900000)break;if(q>.8)q-=.05;else max=Math.round(max*.85)}
+  URL.revokeObjectURL(u);ok(out)};im.onerror=no;im.src=u})}
 // capa do delivery: foto larga, JPEG de até ~250 KB
 function reduzCapa(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(file);const im=new Image();im.onload=()=>{
   let max=1400,q=.82,out='';for(let t=0;t<6;t++){const k=Math.min(1,max/im.width);const c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);
