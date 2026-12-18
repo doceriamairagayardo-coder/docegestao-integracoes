@@ -19,23 +19,45 @@
 
   /* ---------------- tela de login ---------------- */
   const CSS = `
-  #dg-login{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px;
-    background:var(--bg,#f7f5f2);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--tx,#1f1a17)}
-  #dg-login .cx{width:100%;max-width:380px;background:var(--card,#fff);border:1px solid var(--bd,#e7e2dc);border-radius:16px;padding:28px;box-shadow:0 10px 30px rgba(0,0,0,.06)}
-  #dg-login h1{font-size:22px;margin:0 0 4px}
-  #dg-login .mc{display:flex;flex-direction:column;align-items:center;gap:10px;margin:-4px 0 18px;text-align:center}
-  #dg-login .mc img{width:72px;height:72px;object-fit:contain;border-radius:16px;background:#fff}
-  #dg-login .mc b{font-size:16px;line-height:1.3}
-  #dg-login .mc:empty{display:none}
-  #dg-login p{margin:0 0 18px;color:var(--mut,#6b625b);font-size:14px;line-height:1.45}
-  #dg-login label{display:block;font-size:13px;font-weight:600;margin:12px 0 6px}
-  #dg-login input{width:100%;box-sizing:border-box;padding:11px 12px;border:1px solid var(--bd,#d9d2ca);border-radius:10px;font-size:15px;background:transparent;color:inherit}
-  #dg-login button{width:100%;margin-top:18px;padding:12px;border:0;border-radius:10px;font-size:15px;font-weight:600;cursor:pointer;background:var(--acc,#e11d48);color:#fff}
-  #dg-login button:disabled{opacity:.6;cursor:default}
-  #dg-login .lk{display:flex;justify-content:space-between;gap:10px;margin-top:14px;font-size:13px}
-  #dg-login .lk a{color:var(--acc,#e11d48);cursor:pointer;text-decoration:none}
-  #dg-login .msg{margin-top:14px;font-size:13px;line-height:1.4;min-height:1em}
-  #dg-login .msg.erro{color:#b91c1c}
+  #dg-login{position:fixed;inset:0;z-index:9999;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);overflow:auto;
+    background:var(--card,#fff);font-family:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--tx,#1f1a17);font-size:16px;line-height:1.5}
+  #dg-login .pic{position:relative;overflow:hidden;min-height:100%;background:var(--acc,#e11d48);background-image:linear-gradient(160deg,rgba(0,0,0,.05),rgba(0,0,0,.35))}
+  #dg-login .pic img.fd{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+  #dg-login .pic::after{content:"";position:absolute;inset:auto 0 0 0;height:45%;background:linear-gradient(0deg,rgba(0,0,0,.45),transparent);pointer-events:none}
+  #dg-login .pic .sel{position:absolute;left:32px;top:28px;z-index:1;display:flex;align-items:center;gap:12px;background:rgba(255,255,255,.94);border-radius:14px;padding:8px 14px 8px 8px;box-shadow:0 6px 20px rgba(0,0,0,.12);max-width:calc(100% - 64px)}
+  #dg-login .pic .sel img{width:44px;height:44px;object-fit:contain;border-radius:10px;background:#fff}
+  #dg-login .pic .sel b{font-size:15px;line-height:1.25;color:#1f1a17}
+  #dg-login .pic .sel:empty{display:none}
+  #dg-login .pic .fr{position:absolute;left:32px;right:32px;bottom:32px;z-index:1;color:#fff;font-size:26px;font-weight:700;line-height:1.2;letter-spacing:-.01em;text-shadow:0 2px 12px rgba(0,0,0,.25)}
+  #dg-login .pic .fr:empty{display:none}
+  #dg-login .fc{display:flex;align-items:center;justify-content:center;padding:48px 40px;box-sizing:border-box}
+  #dg-login .cx{width:100%;max-width:400px;display:flex;flex-direction:column;gap:18px}
+  #dg-login h1{margin:0;font-size:34px;line-height:1.1;font-weight:800;letter-spacing:-.02em}
+  #dg-login p.sb{margin:8px 0 0;color:var(--mut,#6b625b);font-size:15px}
+  #dg-login label{display:block;font-size:14px;font-weight:600;margin:0 0 6px}
+  #dg-login .cp{position:relative}
+  #dg-login input{width:100%;height:48px;box-sizing:border-box;padding:0 14px;border:1px solid var(--bd,#cfc6bc);border-radius:10px;font:inherit;font-size:16px;background:var(--card,#fff);color:inherit}
+  #dg-login input:focus-visible,#dg-login button:focus-visible,#dg-login a:focus-visible{outline:3px solid color-mix(in srgb,var(--acc,#e11d48) 45%,transparent);outline-offset:2px}
+  #dg-login .cp input{padding-right:92px}
+  #dg-login .olho{position:absolute;right:2px;top:2px;height:44px;padding:0 14px;border:0;background:transparent;color:var(--acc,#e11d48);font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+  #dg-login button.pr{width:100%;height:50px;border:0;border-radius:10px;font:inherit;font-size:16px;font-weight:700;cursor:pointer;background:var(--acc,#e11d48);color:#fff;margin-top:4px}
+  #dg-login button.pr:disabled{opacity:.6;cursor:default}
+  #dg-login .lk{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 16px;font-size:15px}
+  #dg-login .lk a{color:var(--acc,#e11d48);cursor:pointer;text-decoration:none;font-weight:600;min-height:32px;display:inline-flex;align-items:center}
+  #dg-login .lk a:hover{text-decoration:underline}
+  #dg-login .msg{font-size:14px;line-height:1.4;border-radius:10px;padding:12px 14px;background:color-mix(in srgb,var(--acc,#e11d48) 8%,transparent)}
+  #dg-login .msg:empty{display:none}
+  #dg-login .msg.erro{color:#8c1d13;background:#fdecea}
+  #dg-login .cap{color:#7a4300;font-size:13px;margin-top:6px}
+  #dg-login .rod{margin:6px 0 0;font-size:13px;color:var(--mut,#6b625b)}
+  @media(max-width:760px){
+    #dg-login{grid-template-columns:minmax(0,1fr);grid-template-rows:190px auto;align-content:start}
+    #dg-login .pic{min-height:190px}
+    #dg-login .pic .sel{left:16px;top:16px}
+    #dg-login .pic .fr{display:none}
+    #dg-login .fc{padding:28px 20px 40px;align-items:flex-start}
+    #dg-login h1{font-size:28px}
+  }
   #dg-sair{margin-left:8px;border:1px solid currentColor;background:transparent;color:inherit;border-radius:8px;padding:4px 10px;font-size:12px;cursor:pointer;opacity:.75}
   `;
 
@@ -45,17 +67,31 @@
   let marcaP = null;
   const marca = () => (marcaP ??= fetch('/api/marca').then((r) => (r.ok ? r.json() : {})).catch(() => ({})));
   function poeMarca(w) {
-    marca().then((m) => {
+    let v = {};
+    try { v = JSON.parse(localStorage.getItem('dg-marca') || '{}') || {}; } catch {}
+    const pinta = (m) => {
       const nome = m.razao || m.nome || '';
       if (m.cor) { w.style.setProperty('--acc', m.cor); document.documentElement.style.setProperty('--acc', m.cor); }
-      try { const v = JSON.parse(localStorage.getItem('dg-marca') || '{}') || {}; localStorage.setItem('dg-marca', JSON.stringify({ ...v, cor: m.cor || v.cor || '', nome: m.nome || v.nome || '', razao: m.razao || v.razao || '' })); } catch {}
-      const mc = $('.mc', w);
-      if (mc && (m.logo || nome)) {
-        mc.innerHTML = (m.logo ? '<img alt="">' : '') + (nome ? '<b></b>' : '');
-        if (m.logo) $('img', mc).src = m.logo;
-        if (nome) $('b', mc).textContent = nome;
+      const sel = $('.sel', w);
+      if (sel) {
+        sel.innerHTML = (m.logo ? '<img alt="">' : '') + (nome ? '<b></b>' : '');
+        if (m.logo) $('img', sel).src = m.logo;
+        if (nome) $('b', sel).textContent = nome;
       }
+      const pic = $('.pic', w);
+      if (pic) {
+        let im = $('img.fd', pic);
+        if (m.login) { if (!im) { im = el('<img class="fd" alt="">'); pic.prepend(im); } if (im.getAttribute('src') !== m.login) im.src = m.login; }
+        else im?.remove();
+      }
+      const fr = $('.fr', w); if (fr) fr.textContent = m.loginFrase || '';
       if (nome) document.title = 'Entrar · ' + nome;
+    };
+    if (v.cor || v.nome || v.login) pinta(v);
+    marca().then((m) => {
+      try { localStorage.setItem('dg-marca', JSON.stringify({ ...v, cor: m.cor || v.cor || '', nome: m.nome || v.nome || '', razao: m.razao || v.razao || '', logo: m.logo || '', login: m.login || '', loginFrase: m.loginFrase || '' })); } catch {}
+      if (!m.nome && !m.cor && !m.logo && !m.login) return;
+      pinta(m);
       if (m.logo) { let ic = document.querySelector('link[rel="icon"]'); if (!ic) { ic = document.createElement('link'); ic.rel = 'icon'; document.head.appendChild(ic); } ic.href = m.logo; }
     });
   }
@@ -74,28 +110,35 @@
       nova: ['Nova senha', 'Escolha a senha nova da sua conta.'],
     };
     const [t, d] = titulos[modo];
-    w.innerHTML = `<form class="cx" novalidate>
-      <div class="mc"></div>
-      <h1 id="dg-lt"></h1><p></p>
-      ${modo === 'criar' ? '<label for="dg-nome">Seu nome</label><input id="dg-nome" autocomplete="name" required>' : ''}
-      ${modo !== 'nova' ? '<label for="dg-email">E-mail</label><input id="dg-email" type="email" autocomplete="email" required>' : ''}
-      ${modo !== 'esqueci' ? `<label for="dg-senha">Senha</label><input id="dg-senha" type="password" minlength="8" autocomplete="${modo === 'entrar' ? 'current-password' : 'new-password'}" required>` : ''}
-      <button type="submit"></button>
-      <div class="lk">${modo === 'entrar' ? '<a data-m="criar">Criar conta</a><a data-m="esqueci">Esqueci a senha</a>' : modo !== 'nova' ? '<a data-m="entrar">Voltar para entrar</a>' : ''}</div>
-      <div class="msg" role="status"></div></form>`;
+    w.innerHTML = `<div class="pic"><div class="sel"></div><div class="fr"></div></div>
+      <div class="fc"><form class="cx" novalidate>
+      <div><h1 id="dg-lt"></h1><p class="sb"></p></div>
+      <div class="msg" role="status"></div>
+      ${modo === 'criar' ? '<div><label for="dg-nome">Seu nome</label><input id="dg-nome" autocomplete="name" required></div>' : ''}
+      ${modo !== 'nova' ? '<div><label for="dg-email">E-mail</label><input id="dg-email" type="email" autocomplete="email" autocapitalize="none" spellcheck="false" placeholder="seu@email.com" required></div>' : ''}
+      ${modo !== 'esqueci' ? `<div><label for="dg-senha">Senha</label><div class="cp"><input id="dg-senha" type="password" minlength="8" autocomplete="${modo === 'entrar' ? 'current-password' : 'new-password'}" required><button type="button" class="olho" aria-label="Mostrar senha">Mostrar</button></div><div class="cap" role="status" hidden>Caps Lock está ativado.</div></div>` : ''}
+      <button type="submit" class="pr"></button>
+      <div class="lk">${modo === 'entrar' ? '<a data-m="esqueci" tabindex="0" role="button">Esqueci a senha</a><a data-m="criar" tabindex="0" role="button">Criar conta</a>' : modo !== 'nova' ? '<a data-m="entrar" tabindex="0" role="button">Voltar para entrar</a>' : ''}</div>
+      <p class="rod">Acesso só para a equipe. Quem cria conta precisa ser liberado pelo administrador.</p>
+      </form></div>`;
     $('#dg-lt', w).textContent = t;
     poeMarca(w);
-    $('p', w).textContent = d;
-    $('button', w).textContent = { entrar: 'Entrar', criar: 'Criar conta', esqueci: 'Enviar link', nova: 'Salvar senha' }[modo];
+    $('p.sb', w).textContent = d;
+    $('button.pr', w).textContent = { entrar: 'Entrar', criar: 'Criar conta', esqueci: 'Enviar link', nova: 'Salvar senha' }[modo];
+    const olho = $('.olho', w), sn = $('#dg-senha', w);
+    if (olho && sn) {
+      olho.onclick = () => { const ver = sn.type === 'password'; sn.type = ver ? 'text' : 'password'; olho.textContent = ver ? 'Ocultar' : 'Mostrar'; olho.setAttribute('aria-label', ver ? 'Ocultar senha' : 'Mostrar senha'); sn.focus(); };
+      sn.addEventListener('keyup', (e) => { const c = $('.cap', w); if (c && e.getModifierState) c.hidden = !e.getModifierState('CapsLock'); });
+    }
     const msg = $('.msg', w);
     const mostra = (texto, erro) => { msg.textContent = texto; msg.classList.toggle('erro', !!erro); };
     if (aviso) mostra(aviso, false);
-    w.querySelectorAll('[data-m]').forEach((a) => { a.onclick = () => telaLogin(a.dataset.m); });
+    w.querySelectorAll('[data-m]').forEach((a) => { a.onclick = () => telaLogin(a.dataset.m); a.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); telaLogin(a.dataset.m); } }; });
     const f = $('form', w);
     (f.querySelector('input') || {}).focus?.();
     f.onsubmit = async (ev) => {
       ev.preventDefault();
-      const b = $('button', w); b.disabled = true; mostra('');
+      const b = $('button.pr', w); b.disabled = true; mostra('');
       const email = $('#dg-email', w)?.value.trim();
       const senha = $('#dg-senha', w)?.value;
       try {
@@ -455,7 +498,7 @@
       });
     } catch (e) {
       document.addEventListener('DOMContentLoaded', () => telaLogin('entrar'));
-      setTimeout(() => { telaLogin('entrar'); const m = $('#dg-login .msg'); if (m) { m.textContent = traduz(e); m.classList.add('erro'); } $('#dg-login button').disabled = true; }, 0);
+      setTimeout(() => { telaLogin('entrar'); const m = $('#dg-login .msg'); if (m) { m.textContent = traduz(e); m.classList.add('erro'); } $('#dg-login button.pr').disabled = true; }, 0);
       return;
     }
     let recuperando = false;

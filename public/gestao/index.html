@@ -147,6 +147,9 @@ a.wai{display:inline-flex;align-items:center;justify-content:center;width:40px;h
 .ftabs{display:inline-flex;gap:4px;padding:5px;border-radius:16px;background:var(--panel);border:1px solid var(--line);box-shadow:var(--sh);flex-wrap:wrap;margin:6px 0 16px}
 .ftabs a{display:flex;align-items:center;gap:8px;padding:9px 16px;border-radius:12px;font-weight:700;color:var(--ink);text-decoration:none;min-height:42px}
 .ftabs a:hover{background:var(--soft)}.ftabs a.on{background:var(--acc);color:#fff}
+.ftabs button{display:flex;align-items:center;gap:8px;padding:9px 16px;border-radius:12px;font:inherit;font-weight:700;color:var(--ink);background:transparent;border:0;cursor:pointer;min-height:42px}
+.ftabs button:hover{background:var(--soft)}.ftabs button.on{background:var(--acc);color:#fff}
+.eaba[hidden]{display:none!important}
 .fbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:16px}.fbar select{width:auto;min-width:0;flex:0 1 auto}.fbar input{flex:1 1 150px;width:auto}.fbar .btn{flex:none}
 .n.no{color:#be123c}@media(prefers-color-scheme:dark){.n.no{color:#fb7185}}html.dg-dark .n.no{color:#fb7185}html.dg-light .n.no{color:#be123c}
 .acs{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}
@@ -949,7 +952,10 @@ function gvMsgs(){
       ['Retomar conversa parada',`Oi, ${nome}! Vi que conversamos sobre ${prodTxt} e queria saber se posso te ajudar a finalizar 😊 Se preferir, continuamos pelo WhatsApp: ${zap}`],
       ['Curta (comentário ou story)',`Te chamamos no WhatsApp? 👉 ${zap}`]],
     depois:[['Agradecimento (1 dia depois da entrega)',`Oi, ${nome}! Queria saber: o que acharam ${sel.length?'do '+sel[0].nome:'[do produto]'}? Se tiver foto, vou amar ver. E se postar, marca a gente que eu compartilho 💚`]],
-  };return M}
+  };
+  // Pedido do Filipe (2026-12-18): mensagens que vão pelo direct terminam chamando para o WhatsApp da loja (só o número: o Instagram vira botão).
+  ['primeiro','campanha','lembretes'].forEach(k=>M[k]=(M[k]||[]).map(([t,m])=>/áudio/i.test(t)||m.includes(zap)?[t,m]:[t,m+`\n\nSe ficar mais fácil, me passa seu WhatsApp que eu te chamo por lá 😊 Ou, se preferir, chama a gente: ${zap} 📲`]));
+  return M}
 const funilHead=(v,sub)=>`<div class="bar"><div class="grow"><h1>Funil de vendas</h1><p class="sub" style="margin:0">${sub}</p></div>${v==='funil'&&integApi()?'<button class="btn g" id="fnld" title="Busca no direct do Instagram quem conversou e ainda não fechou pedido"><svg class="i"><use href="#i-ig"/></svg>Atualizar leads</button>':''}<button class="btn" id="fnno"><svg class="i"><use href="#i-plus"/></svg>Novo orçamento</button></div>
   <nav class="ftabs" aria-label="Funil de vendas">${[['funil','Agenda','agenda'],['guia','Mensagens','orcamentos']].map(([k,n,ic])=>`<a href="#${k}" class="${v===k?'on':''}"><svg class="i"><use href="#i-${ic}"/></svg>${n}</a>`).join('')}</nav>`;
 VIEWS.funil={
@@ -1517,6 +1523,18 @@ VIEWS.relatorios={
    A cada versão que vai para a produção, acrescente um item NO TOPO (id = data + letra).
    tipo: 'novo' | 'melhoria' | 'correcao'; admin:true = só aparece para o administrador. */
 const NOVIDADES=[
+  {id:'2026-12-18g',dia:'2026-12-18',titulo:'Tela de login nova e Minha empresa em partes',itens:[
+    ['novo','Tela de entrar no sistema renovada: foto grande ao lado (no celular, em cima), logo e nome da loja, botão para mostrar a senha e aviso de Caps Lock.'],
+    ['novo','Minha empresa > Logo e imagens > Tela de login: escolha a foto e uma frase que aparecem na tela de entrar.',true],
+    ['melhoria','Minha empresa agora é dividida em partes: Dados e endereço, Logo e imagens, Preços e taxas, Impressão e Cópia dos dados.',true]]},
+  {id:'2026-12-18j',dia:'2026-12-18',titulo:'Mensagem da Agenda aparece inteira',itens:[
+    ['correcao','Na Agenda, "Ver mensagem" agora abre a mensagem inteira, sem esconder o final (onde fica o pedido do WhatsApp).']]},
+  {id:'2026-12-18i',dia:'2026-12-18',titulo:'Mensagens pedem o WhatsApp do cliente',itens:[
+    ['melhoria','As mensagens do direct no Funil de vendas e na Agenda agora pedem o WhatsApp do cliente para continuar a conversa por lá, e oferecem o número da loja como alternativa.']]},
+  {id:'2026-12-18h',dia:'2026-12-18',titulo:'Mensagens chamam para o WhatsApp',itens:[
+    ['melhoria','No Funil de vendas, as mensagens de Primeiro contato, Campanha no direct e Lembretes, e as da Agenda para contatos do Instagram, terminam com o WhatsApp da loja (só o número, o Instagram vira botão).']]},
+  {id:'2026-12-18g',dia:'2026-12-18',titulo:'Pedidos de contato do direct',itens:[
+    ['novo','Funil de vendas > Agenda ganhou o filtro "Pedidos de contato": quem chamou no direct, não segue a loja e ainda não teve resposta (no Instagram fica em Pedidos de mensagem). Toque em Atualizar leads para marcar os contatos que já estavam na Agenda.']]},
   {id:'2026-12-18f',dia:'2026-12-18',titulo:'Mensagens para levar ao WhatsApp',itens:[
     ['novo','Funil de vendas > Mensagens ganhou a etapa "Levar para o WhatsApp": seis mensagens para chamar o lead do Instagram para o WhatsApp da loja, só com o número (o Instagram vira botão sozinho).']]},
   {id:'2026-12-18e',dia:'2026-12-18',titulo:'Relatório de Vendas (modelo iFood)',itens:[
@@ -2260,7 +2278,7 @@ document.querySelectorAll('.tema button').forEach(b=>b.onclick=()=>setTema(b.dat
 setTema(TEMA);
 
 /* ================= EMPRESA, TEMA E PDF ================= */
-let EMP={};let empVer=0;let dl=null;
+let EMP={};let empVer=0;let dl=null;let LOGINCFG={};
 const CORES=[['Framboesa','#e11d48'],['Morango','#f43f5e'],['Chocolate','#7b4a2e'],['Caramelo','#b45309'],['Lavanda','#7c3aed'],['Menta','#0f766e'],['Céu','#2563eb'],['Grafite','#374151']];
 // título da aba "Tela · Razão social" e o logo da empresa como ícone da aba
 function poeTitulo(e=EMP){const tela=$('#ttl')?.textContent.trim()||'Gestão';const emp=(e.razao||e.nome||'').trim();
@@ -2311,9 +2329,11 @@ function horarioEditor(box,H,mudou){
       r.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{d.i.splice(+b.dataset.rm,1);desenha();mudou()})});
     $('#hcp').onclick=()=>{const s=H.seg;HDIAS.forEach(([k])=>{if(k!=='seg'&&H[k].on)H[k].i=s.i.map(x=>[...x])});if(!s.on)toast('Abra a segunda primeiro.');desenha();mudou()}};
   desenha()}
+const EMP_ABAS=[['dados','Dados e endereço','empresa'],['marca','Logo e imagens','foto'],['vendas','Preços e taxas','dinheiro'],['impressao','Impressão','pdf'],['copia','Cópia dos dados','nota']];
 VIEWS.empresa={
   shell:()=>`<h1>Minha empresa</h1><p class="sub">Esses dados e o logo aparecem no menu, nos orçamentos, recibos, catálogos e relatórios em PDF.</p>
-   <div class="grid g2">
+   <nav class="ftabs" id="etabs" aria-label="Partes de Minha empresa">${EMP_ABAS.filter(([k])=>k!=='copia'||mem||ME.dono).map(([k,n,ic])=>`<button type="button" data-a="${k}"><svg class="i"><use href="#i-${ic}"/></svg>${n}</button>`).join('')}</nav>
+   <div class="eaba" data-aba="dados">
     <div class="card"><h2>Dados da empresa</h2>
     <div class="ebus"><div class="grow"><label for="ecnpj">CNPJ / CPF</label><input id="ecnpj" value="${esc(EMP.cnpj||'')}" inputmode="numeric" placeholder="Digite o CNPJ e toque em Buscar"></div><button class="btn g" id="ecnpjb" type="button"><svg class="i"><use href="#i-busca"/></svg>Buscar</button></div>
     <p class="small muted" id="ecnpjs" role="status" style="margin:6px 0 0">Com o CNPJ, o sistema preenche razão social, nome, contato e endereço. Você pode mudar tudo depois.</p>
@@ -2330,8 +2350,8 @@ VIEWS.empresa={
     <p class="small muted" style="margin:8px 0 0">A cidade também serve para buscar os preços de mercado da sua região.</p>
     <h3 class="esec">Horário de funcionamento</h3><div id="ehg"></div>
     <div style="margin-top:12px"><label for="erod">Mensagem no rodapé dos documentos</label><textarea id="erod" style="min-height:60px" placeholder="Ex.: Obrigado pela preferência! Encomendas com 48h de antecedência.">${esc(EMP.rodape||'')}</textarea></div>
-    </div>
-    <div class="grid" style="align-content:start">
+    </div></div>
+    <div class="eaba grid g2" data-aba="marca" style="align-content:start">
      <div class="card"><h2>Logo</h2><div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap"><div class="lgbox" id="elgp">${EMP.logo?'':'Sem logo'}</div>
       <div style="display:grid;gap:8px"><label class="btn g" style="margin:0;color:var(--ink);cursor:pointer">Escolher imagem<input id="elg" type="file" accept="image/png,image/jpeg,image/webp" hidden></label><button class="btn l s perigo" id="elgx">Remover logo</button><span class="small muted">PNG com fundo transparente fica melhor.</span></div></div></div>
      <div class="card"><h2>Capa do Delivery</h2><div id="ecpp" style="aspect-ratio:3/1;border-radius:12px;background:#eee center/cover no-repeat;display:grid;place-items:center;color:var(--mute);font-size:14px">${EMP.capa?'':'Sem capa'}</div>
@@ -2341,10 +2361,18 @@ VIEWS.empresa={
       <div class="row" style="margin-top:12px"><div><label for="ecor">Outra cor</label><input id="ecor" type="color" value="${esc(EMP.cor||'#e11d48')}" style="padding:4px;height:44px"></div>
       <div><label for="emenu">Menu lateral</label><select id="emenu"><option value="claro">Claro</option><option value="escuro" ${EMP.menu==='escuro'?'selected':''}>Escuro</option></select></div></div>
       <p class="small muted">As mudanças aparecem na hora. Toque em Salvar para manter.</p></div>
+     <div class="card"><h2>Tela de login</h2><div id="elip" style="aspect-ratio:4/3;max-height:280px;border-radius:12px;background:#eee center/cover no-repeat;display:grid;place-items:center;color:var(--mute);font-size:14px">Sem imagem</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center"><label class="btn g" style="margin:0;color:var(--ink);cursor:pointer">Escolher foto<input id="eli" type="file" accept="image/png,image/jpeg,image/webp" hidden></label><button class="btn l s perigo" id="elix">Remover imagem</button></div>
+      <div style="margin-top:12px">${field('elfr','Frase sobre a imagem (opcional)',LOGINCFG.frase||'','text','maxlength="90" placeholder="Ex.: Feito à mão, com carinho."')}</div>
+      <p class="small muted" style="margin-bottom:0">Aparece ao lado do formulário de entrar no sistema (no celular, em cima). Foto em pé ou quadrada fica melhor. Toque em Salvar para manter.</p></div>
+    </div>
+    <div class="eaba grid g2" data-aba="vendas" style="align-content:start">
      <div class="card"><h2>Precificação</h2><p class="small muted" style="margin-top:0">Margem de lucro que você quer ter em cada produto. No cadastro do produto, o sistema sugere o preço a partir do custo e avisa quando a margem fica abaixo disso.</p>
       ${field('emg','Margem de lucro padrão (%)',EMP.margem!=null&&EMP.margem!==''?String(EMP.margem).replace('.',','):'','text','inputmode="decimal" placeholder="Ex.: 50"')}<p class="small muted" style="margin-bottom:0">Moeda: R$ (real).</p></div>
      <div class="card"><h2>Taxas das plataformas</h2><p class="small muted" style="margin-top:0">Quanto o iFood e a Keeta ficam de cada pedido (comissão + taxa de pagamento). O Painel desconta isso para mostrar o que realmente fica com você.</p>
       <div class="row">${field('etxi','iFood (%)',EMP.taxaIfood!=null&&EMP.taxaIfood!==''?String(EMP.taxaIfood).replace('.',','):'','text','inputmode="decimal" placeholder="Ex.: 27"')}${field('etxk','Keeta (%)',EMP.taxaKeeta!=null&&EMP.taxaKeeta!==''?String(EMP.taxaKeeta).replace('.',','):'','text','inputmode="decimal" placeholder="Ex.: 20"')}</div></div>
+    </div>
+    <div class="eaba grid g2" data-aba="impressao" style="align-content:start">
      <div class="card"><h2>Impressora de cupom</h2><p class="small muted" style="margin-top:0">Impressão de pedidos, vendas, mesas e orçamentos em bobina (Bematech). Use <b>Simulação</b> para testar: o cupom aparece na tela, do jeito que sairia no papel.</p>
       <div class="row"><div><label for="eimo">Modo</label><select id="eimo"><option value="simulacao">Simulação (mostra na tela)</option><option value="direto" ${impCfg().modo==='direto'?'selected':''}>Direto na impressora (recomendado)</option><option value="pdf" ${impCfg().modo==='pdf'?'selected':''}>Cupom em PDF (baixa o arquivo)</option></select></div>
        <div><label for="eimm">Modelo</label><select id="eimm">${IMP_MODELOS.map(m=>`<option ${impCfg().modelo===m?'selected':''}>${m}</option>`).join('')}</select></div></div>
@@ -2361,10 +2389,17 @@ VIEWS.empresa={
         <li>Feche todas as janelas do Chrome e abra o sistema sempre por esse atalho.</li></ol></details></div>
      <div class="card"><h2>Documentos em PDF</h2><p class="small muted" style="margin-top:0">Gere um orçamento de exemplo para ver como fica o cabeçalho com seus dados.</p><button class="btn g" id="epdf"><svg class="i"><use href="#i-pdf"/></svg>Ver PDF de exemplo</button></div>
     </div>
-   </div>
-   <div class="bar" style="margin-top:18px;justify-content:flex-end"><button class="btn g" id="edesf">Desfazer alterações</button><button class="btn" id="esv">Salvar dados da empresa</button></div>`,
+   <div class="eaba" data-aba="copia" id="ecopia"></div>
+   <div class="bar" id="esvb" style="margin-top:18px;justify-content:flex-end"><button class="btn g" id="edesf">Desfazer alterações</button><button class="btn" id="esv">Salvar dados da empresa</button></div>`,
   bind(){
     let rasc={...EMP};
+    let aba='dados';try{aba=localStorage.getItem('dg-emp-aba')||'dados'}catch{}
+    const abas=[...document.querySelectorAll('#etabs button')];if(!abas.some(b=>b.dataset.a===aba))aba='dados';
+    const mostraAba=a=>{aba=a;abas.forEach(b=>{b.classList.toggle('on',b.dataset.a===a);b.setAttribute('aria-pressed',b.dataset.a===a)});document.querySelectorAll('.eaba').forEach(x=>x.hidden=x.dataset.aba!==a);$('#esvb').hidden=a==='copia';try{localStorage.setItem('dg-emp-aba',a)}catch{}};
+    abas.forEach(b=>b.onclick=()=>mostraAba(b.dataset.a));mostraAba(aba);
+    let lgImg=LOGINCFG.img||'';const lip=()=>{const b=$('#elip');b.style.backgroundImage=lgImg?`url("${lgImg}")`:'';b.textContent=lgImg?'':'Sem imagem'};lip();
+    $('#eli').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{lgImg=await reduzCapa(f);lip()}catch{toast('Não consegui ler essa imagem.')}};
+    $('#elix').onclick=()=>{lgImg='';lip()};
     const sw=()=>{$('#esw').innerHTML=CORES.map(([n,c])=>`<button style="background:${c}" class="${(rasc.cor||'#e11d48').toLowerCase()===c?'on':''}" data-c="${c}" aria-label="${n}" title="${n}"></button>`).join('');
       $('#esw').querySelectorAll('button').forEach(b=>b.onclick=()=>{rasc.cor=b.dataset.c;$('#ecor').value=b.dataset.c;sw();aplicaTema(rasc)})};
     const lg=()=>{const b=$('#elgp');b.innerHTML='';if(rasc.logo){const im=new Image();im.src=rasc.logo;im.alt='Logo';b.append(im)}else b.textContent='Sem logo'};
@@ -2394,10 +2429,10 @@ VIEWS.empresa={
     $('#eimt').onclick=()=>{const e=ler(),cfg=impCfg(e);const C=Cupom(cfg);const sv=EMP;EMP=e;
       C.topo('TESTE',[cfg.modelo,cfg.papel+' mm · '+impCols(cfg)+' colunas',agoraTxt()]);C.item(2,'Brigadeiro gourmet',7);C.item(1,'Bolo de pote com nome bem comprido para testar a quebra de linha',18,'sem granulado');C.hr();C.lr('TOTAL',brl(25),{b:true});C.pe();
       const r='1234567890'.repeat(5).slice(0,impCols(cfg));C.l(r);EMP=sv;imprimir([C],'teste-impressora.pdf',cfg)};
-    $('#esv').onclick=async()=>{const e=ler();try{await salvaEmpresa(e);toast('Dados da empresa salvos')}catch{}};
-    if(mem||ME.dono){const c=document.createElement('div');c.className='card';c.style.marginTop='16px';
+    $('#esv').onclick=async()=>{const e=ler();try{await salvaEmpresa(e)}catch{return}const lg={img:lgImg,frase:val('elfr')};if((lg.img||'')!==(LOGINCFG.img||'')||(lg.frase||'')!==(LOGINCFG.frase||'')){try{if(mem||!db)LOGINCFG=lg;else{await db.doc('config/login').set({...lg,atualizadoEm:Date.now()});LOGINCFG=lg}}catch{toast('Não foi possível salvar a imagem do login. Tente uma foto menor.');return}}toast('Dados da empresa salvos')};
+    if(mem||ME.dono){const c=document.createElement('div');c.className='card';
       c.innerHTML=`<h2>Cópia de todos os dados</h2><p class="muted small" style="margin-top:0">Baixa um arquivo com todos os registros do sistema. Serve como cópia de segurança e para levar os dados ao DoceGestão no endereço próprio.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="dgexp" type="button">Exportar dados</button>${window.DG_PLATAFORMA?'<button class="btn g" id="dgimp" type="button">Importar dados</button><input type="file" id="dgimpf" accept="application/json,.json" hidden>':''}</div><p class="small muted" id="dgimps" role="status" style="margin-bottom:0"></p>`;
-      $('#view').appendChild(c);$('#dgexp').onclick=exportarTudo;
+      $('#ecopia').appendChild(c);$('#dgexp').onclick=exportarTudo;
       if(window.DG_PLATAFORMA){$('#dgimp').onclick=()=>$('#dgimpf').click();$('#dgimpf').onchange=ev=>{const f=ev.target.files?.[0];if(f)importarTudo(f);ev.target.value=''}}}
   },
   fill(){}
@@ -3334,14 +3369,18 @@ async function migraLeadsOrc(){if(migrandoLeads)return;const L=S.orcamentos.filt
     await del('orcamentos',o.id)}
     toast(qtdTxt(L.length,'contato do direct saiu','contatos do direct saíram')+' das Encomendas e foi para a Agenda do Funil')}finally{migrandoLeads=false}}
 const crmF={ver:'hoje',tipo:(()=>{try{return localStorage.getItem('dg-agenda-tipo')||''}catch{return ''}})()};
-const CRM_TIPOS=[['lead','Leads'],['primeiro','Primeiro contato'],['retorno','Retorno combinado'],['orc','Lembrete de orçamento'],['confirmado','Pedido confirmado'],['vespera','Lembrete de entrega'],['agradecimento','Agradecimento']];
+const CRM_TIPOS=[['pedido','Pedidos de contato'],['lead','Leads'],['primeiro','Primeiro contato'],['retorno','Retorno combinado'],['orc','Lembrete de orçamento'],['confirmado','Pedido confirmado'],['vespera','Lembrete de entrega'],['agradecimento','Agradecimento']];
+// Pedido de contato: não segue a loja e ainda sem resposta (no app do Instagram fica em "Pedidos de mensagem"). segue vem da API (is_user_follow_business).
+const pedidoContato=l=>l.canal!=='whatsapp'&&l.segue===false&&!l.ultimaLoja&&(l.status||'novo')==='novo';
+const crmGrupoX=x=>x.col==='leads'&&pedidoContato(x.x)?'pedido':crmGrupo(x.k);
 const crmGrupo=k=>/^lead/.test(k)?'lead':k==='primeiro'?'primeiro':/^retorno-/.test(k)?'retorno':['confirmado','vespera','agradecimento'].includes(k)?k:'orc';
 const tsDia=ts=>ts?ymd(new Date(ts)):'';
 const itensTxt=it=>(it||[]).filter(i=>i.nome).map(i=>'• '+fmtQ(i.qtd)+'× '+i.nome).join('\n');
 // lista de contatos sugeridos (orçamentos abertos e encomendas)
 function crmTarefas(){const t=today();const L=[];
   const feito=(x,k)=>!!x.crm?.feitos?.[k];const adiado=(x,k,d)=>{const a=x.crm?.adiar?.[k];return a&&a>d?a:d};
-  const add=(col,x,k,tipo,quando,msg,obs)=>{if(feito(x,k))return;L.push({col,x,k,tipo,dia:adiado(x,k,quando),msg,obs})};
+  const zapA=fmtZap(EMP.whatsapp)||'(47) 98910-3215';
+  const add=(col,x,k,tipo,quando,msg,obs)=>{if(feito(x,k))return;if(msg&&/instagram/i.test(x.canal||'')&&!msg.includes(zapA))msg+=`\n\nSe ficar mais fácil, me passa seu WhatsApp que eu te chamo por lá 😊 Ou, se preferir, chama a gente: ${zapA} 📲`;L.push({col,x,k,tipo,dia:adiado(x,k,quando),msg,obs})};
   S.orcamentos.filter(o=>abertoOrc(o)&&!arqOrc(o)).forEach(o=>{const st=o.status||'rascunho';const c=byId('clientes',o.clienteId);const nome=(c?.nome||o.clienteNome||'').split(' ')[0]||'[nome]';
     const ult=o.crm?.ultimo||o.criadoEm;const ultD=tsDia(ult);const n=o.crm?.lembretes||0;
     if(o.proximoContato&&!feito(o,'retorno-'+o.proximoContato)){add('orcamentos',o,'retorno-'+o.proximoContato,'Retorno combinado',o.proximoContato,`Oi, ${nome}! Aqui é a Maira, da doceria 😊 Combinamos de conversar hoje sobre o seu orçamento. Conseguiu pensar? Se quiser, ajusto alguma coisa pra ficar do seu jeito.`,'Data de retorno que você marcou no orçamento.');return}
@@ -3356,9 +3395,10 @@ function crmTarefas(){const t=today();const L=[];
   });
   S.leads.filter(leadAtivo).forEach(l=>{const nm=leadNome(l).replace(/^@.*/,'').split(' ')[0];const oi=nm?'Oi, '+nm+'!':'Oi!';const f=l.crm?.feitos||{};const ultD=tsDia(l.crm?.ultimo)||l.agendado||t;
     const dd=l.ultimaCliente?Math.max(0,Math.round((Date.now()-Date.parse(l.ultimaCliente))/864e5)):0;const ond=l.canal==='whatsapp'?'no WhatsApp':'no direct';
-    const ob=l.texto?`Última mensagem ${ond} (${dd?'há '+qtdTxt(dd,'dia','dias'):'hoje'}): "${String(l.texto).slice(0,120)}"`:'Contato novo '+ond+'.';
-    const add2=(k,tipo,dia,msg,obs)=>{if(f[k])return;const a=l.crm?.adiar?.[k];L.push({col:'leads',x:l,k,tipo,dia:a&&a>dia?a:dia,msg,obs})};
-    if(!f.lead1)add2('lead1','Lead '+ond,l.agendado||t,`${oi} Aqui é a Maira, da doceria 😊 Vi que você chamou a gente ${l.canal==='whatsapp'?'aqui no WhatsApp':'aqui no direct'}. Ficou alguma dúvida? Me conta se é pra presentear ou pra sua mesa que eu te ajudo a escolher.`,ob);
+    const ob=(pedidoContato(l)?'Não segue a loja: no app está em Pedidos de mensagem. ':'')+(l.texto?`Última mensagem ${ond} (${dd?'há '+qtdTxt(dd,'dia','dias'):'hoje'}): "${String(l.texto).slice(0,120)}"`:'Contato novo '+ond+'.');
+    const zapL=fmtZap(EMP.whatsapp)||'(47) 98910-3215';const fimZ=l.canal==='whatsapp'?'':`\n\nSe ficar mais fácil, me passa seu WhatsApp que eu te chamo por lá 😊 Ou, se preferir, chama a gente: ${zapL} 📲`;
+    const add2=(k,tipo,dia,msg,obs)=>{if(f[k])return;msg=msg?msg+fimZ:msg;const a=l.crm?.adiar?.[k];L.push({col:'leads',x:l,k,tipo,dia:a&&a>dia?a:dia,msg,obs})};
+    if(!f.lead1)add2('lead1',pedidoContato(l)?'Pedido de contato':'Lead '+ond,l.agendado||t,`${oi} Aqui é a Maira, da doceria 😊 Vi que você chamou a gente ${l.canal==='whatsapp'?'aqui no WhatsApp':'aqui no direct'}. Ficou alguma dúvida? Me conta se é pra presentear ou pra sua mesa que eu te ajudo a escolher.`,ob);
     else if(!f.lead2)add2('lead2','Lead: lembrete',addDays(ultD,2),`${oi} Passando só pra lembrar que tô por aqui se quiser ajuda pra escolher. Se me contar a data e pra quantas pessoas, já te mando duas opções que combinam 😊`,'2 dias depois do primeiro contato, sem resposta. '+ob);
     else if(!f.lead3)add2('lead3','Lead: último recado',addDays(ultD,3),`${nm?nm+', n':'N'}ão quero te encher de mensagem, então esse é meu último recado por aqui 😊 Se mudar de ideia ou precisar pra outra data, é só me chamar que eu te atendo com o maior carinho.`,'Último recado. Se não responder, pare por aqui.');
     else add2('leadfim','Encerrar lead sem resposta',addDays(ultD,3),'','Já foram 3 mensagens sem resposta. Toque em Descartar para tirar da Agenda.');
@@ -3375,11 +3415,11 @@ async function crmMarca(x,k,o={}){const doc=byId(x.col,x.x.id)||x.x;const crm={.
   if(o.adiar){crm.adiar[k]=o.adiar}else{crm.feitos[k]=Date.now();crm.ultimo=Date.now();if(/^lembrete/.test(k)||/^negoc/.test(k))crm.lembretes=(crm.lembretes||0)+1}
   const extra=x.col==='orcamentos'&&o.feito&&x.k==='primeiro'&&(doc.status||'rascunho')==='rascunho'?{}:{};
   await save(x.col,{...doc,crm,...extra})}
-function crmCard(){const L=crmTarefas();const t=today();const hoje=L.filter(x=>x.dia<=t),prox=L.filter(x=>x.dia>t&&x.dia<=addDays(t,7));const base=crmF.ver==='hoje'?hoje:prox;const l=crmF.tipo?base.filter(x=>crmGrupo(x.k)===crmF.tipo):base;
-  const nT=k=>base.filter(x=>crmGrupo(x.k)===k).length;const tps=CRM_TIPOS.filter(([k])=>nT(k)||crmF.tipo===k);
+function crmCard(){const L=crmTarefas();const t=today();const hoje=L.filter(x=>x.dia<=t),prox=L.filter(x=>x.dia>t&&x.dia<=addDays(t,7));const base=crmF.ver==='hoje'?hoje:prox;const l=crmF.tipo?base.filter(x=>crmGrupoX(x)===crmF.tipo):base;
+  const nT=k=>base.filter(x=>crmGrupoX(x)===k).length;const tps=CRM_TIPOS.filter(([k])=>nT(k)||crmF.tipo===k);
   return `<div class="card" style="margin-bottom:16px"><div class="ch"><h2><svg class="i"><use href="#i-agenda"/></svg>Agenda</h2><span class="grow"></span><div class="dseg" id="crmv" role="group" aria-label="Período" style="margin-left:auto">${[['hoje','Hoje',hoje.length],['prox','Próximos 7 dias',prox.length]].map(([k,n,c])=>`<button type="button" class="${crmF.ver===k?'on':''}" data-k="${k}">${n} · ${c}</button>`).join('')}</div></div>
    ${tps.length>1||crmF.tipo?`<nav class="ftipo" id="crmt" aria-label="Tipo de contato"><button type="button" class="${crmF.tipo?'':'on'}" data-t="">Todos<b>${base.length}</b></button>${tps.map(([k,n])=>`<button type="button" class="${crmF.tipo===k?'on':''}" data-t="${k}">${n}<b>${nT(k)}</b></button>`).join('')}</nav>`:''}
-   ${l.length?`<ul class="list">${l.slice(0,30).map((x,i)=>{const c=byId('clientes',x.x.clienteId);const atr=x.dia<t;const lx=x.col==='leads';const tel=lx?leadTel(x.x):c?.telefone;const igv=lx?leadIg(x.x):c;return `<li data-i="${L.indexOf(x)}" style="flex-wrap:wrap;align-items:flex-start"><span style="min-width:0;flex:1 1 260px"><span class="tag ${atr?'warn':x.dia===t?'ok':'no'}">${atr?'Atrasado':x.dia===t?'Hoje':esc(fdate(x.dia))}</span> <b>${esc(x.tipo)}</b> · ${esc(lx?leadNome(x.x):clienteNome(x.x))} <span class="small muted">${lx?(x.x.canal==='whatsapp'?'lead do WhatsApp':'lead do Instagram'):x.col==='orcamentos'?'orçamento #'+esc(x.x.numero):'encomenda #'+esc(numPed(x.x))}</span><br><span class="small muted">${esc(x.obs||'')}</span>${x.msg?`<details style="margin-top:4px"><summary class="small" style="cursor:pointer">Ver mensagem</summary><textarea data-m style="min-height:110px;margin-top:6px">${esc(x.msg)}</textarea></details>`:''}</span>
+   ${l.length?`<ul class="list">${l.slice(0,30).map((x,i)=>{const c=byId('clientes',x.x.clienteId);const atr=x.dia<t;const lx=x.col==='leads';const tel=lx?leadTel(x.x):c?.telefone;const igv=lx?leadIg(x.x):c;return `<li data-i="${L.indexOf(x)}" style="flex-wrap:wrap;align-items:flex-start"><span style="min-width:0;flex:1 1 260px"><span class="tag ${atr?'warn':x.dia===t?'ok':'no'}">${atr?'Atrasado':x.dia===t?'Hoje':esc(fdate(x.dia))}</span> <b>${esc(x.tipo)}</b> · ${esc(lx?leadNome(x.x):clienteNome(x.x))} <span class="small muted">${lx?(x.x.canal==='whatsapp'?'lead do WhatsApp':pedidoContato(x.x)?'pedido de contato do Instagram':'lead do Instagram'):x.col==='orcamentos'?'orçamento #'+esc(x.x.numero):'encomenda #'+esc(numPed(x.x))}</span><br><span class="small muted">${esc(x.obs||'')}</span>${x.msg?`<details style="margin-top:4px"><summary class="small" style="cursor:pointer">Ver mensagem</summary><textarea data-m style="min-height:110px;margin-top:6px">${esc(x.msg)}</textarea></details>`:''}</span>
      <span style="display:flex;gap:6px;flex-wrap:wrap">${x.msg?`${tel?`<a class="btn wa s ico" data-wa href="#" target="_blank" rel="noopener noreferrer" title="Enviar no WhatsApp" aria-label="Enviar no WhatsApp"><svg class="i"><use href="#i-wa"/></svg></a>`:''}${igUrl(igv)?`<a class="btn ig s ico" data-ig href="#" target="_blank" rel="noopener noreferrer" title="Enviar no Instagram" aria-label="Enviar no Instagram"><svg class="i"><use href="#i-ig"/></svg></a>`:''}<button class="btn g s" data-cp>Copiar</button>${lx?'<button class="btn g s" data-mm title="Outras mensagens da etapa Campanha no direct">Mais mensagens</button>':''}`:lx?'':`<button class="btn g s" data-ab>Abrir</button>`}${lx&&!c?'<button class="btn g s" data-cc title="Completar o cadastro: só depois disso vira cliente">Cadastrar cliente</button>':''}${lx?'<button class="btn g s" data-co title="A conversa virou pedido: cria o orçamento e tira o lead da Agenda">Criar orçamento</button><button class="btn l s del" data-dc title="Não é um cliente em potencial: tira da Agenda">Descartar</button>':''}<button class="btn g s" data-ad>Amanhã</button><button class="btn s" data-ok>Feito</button></span></li>`}).join('')}</ul>`
    :`<p class="muted" style="margin:4px 0 0">${crmF.tipo&&base.length?'Nada deste tipo '+(crmF.ver==='hoje'?'para hoje.':'nos próximos dias.'):crmF.ver==='hoje'?'Nenhum contato para hoje. Tudo em dia!':'Nada previsto para os próximos dias.'}</p>`}
    <p class="small muted" style="margin:10px 0 0">O sistema sugere quando falar com cada cliente: primeiro contato, lembretes de orçamento (no máximo 2), confirmação, véspera da entrega e agradecimento. Toque em Feito depois de mandar.</p></div>`}
@@ -3388,6 +3428,8 @@ function crmBind(view){const L=crmTarefas();$('#crmv')?.querySelectorAll('button
   document.querySelectorAll('#ocrm li[data-i]').forEach(li=>{const x=L[+li.dataset.i];if(!x)return;const c=byId('clientes',x.x.clienteId);const lx=x.col==='leads';const tel=lx?leadTel(x.x):c?.telefone;const msg=()=>li.querySelector('[data-m]')?.value.trim()||x.msg;
     const wa=li.querySelector('[data-wa]');if(wa){const up=()=>{wa.href=waUrl(tel,msg())||'#'};up();wa.addEventListener('mousedown',up);wa.addEventListener('focus',up);li.querySelector('[data-m]')?.addEventListener('input',up)}
     bindIg(li.querySelector('[data-ig]'),()=>[lx?leadIg(x.x):c,msg()]);
+    // Filipe 2026-12-18: a caixa da mensagem cresce até mostrar o texto todo (o fim com o WhatsApp ficava escondido).
+    {const ta=li.querySelector('textarea[data-m]');const cresce=()=>{if(!ta)return;ta.style.height='auto';ta.style.height=Math.max(110,ta.scrollHeight+4)+'px'};ta?.closest('details')?.addEventListener('toggle',cresce);ta?.addEventListener('input',cresce)}
     const lead=()=>byId('leads',x.x.id)||x.x;
     const cc=li.querySelector('[data-cc]');if(cc)cc.onclick=()=>{const l=lead();editCli({tipo:'pf',nome:l.nome||'',telefone:l.telefone||'',instagram:l.usuario?'@'+l.usuario:'',instagramId:l.canal==='instagram'?l.contato||'':''},{open:openModal,close:closeModal,onSaved:async(id)=>{try{await save('leads',{...lead(),clienteId:id});toast('Cliente cadastrado e ligado ao lead')}catch{}}})};
     const co=li.querySelector('[data-co]');if(co)co.onclick=()=>{const l=lead();editOrc({clienteId:byId('clientes',l.clienteId)?l.clienteId:'',canal:l.canal==='whatsapp'?'WhatsApp':'Instagram',leadId:l.id,obs:l.texto?'Lead '+(l.canal==='whatsapp'?'do WhatsApp':'do direct')+': '+l.texto:''})};
@@ -4074,6 +4116,7 @@ route();
   try{db=await window.claude?.use?.('db')}catch{db=null}
   if(!db){mem=true;$('#st').textContent='Modo de teste';const b=$('#banner');b.style.display='block';b.textContent='O banco de dados não está disponível nesta visualização. Você pode testar, mas nada será salvo ao fechar a página.';iniciaAcesso();return}
   subscribe();iniciaAcesso();
+  db.doc('config/login').onSnapshot(sn=>{LOGINCFG=sn.exists?{...sn.data()}:{}},()=>{});
   db.doc('config/empresa').onSnapshot(sn=>{EMP=sn.exists?{...sn.data()}:{};aplicaTema();if(cur!=='empresa')refresh();if(cur==='empresa'&&!document.activeElement?.closest?.('#view'))route()},()=>{});
 })();
 (async()=>{try{sampleApi=await window.claude?.use?.('sample')}catch{sampleApi=null}if(sampleApi&&cur==='producao'){const k=$('#kimp');if(k){k.hidden=false;k.onclick=importarPedido}}})();
