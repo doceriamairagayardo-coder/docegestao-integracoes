@@ -1437,6 +1437,8 @@ VIEWS.relatorios={
    A cada versão que vai para a produção, acrescente um item NO TOPO (id = data + letra).
    tipo: 'novo' | 'melhoria' | 'correcao'; admin:true = só aparece para o administrador. */
 const NOVIDADES=[
+  {id:'2026-12-18a',dia:'2026-12-18',titulo:'Pix mais fácil de copiar',itens:[
+    ['correcao','A mensagem do orçamento no WhatsApp e no Instagram agora mostra só a chave Pix (ex.: o CNPJ, formatado), numa linha separada, fácil de copiar. O QR Code continua no PDF e na imagem.']]},
   {id:'2026-12-16k',dia:'2026-12-16',titulo:'Leads fora das Encomendas',itens:[
     ['melhoria','Contatos novos do Instagram (e do WhatsApp, quando ligado) não aparecem mais como Encomenda/Orçamento: ficam só na Agenda do Funil, com WhatsApp, Instagram, Cadastrar cliente, Criar orçamento e Descartar.'],
     ['melhoria','Os "Novo contato" que eram leads saíram das Encomendas sozinhos e foram para a Agenda.']]},
@@ -2504,7 +2506,7 @@ function pdfOrcDoc(o,e=EMP){
     doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.setTextColor(70,60,64);
     let yy=y0+17;doc.splitTextToSize(pdfTxt('Abra o app do seu banco, escolha Pix > Ler QR Code e aponte a câmera. Ou use o Pix Copia e Cola com o código abaixo.'),tw).forEach(l=>{doc.text(l,tx,yy);yy+=3.8});
     doc.setFont('courier','normal');doc.setFontSize(6.5);doc.splitTextToSize(px.cod,tw).slice(0,5).forEach(l=>{doc.text(l,tx,yy+1);yy+=3});
-    doc.setFont('helvetica','normal');doc.setFontSize(8);doc.text(pdfTxt('Chave: '+pixChave()+(EMP.razao||EMP.nome?' · '+(EMP.razao||EMP.nome):'')),tx,y0+T+3);
+    doc.setFont('helvetica','normal');doc.setFontSize(8);doc.text(pdfTxt('Chave Pix ('+pixChaveTxt().tipo+'): '+pixChaveTxt().k+(EMP.razao||EMP.nome?' · '+(EMP.razao||EMP.nome):'')),tx,y0+T+3);
     P.y=y0+T+10}
   else if(e.pix){P.y+=2;P.p('Pix: '+e.pix)}
   return P}
@@ -3335,13 +3337,18 @@ function pixCodigo(valor,txid=''){const ch=pixChave();if(!ch)return '';
   let p=f('00','01')+f('26',f('00','br.gov.bcb.pix')+f('01',ch))+f('52','0000')+f('53','986')+(num(valor)>0?f('54',num(valor).toFixed(2)):'')+f('58','BR')+f('59',nome)+f('60',cid)+f('62',f('05',tx))+'6304';
   let c=0xFFFF;for(const ch2 of p){c^=ch2.charCodeAt(0)<<8;for(let i=0;i<8;i++)c=c&0x8000?((c<<1)^0x1021)&0xFFFF:(c<<1)&0xFFFF}
   return p+c.toString(16).toUpperCase().padStart(4,'0')}
+// chave para mostrar ao cliente (formatada e com o tipo), para copiar fácil
+function pixChaveTxt(){const k=pixChave();if(!k)return null;
+  if(/^\d{14}$/.test(k))return {tipo:'CNPJ',k:k.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/,'$1.$2.$3/$4-$5')};
+  if(/^\d{11}$/.test(k))return {tipo:'CPF',k:k.replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/,'$1.$2.$3-$4')};
+  if(k.startsWith('+'))return {tipo:'celular',k};if(k.includes('@'))return {tipo:'e-mail',k};return {tipo:'aleatória',k}}
 const pixDoOrc=o=>{const sinal=num(o.sinal)>0;const v=sinal?num(o.sinal):totalOrc(o);const cod=pixCodigo(v,'ORC'+o.numero);return cod?{cod,v,sinal}:null};
 function textoOrc(o){
   const c=byId('clientes',o.clienteId);
   return `*Orçamento #${o.numero}*\nCliente: ${clienteNome(o)}\n${o.evento?'Data do evento: '+fdate(o.evento)+(o.hora?' às '+o.hora:'')+'\n':''}${o.tipoEntrega?entregaTxt(o)+'\n':''}\n`+
    (o.itens||[]).map(i=>`• ${i.qtd} × ${i.nome} — ${brl(i.preco)} = ${brl(i.qtd*i.preco)}`).join('\n')+
    `\n\nSubtotal: ${brl(totalItens(o.itens))}`+(num(o.desconto)?`\n${descTxt(o.desconto,o.descontoPct,o.descontoTipo)}: −${brl(o.desconto)}`:'')+(num(o.frete)?`\nEntrega: ${brl(o.frete)}`:'')+
-   `\n*Total: ${brl(totalOrc(o))}*`+(num(o.sinal)?`\nSinal para reservar: ${brl(o.sinal)}`:'')+(o.validade?`\nVálido até ${fdate(o.validade)}`:'')+(o.obs?`\n\n${o.obs}`:'')+((x=>x?`\n\n*Pix ${x.sinal?'do sinal':'do total'} (${brl(x.v)})* — copie o código abaixo e cole no app do banco, em Pix Copia e Cola:\n${x.cod}`:'')(pixDoOrc(o)));
+   `\n*Total: ${brl(totalOrc(o))}*`+(num(o.sinal)?`\nSinal para reservar: ${brl(o.sinal)}`:'')+(o.validade?`\nVálido até ${fdate(o.validade)}`:'')+(o.obs?`\n\n${o.obs}`:'')+(((x,c)=>x&&c?`\n\n*Pix ${x.sinal?'do sinal':'do total'}: ${brl(x.v)}*\nChave Pix (${c.tipo}):\n${c.k}`+(EMP.razao||EMP.nome?`\nEm nome de ${EMP.razao||EMP.nome}`:''):'')(pixDoOrc(o),pixChaveTxt()));
 }
 function novaEncomenda(){editOrc({},true)}
 function editOrc(o,enc){
