@@ -2998,13 +2998,15 @@ function pedidosRelIfood(rows){const h=(rows[0]||[]).map(x=>String(x??'').trim()
       externo:{plataforma:'ifood',importado:true,orderId:oid,status:canc?'CAN':'CON',statusTexto:canc?'Cancelado':st==='CANCELAMENTO PARCIAL'?'Cancelamento parcial':'Concluído',entregaPor:propria?'MERCHANT':'IFOOD',tipoPedido:'DELIVERY',financeiro:fin},
       ...(canc?{cancelado:true,canceladoEm:ts}:{}),criadoEm:ts}})}
   return out}
-function importarRelIfood(){const inp=document.createElement('input');inp.type='file';inp.accept='.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
-  inp.onchange=async()=>{const f=inp.files?.[0];if(!f)return;let ls;try{ls=pedidosRelIfood(await lerXlsx(await f.arrayBuffer()))}catch(e){toast(e.message||'Não consegui ler a planilha.');return}
+function importarRelIfood(){const inp=document.createElement('input');inp.type='file';inp.multiple=true;inp.accept='.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+  inp.onchange=async()=>{const fs=[...(inp.files||[])];if(!fs.length)return;const vis=new Map(),erros=[];
+    for(const f of fs){try{pedidosRelIfood(await lerXlsx(await f.arrayBuffer())).forEach(x=>vis.has(x.id)||vis.set(x.id,x))}catch(e){erros.push(f.name+': '+(e.message||'não consegui ler'))}}
+    const ls=[...vis.values()];if(erros.length&&!ls.length){toast(erros.join(' · '));return}
     if(!ls.length){toast('Nenhum pedido na planilha.');return}
     const ja=new Set(S.pedidos.concat(S.cancelados).map(p=>p.id));const novos=ls.filter(x=>!ja.has(x.id));const canc=novos.filter(x=>x.dados.cancelado).length;
     const dias=ls.map(x=>x.dados.entrega).sort();const soma=k=>novos.filter(x=>!x.dados.cancelado).reduce((s,x)=>s+num(x.dados.externo.financeiro[k]),0);
-    openModal(`<h2>Importar relatório do iFood</h2><p class="muted" style="margin-top:-6px">${esc(f.name)} · ${esc(fdate(dias[0]))} a ${esc(fdate(dias[dias.length-1]))}</p>
-      <ul class="list"><li><span>Pedidos na planilha</span><b>${ls.length}</b></li><li><span>Novos para importar</span><b>${novos.length}${canc?' ('+qtdTxt(canc,'cancelado','cancelados')+')':''}</b></li>${ls.length-novos.length?`<li><span>Já estão na Gestão (ficam como estão)</span><b>${ls.length-novos.length}</b></li>`:''}
+    openModal(`<h2>Importar relatório do iFood</h2><p class="muted" style="margin-top:-6px">${fs.length>1?qtdTxt(fs.length,'arquivo','arquivos'):esc(fs[0].name)} · ${esc(fdate(dias[0]))} a ${esc(fdate(dias[dias.length-1]))}</p>${erros.length?`<p class="small" style="color:var(--wa,#b45309)">Não li: ${esc(erros.join(' · '))}</p>`:''}
+      <ul class="list"><li><span>Pedidos ${fs.length>1?'nas planilhas (sem repetir)':'na planilha'}</span><b>${ls.length}</b></li><li><span>Novos para importar</span><b>${novos.length}${canc?' ('+qtdTxt(canc,'cancelado','cancelados')+')':''}</b></li>${ls.length-novos.length?`<li><span>Já estão na Gestão (ficam como estão)</span><b>${ls.length-novos.length}</b></li>`:''}
       <li><span>Valor dos pedidos novos</span><b>${brl(novos.filter(x=>!x.dados.cancelado).reduce((s,x)=>s+x.dados.valor,0))}</b></li><li><span>Comissões do iFood</span><b>${brl(soma('comissao'))}</b></li><li><span>Líquido para a loja</span><b>${brl(soma('liquido'))}</b></li></ul>
       <p class="small muted">Os pedidos entram concluídos e pagos, sem cliente e sem produtos (o relatório do iFood não traz esses dados). O nº do pedido é o do iFood.</p>
       <div class="acts"><button class="btn g" id="rin">Cancelar</button><button class="btn" id="riy" ${novos.length?'':'disabled'}>Importar ${novos.length}</button></div>`,m=>{
