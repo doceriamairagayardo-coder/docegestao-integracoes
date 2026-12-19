@@ -220,17 +220,34 @@
     if (!carregadas.has(col)) {
       carregadas.set(col, (async () => {
         const mapa = new Map();
-        const PAG = 1000;
+        const PAG = 1000; const t0 = performance.now(); let kb = 0;
         for (let de = 0; ; de += PAG) {
           const { data, error } = await comSessao(() => sb.from('docs').select('id,dados').eq('colecao', col).order('id').range(de, de + PAG - 1));
           if (error) { carregadas.delete(col); throw erroBanco(error); }
-          data.forEach((r) => mapa.set(r.id, r.dados || {}));
+          data.forEach((r) => { mapa.set(r.id, r.dados || {}); kb += JSON.stringify(r.dados || {}).length / 1024; });
           if (data.length < PAG) break;
         }
         cache.set(col, mapa);
+        (window.DG_DIAG ||= {})[col] = { ms: Math.round(performance.now() - t0), n: mapa.size, kb: Math.round(kb) };
       })());
     }
     return carregadas.get(col);
+  }
+
+  // Um documento só (ex.: config/empresa), sem baixar a coleção inteira: config/login guarda uma foto grande.
+  const docsSoltos = new Map();
+  function carregaDoc(col, id) {
+    if (carregadas.has(col)) return carregadas.get(col);
+    const k = col + '/' + id;
+    if (!docsSoltos.has(k)) {
+      docsSoltos.set(k, (async () => {
+        const { data, error } = await comSessao(() => sb.from('docs').select('id,dados').eq('colecao', col).eq('id', id).maybeSingle());
+        if (error) { docsSoltos.delete(k); throw erroBanco(error); }
+        if (!cache.has(col)) cache.set(col, new Map());
+        if (data) cache.get(col).set(id, data.dados || {}); else cache.get(col).delete(id);
+      })());
+    }
+    return docsSoltos.get(k);
   }
 
   function ligaAoVivo() {
@@ -331,14 +348,14 @@
       return {
         id,
         async set(dados) { await grava(col, id, { ...dados }); },
-        async update(parcial) { await carrega(col); const at = cache.get(col)?.get(id) || {}; await grava(col, id, { ...at, ...parcial }); },
+        async update(parcial) { await carregaDoc(col, id); const at = cache.get(col)?.get(id) || {}; await grava(col, id, { ...at, ...parcial }); },
         async delete() { await apaga(col, id); },
-        async get() { await carrega(col); const d = cache.get(col)?.get(id); return { id, exists: !!d, data: () => (d ? { ...d } : undefined) }; },
+        async get() { await carregaDoc(col, id); const d = cache.get(col)?.get(id); return { id, exists: !!d, data: () => (d ? { ...d } : undefined) }; },
         onSnapshot(fn, erro) {
           let vivo = true;
           const dispara = () => { if (!vivo) return; const d = cache.get(col)?.get(id); fn({ id, exists: !!d, data: () => (d ? { ...d } : undefined) }); };
           const solta = ouve(col, dispara);
-          carrega(col).then(() => { ligaAoVivo(); dispara(); }).catch((e) => erro?.(e));
+          carregaDoc(col, id).then(() => { ligaAoVivo(); dispara(); }).catch((e) => erro?.(e));
           return () => { vivo = false; solta(); };
         },
       };

@@ -547,7 +547,7 @@ function subscribe(){
   const tm=setTimeout(()=>{$('#st').textContent='Sem resposta do banco de dados ainda';},10000);
   COLS.forEach(c=>db.collection(c).onSnapshot(snap=>{
     S[c]=snap.docs.map(d=>({...d.data(),id:d.id}));if(c==='pedidos'){S.cancelados=S[c].filter(p=>p.cancelado);S[c]=S[c].filter(p=>!p.cancelado)}
-    if(!snap.metadata.fromCache&&!loaded[c]){loaded[c]=1;if(--pend===0){clearTimeout(tm);$('#st').textContent='Salvo na nuvem';$('#dot').classList.add('on');setTimeout(()=>migraLeadsOrc().catch(()=>{}),1500)}}
+    if(!snap.metadata.fromCache&&!loaded[c]){loaded[c]=1;if(--pend===0){clearTimeout(tm);$('#st').textContent='Salvo na nuvem';try{const D=window.DG_DIAG;if(D){const l=Object.entries(D).sort((a,b)=>b[1].ms-a[1].ms);$('#st').title='Abriu em '+((performance.now()/1000).toFixed(1))+' s. Mais lentas: '+l.slice(0,5).map(([c,x])=>c+' '+(x.ms/1000).toFixed(1)+' s, '+x.n+' itens, '+x.kb+' KB').join(' · ')+'. Total baixado: '+l.reduce((s,[,x])=>s+x.kb,0)+' KB'}}catch{}$('#dot').classList.add('on');setTimeout(()=>migraLeadsOrc().catch(()=>{}),1500)}}
     refresh();
   },e=>{clearTimeout(tm);$('#st').textContent='Banco de dados indisponível';}));
 }
@@ -2301,7 +2301,9 @@ document.querySelectorAll('.tema button').forEach(b=>b.onclick=()=>setTema(b.dat
 setTema(TEMA);
 
 /* ================= EMPRESA, TEMA E PDF ================= */
-let EMP={};let empVer=0;let dl=null;let LOGINCFG={};
+let EMP={};let empVer=0;let dl=null;let LOGINCFG={};let loginOuve=null;
+// foto do login só é baixada quando abre Minha empresa (é grande e deixava a abertura lenta)
+function ouveLogin(){if(loginOuve||!db||mem)return;loginOuve=db.doc('config/login').onSnapshot(sn=>{const novo=sn.exists?{...sn.data()}:{};const mudou=(novo.img||'')!==(LOGINCFG.img||'');LOGINCFG=novo;if(mudou&&cur==='empresa'&&!document.activeElement?.closest?.('#view'))route()},()=>{})}
 const CORES=[['Framboesa','#e11d48'],['Morango','#f43f5e'],['Chocolate','#7b4a2e'],['Caramelo','#b45309'],['Lavanda','#7c3aed'],['Menta','#0f766e'],['Céu','#2563eb'],['Grafite','#374151']];
 // título da aba "Tela · Razão social" e o logo da empresa como ícone da aba
 function poeTitulo(e=EMP){const tela=$('#ttl')?.textContent.trim()||'Gestão';const emp=(e.razao||e.nome||'').trim();
@@ -2415,6 +2417,7 @@ VIEWS.empresa={
    <div class="eaba" data-aba="copia" id="ecopia"></div>
    <div class="bar" id="esvb" style="margin-top:18px;justify-content:flex-end"><button class="btn g" id="edesf">Desfazer alterações</button><button class="btn" id="esv">Salvar dados da empresa</button></div>`,
   bind(){
+    ouveLogin();
     let rasc={...EMP};
     let aba='dados';try{aba=localStorage.getItem('dg-emp-aba')||'dados'}catch{}
     const abas=[...document.querySelectorAll('#etabs button')];if(!abas.some(b=>b.dataset.a===aba))aba='dados';
@@ -4193,7 +4196,6 @@ route();
   try{db=await window.claude?.use?.('db')}catch{db=null}
   if(!db){mem=true;$('#st').textContent='Modo de teste';const b=$('#banner');b.style.display='block';b.textContent='O banco de dados não está disponível nesta visualização. Você pode testar, mas nada será salvo ao fechar a página.';iniciaAcesso();return}
   subscribe();iniciaAcesso();
-  db.doc('config/login').onSnapshot(sn=>{LOGINCFG=sn.exists?{...sn.data()}:{}},()=>{});
   db.doc('config/empresa').onSnapshot(sn=>{EMP=sn.exists?{...sn.data()}:{};aplicaTema();if(cur!=='empresa')refresh();if(cur==='empresa'&&!document.activeElement?.closest?.('#view'))route()},()=>{});
 })();
 (async()=>{try{sampleApi=await window.claude?.use?.('sample')}catch{sampleApi=null}if(sampleApi&&cur==='producao'){const k=$('#kimp');if(k){k.hidden=false;k.onclick=importarPedido}}})();
