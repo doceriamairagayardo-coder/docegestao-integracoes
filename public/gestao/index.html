@@ -1670,6 +1670,8 @@ VIEWS.relatorios={
    A cada versão que vai para a produção, acrescente um item NO TOPO (id = data + letra).
    tipo: 'novo' | 'melhoria' | 'correcao'; admin:true = só aparece para o administrador. */
 const NOVIDADES=[
+  {id:'2026-12-19e',dia:'2026-12-19',titulo:'Importar relatório do Keeta',itens:[
+    ['novo','O botão "Importar iFood/Keeta" em Pedidos agora também lê o relatório de pedidos do Keeta (.xlsx), com comissões e valor líquido. Ele reconhece sozinho de qual plataforma é a planilha.',true]]},
   {id:'2026-12-19d',dia:'2026-12-19',titulo:'Filtro por origem em Pedidos',itens:[
     ['novo','Pedidos ganhou o filtro Origem (Loja, Encomenda, iFood, Keeta, Delivery...). Vale para o calendário, a lista e a impressão em lote.']]},
   {id:'2026-12-19c',dia:'2026-12-19',titulo:'Gestão abre mais rápido',itens:[
@@ -3156,21 +3158,45 @@ function pedidosRelIfood(rows){const h=(rows[0]||[]).map(x=>String(x??'').trim()
       externo:{plataforma:'ifood',importado:true,orderId:oid,status:canc?'CAN':'CON',statusTexto:canc?'Cancelado':st==='CANCELAMENTO PARCIAL'?'Cancelamento parcial':'Concluído',entregaPor:propria?'MERCHANT':'IFOOD',tipoPedido:'DELIVERY',financeiro:fin},
       ...(canc?{cancelado:true,canceladoEm:ts}:{}),criadoEm:ts}})}
   return out}
+const RELKT={id:'ID DO PEDIDO',data:'HORÁRIO DO PEDIDO',tipo:'TIPO DE PEDIDO',status:'STATUS DO PEDIDO',canc:'TIPO DE CANCELAMENTO',motivo:'MOTIVO DO CANCELAMENTO DO PEDIDO',liquido:'GANHOS LÍQUIDOS',itens:'VENDAS DE ITENS',outros:'OUTROS GANHOS',despesa:'DESPESA',comissao:'COMISSÃO',outras:'OUTRAS DESPESAS',frete:'TAXA DE ENTREGA',detalhe:'DETALHE DO ITEM',campanha:'DETALHES DA CAMPANHA',nota:'PONTUAÇÃO DA AVALIAÇÃO',avaliacao:'CONTEÚDO DA AVALIAÇÃO'};
+/** Relatório de pedidos do Keeta → pedidos (id keeta-<id do pedido>). Líquido = itens + outros ganhos − despesa da loja − comissão − outras despesas. */
+function pedidosRelKeeta(rows){const h=(rows[0]||[]).map(x=>String(x??'').trim().toUpperCase());const ix={};for(const[k,n]of Object.entries(RELKT))ix[k]=h.indexOf(n);
+  if(ix.id<0||ix.data<0||ix.liquido<0)throw new Error('Esta planilha não é o relatório de pedidos do Keeta.');
+  const r2=v=>Math.round(num(v)*100)/100;const brl2=v=>'R$ '+v.toFixed(2).replace('.',',');const out=[];
+  for(const r of rows.slice(1)){const g=k=>{const v=ix[k]<0?'':r[ix[k]];return v==='-'?'':v};const oid=String(g('id')||'').trim();if(!oid)continue;
+    const m=String(g('data')).match(/(\d{4})-?(\d{2})-?(\d{2})\D+(\d{2}):(\d{2})(?::(\d{2}))?/);if(!m)continue;
+    const dia=`${m[1]}-${m[2]}-${m[3]}`,hora=`${m[4]}:${m[5]}`,ts=Date.parse(`${dia}T${hora}:${m[6]||'00'}-03:00`);
+    const canc=/cancel/i.test(String(g('status')));const itens=r2(g('itens')),pLoja=r2(g('despesa')),frete=r2(g('frete')),outros=r2(g('outros'));
+    const valor=Math.max(0,Math.round((itens-pLoja)*100)/100);const tipo=String(g('tipo')||'');const plat=/keeta/i.test(tipo),retira=/retir/i.test(tipo);
+    const fin={itens,frete,promoLoja:pLoja,outros,comissao:Math.abs(r2(g('comissao')))+Math.abs(r2(g('outras'))),liquido:r2(g('liquido'))};
+    const det=String(g('detalhe')||'').split(',').map(x=>x.trim()).filter(Boolean).map(x=>x.replace(/\*(\d+)$/,' (x$1)'));const nota=g('nota'),aval=String(g('avaliacao')||'').trim();
+    out.push({id:('keeta-'+oid).replace(/[^A-Za-z0-9_-]/g,''),dados:{origem:'keeta',codigo:oid,numero:'KT'+oid.slice(-6),titulo:'',clienteNome:'',
+      tipoEntrega:plat?'plataforma':retira?'retirada':'entrega',enderecoEntrega:'',bairro:'',frete:0,entrega:dia,hora,etapa:'entregue',etapaEm:ts,entregueEm:dia,valor,desconto:pLoja||0,
+      pago:canc?0:valor,forma:'',recebimentos:canc?[]:[{valor,forma:'',dia}],itens:[],
+      obs:['Importado do relatório do Keeta',det.length&&'Itens: '+det.join(', '),`Itens ${brl2(itens)}${pLoja?' · desconto pago pela loja '+brl2(pLoja):''}`,frete&&`Taxa de entrega do Keeta ${brl2(frete)}`,`Comissões ${brl2(fin.comissao)}`,outros&&`Outros ganhos ${brl2(outros)}`,`Líquido para a loja ${brl2(fin.liquido)}`,canc&&[g('canc'),g('motivo')].filter(Boolean).join(': '),nota!==''&&nota!=null&&`Avaliação ${nota}${aval?' · '+aval:''}`].filter(Boolean).join('\n'),
+      externo:{plataforma:'keeta',importado:true,orderId:oid,status:canc?'CAN':'CON',statusTexto:canc?'Cancelado':'Concluído',entregaPor:plat?'KEETA':'MERCHANT',tipoPedido:retira?'TAKEOUT':'DELIVERY',financeiro:fin},
+      ...(canc?{cancelado:true,canceladoEm:ts}:{}),criadoEm:ts}})}
+  return out}
+/** Descobre pelo cabeçalho se é o relatório do iFood ou do Keeta. */
+function pedidosRel(rows){const h=(rows[0]||[]).map(x=>String(x??'').trim().toUpperCase());
+  if(h.includes(RELIF.id))return pedidosRelIfood(rows);if(h.includes(RELKT.liquido)&&h.includes(RELKT.id))return pedidosRelKeeta(rows);
+  throw new Error('Não reconheci a planilha. Use o relatório de pedidos do iFood ou do Keeta (.xlsx).')}
 function importarRelIfood(){const inp=document.createElement('input');inp.type='file';inp.multiple=true;inp.accept='.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
   inp.onchange=async()=>{const fs=[...(inp.files||[])];if(!fs.length)return;const vis=new Map(),erros=[];
-    for(const f of fs){try{pedidosRelIfood(await lerXlsx(await f.arrayBuffer())).forEach(x=>vis.has(x.id)||vis.set(x.id,x))}catch(e){erros.push(f.name+': '+(e.message||'não consegui ler'))}}
+    for(const f of fs){try{pedidosRel(await lerXlsx(await f.arrayBuffer())).forEach(x=>vis.has(x.id)||vis.set(x.id,x))}catch(e){erros.push(f.name+': '+(e.message||'não consegui ler'))}}
     const ls=[...vis.values()];if(erros.length&&!ls.length){toast(erros.join(' · '));return}
     if(!ls.length){toast('Nenhum pedido na planilha.');return}
     await historico();const ja=new Set(S.pedidos.concat(S.cancelados).map(p=>p.id));const novos=ls.filter(x=>!ja.has(x.id));const canc=novos.filter(x=>x.dados.cancelado).length;
     const dias=ls.map(x=>x.dados.entrega).sort();const soma=k=>novos.filter(x=>!x.dados.cancelado).reduce((s,x)=>s+num(x.dados.externo.financeiro[k]),0);
-    openModal(`<h2>Importar relatório do iFood</h2><p class="muted" style="margin-top:-6px">${fs.length>1?qtdTxt(fs.length,'arquivo','arquivos'):esc(fs[0].name)} · ${esc(fdate(dias[0]))} a ${esc(fdate(dias[dias.length-1]))}</p>${erros.length?`<p class="small" style="color:var(--wa,#b45309)">Não li: ${esc(erros.join(' · '))}</p>`:''}
+    const pls=[...new Set(ls.map(x=>x.dados.origem))],plN=pls.map(o=>o==='keeta'?'Keeta':'iFood').join(' e ');
+    openModal(`<h2>Importar relatório do ${plN}</h2><p class="muted" style="margin-top:-6px">${fs.length>1?qtdTxt(fs.length,'arquivo','arquivos'):esc(fs[0].name)} · ${esc(fdate(dias[0]))} a ${esc(fdate(dias[dias.length-1]))}</p>${erros.length?`<p class="small" style="color:var(--wa,#b45309)">Não li: ${esc(erros.join(' · '))}</p>`:''}
       <ul class="list"><li><span>Pedidos ${fs.length>1?'nas planilhas (sem repetir)':'na planilha'}</span><b>${ls.length}</b></li><li><span>Novos para importar</span><b>${novos.length}${canc?' ('+qtdTxt(canc,'cancelado','cancelados')+')':''}</b></li>${ls.length-novos.length?`<li><span>Já estão na Gestão (ficam como estão)</span><b>${ls.length-novos.length}</b></li>`:''}
-      <li><span>Valor dos pedidos novos</span><b>${brl(novos.filter(x=>!x.dados.cancelado).reduce((s,x)=>s+x.dados.valor,0))}</b></li><li><span>Comissões do iFood</span><b>${brl(soma('comissao'))}</b></li><li><span>Líquido para a loja</span><b>${brl(soma('liquido'))}</b></li></ul>
-      <p class="small muted">Os pedidos entram concluídos e pagos, sem cliente e sem produtos (o relatório do iFood não traz esses dados). O nº do pedido é o do iFood.</p>
+      <li><span>Valor dos pedidos novos</span><b>${brl(novos.filter(x=>!x.dados.cancelado).reduce((s,x)=>s+x.dados.valor,0))}</b></li><li><span>Comissões do ${plN}</span><b>${brl(soma('comissao'))}</b></li><li><span>Líquido para a loja</span><b>${brl(soma('liquido'))}</b></li></ul>
+      <p class="small muted">Os pedidos entram concluídos e pagos, sem cliente e sem produtos (os relatórios não trazem esses dados; no Keeta os produtos ficam na observação). O nº do pedido é o da plataforma.</p>
       <div class="acts"><button class="btn g" id="rin">Cancelar</button><button class="btn" id="riy" ${novos.length?'':'disabled'}>Importar ${novos.length}</button></div>`,m=>{
       m.querySelector('#rin').onclick=closeModal;m.querySelector('#riy').onclick=async e=>{const b=e.currentTarget;b.disabled=true;m.querySelector('#rin').disabled=true;let ok=0,err=0;
         for(let i=0;i<novos.length;i+=20){await Promise.all(novos.slice(i,i+20).map(x=>save('pedidos',{...x.dados,id:x.id}).then(()=>ok++,()=>err++)));b.textContent=`Importando… ${ok+err}/${novos.length}`}
-        closeModal();toast(err?`${ok} pedidos importados, ${err} com erro. Importe de novo para tentar os que faltaram.`:`${ok} pedidos do iFood importados.`)}})};
+        closeModal();toast(err?`${ok} pedidos importados, ${err} com erro. Importe de novo para tentar os que faltaram.`:`${ok} pedidos do ${plN} importados.`)}})};
   inp.click()}
 function conferirTotais(){
   const draw=()=>{const l=divergentes();const pm=pedsGestao().map(p=>({p,c:contaPed(p)})).filter(x=>x.c&&Math.abs(x.c.calc-x.c.valor)<=0.009&&x.c.pago-x.c.valor>0.009);const sem=pedsGestao().filter(p=>!['ifood','keeta'].includes(origemDe(p))&&!(p.itens||[]).some(i=>i.nome||i.produtoId)).length;
@@ -3204,7 +3230,7 @@ function imprimirLote(ls){
       closeModal();imprimir(cs,'pedidos-lote-'+today()+'.pdf',cfg);if(q==='sel')pdv.sel.clear();toast(qtdTxt(l.length,'pedido enviado','pedidos enviados')+' para impressão')};
   })}
 VIEWS.pedidos={
-  shell:()=>`<div class="bar"><div class="grow"><h1 style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">Pedidos <button class="btn l s" id="pdhelp"><svg class="i"><use href="#i-ajuda"/></svg>Como usar</button><button class="btn l s" id="pdconf"><svg class="i"><use href="#i-check"/></svg>Conferir totais</button><button class="btn l s" id="pdrif" title="Importar o relatório de pedidos do Portal do iFood (.xlsx)"><svg class="i"><use href="#i-integ"/></svg>Importar iFood</button></h1><p class="sub" style="margin:0">Calendário e lista de pedidos.</p></div></div>
+  shell:()=>`<div class="bar"><div class="grow"><h1 style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">Pedidos <button class="btn l s" id="pdhelp"><svg class="i"><use href="#i-ajuda"/></svg>Como usar</button><button class="btn l s" id="pdconf"><svg class="i"><use href="#i-check"/></svg>Conferir totais</button><button class="btn l s" id="pdrif" title="Importar o relatório de pedidos do iFood ou do Keeta (.xlsx)"><svg class="i"><use href="#i-integ"/></svg>Importar iFood/Keeta</button></h1><p class="sub" style="margin:0">Calendário e lista de pedidos.</p></div></div>
    <div class="pdtop"><div class="card cal" id="pdcal"></div><div class="card pdia" id="pddia"></div></div>
    <h2 style="font-size:14px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)">Pedidos do período</h2>
    <div class="fbar"><select id="pdper" aria-label="Período">${PER_PED.map(([k,n])=>`<option value="${k}" ${pdv.per===k?'selected':''}>${n}</option>`).join('')}</select><input id="pdq" type="search" placeholder="Buscar por cliente ou nº…" value="${esc(pdv.q)}">
