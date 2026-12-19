@@ -579,10 +579,21 @@ const AJUDA={
 function poeAjuda(v){const a=AJUDA[v];const h1=$('#view h1');if(!a||!h1||$('#view [id$="help"]'))return;
   h1.style.cssText+=';display:flex;align-items:center;gap:14px;flex-wrap:wrap';const b=document.createElement('button');b.className='btn l s hlp';b.id='vhelp';b.innerHTML='<svg class="i"><use href="#i-ajuda"/></svg>Como usar';h1.append(b);
   b.onclick=()=>openModal(`<h2>Como usar: ${esc(a[0])}</h2><ul class="help">${a[1].map(x=>`<li>${esc(x)}</li>`).join('')}</ul><div class="acts"><button class="btn" id="hok">Entendi</button></div>`,()=>$('#hok').onclick=closeModal)}
+// Histórico: ao abrir vêm só pedidos e vendas dos últimos 90 dias (mais encomendas e pedidos em aberto).
+// Telas que olham o passado pedem o resto aqui (pedido do Filipe 2026-12-19, abertura estava lenta).
+const HIST_TELAS=['relatorios','fluxo','receber','contas','permutas','notas','notasent','notaspainel','clientes'];
+const HIST_DIAS=90;let histP=null;
+const temHist=()=>!window.DG_PLATAFORMA?.historico||window.DG_PLATAFORMA.temHistorico();
+function historico(){if(temHist())return Promise.resolve();
+  if(!histP){const st=$('#st');const ant=st?.textContent;if(st)st.textContent='Buscando histórico…';
+    histP=window.DG_PLATAFORMA.historico().then(()=>{if(st&&st.textContent==='Buscando histórico…')st.textContent=ant||'Salvo na nuvem'}).catch(()=>{histP=null;if(st)st.textContent=ant||'';toast('Não consegui buscar o histórico. Tente de novo.')})}
+  return histP}
+const precisaHist=de=>!temHist()&&(!de||de<addDays(today(),-HIST_DIAS));
 function route(){
   const h=(location.hash||'#painel').slice(1);let v=VIEWS[h]?h:'painel';if(!ME.pronto)v='semacesso';else if(!permitido(v)||(v==='semacesso'&&meuPerfil()))v=primeiraTela();cur=v;aplicaAcesso();
   document.querySelectorAll('#nav a').forEach(a=>{const on=a.getAttribute('href')==='#'+(['receber','contas','permutas'].includes(v)?'fluxo':v==='compras'?'estoque':['notasent','notaspainel'].includes(v)?'notas':v==='guia'?'funil':['ingredientes','embalagens'].includes(v)?'receitas':v);a.classList.toggle('on',on);if(on)$('#ttl').textContent=a.textContent.trim()});poeTitulo();document.body.classList.remove('nav-open');scrollTo(0,0);
   $('#view').innerHTML=VIEWS[v].shell();poeAjuda(v);VIEWS[v].bind?.();VIEWS[v].fill();
+  if(HIST_TELAS.includes(v))historico();
 }
 // valor do indicador sempre em uma linha: diminui a letra só o necessário para caber no cartão
 function fitKpis(){document.querySelectorAll('.kpi .n').forEach(n=>{n.style.fontSize='';const box=n.parentElement;let f=parseFloat(getComputedStyle(n).fontSize)||26;let g=0;while(n.scrollWidth>box.clientWidth+1&&f>16&&g++<20){f-=1;n.style.fontSize=f+'px'}n.style.overflow=n.style.textOverflow='';if(n.scrollWidth>box.clientWidth+1){n.style.overflow='hidden';n.style.textOverflow='ellipsis';n.title=n.textContent}})}
@@ -1540,6 +1551,8 @@ VIEWS.relatorios={
    A cada versão que vai para a produção, acrescente um item NO TOPO (id = data + letra).
    tipo: 'novo' | 'melhoria' | 'correcao'; admin:true = só aparece para o administrador. */
 const NOVIDADES=[
+  {id:'2026-12-19c',dia:'2026-12-19',titulo:'Gestão abre mais rápido',itens:[
+    ['melhoria','Ao abrir, a Gestão baixa só os pedidos e vendas dos últimos 90 dias (mais encomendas e pedidos em aberto). O histórico completo vem sozinho quando você abre Relatórios, Financeiro, Clientes, Notas ou Pedidos com período antigo (aparece "Buscando histórico…").']]},
   {id:'2026-12-19b',dia:'2026-12-19',titulo:'Painel e totais por perfil',itens:[
     ['melhoria','Perfis Produção, Atendente e Entregador não veem mais totais em dinheiro (mês, dia, mesas abertas, orçamentos em aberto, total comprado pelo cliente, valor das entregas do dia, fechamento do Balcão). Só os valores de cada pedido.',true],
     ['novo','Para esses perfis, o Painel ficou operacional: pedidos para hoje, em produção, atrasados, prontos para entregar, prontos para sair e mesas abertas.',true]]},
@@ -3027,7 +3040,7 @@ function importarRelIfood(){const inp=document.createElement('input');inp.type='
     for(const f of fs){try{pedidosRelIfood(await lerXlsx(await f.arrayBuffer())).forEach(x=>vis.has(x.id)||vis.set(x.id,x))}catch(e){erros.push(f.name+': '+(e.message||'não consegui ler'))}}
     const ls=[...vis.values()];if(erros.length&&!ls.length){toast(erros.join(' · '));return}
     if(!ls.length){toast('Nenhum pedido na planilha.');return}
-    const ja=new Set(S.pedidos.concat(S.cancelados).map(p=>p.id));const novos=ls.filter(x=>!ja.has(x.id));const canc=novos.filter(x=>x.dados.cancelado).length;
+    await historico();const ja=new Set(S.pedidos.concat(S.cancelados).map(p=>p.id));const novos=ls.filter(x=>!ja.has(x.id));const canc=novos.filter(x=>x.dados.cancelado).length;
     const dias=ls.map(x=>x.dados.entrega).sort();const soma=k=>novos.filter(x=>!x.dados.cancelado).reduce((s,x)=>s+num(x.dados.externo.financeiro[k]),0);
     openModal(`<h2>Importar relatório do iFood</h2><p class="muted" style="margin-top:-6px">${fs.length>1?qtdTxt(fs.length,'arquivo','arquivos'):esc(fs[0].name)} · ${esc(fdate(dias[0]))} a ${esc(fdate(dias[dias.length-1]))}</p>${erros.length?`<p class="small" style="color:var(--wa,#b45309)">Não li: ${esc(erros.join(' · '))}</p>`:''}
       <ul class="list"><li><span>Pedidos ${fs.length>1?'nas planilhas (sem repetir)':'na planilha'}</span><b>${ls.length}</b></li><li><span>Novos para importar</span><b>${novos.length}${canc?' ('+qtdTxt(canc,'cancelado','cancelados')+')':''}</b></li>${ls.length-novos.length?`<li><span>Já estão na Gestão (ficam como estão)</span><b>${ls.length-novos.length}</b></li>`:''}
@@ -3105,7 +3118,7 @@ VIEWS.pedidos={
     if($('#pdda')){$('#pdda').onclick=()=>{pdv.pg--;this.fill()};$('#pddn').onclick=()=>{pdv.pg++;this.fill()}}
     this.acoes($('#pddia'));
     // lista do período
-    const [de,ate]=perPed(pdv.per);const q=pdv.q.trim().toLowerCase();
+    const [de,ate]=perPed(pdv.per);const q=pdv.q.trim().toLowerCase();if(pdv.per!=='lanc'&&precisaHist(de))historico();
     const ls=ps.filter(p=>{const d=diaPed(p);if(pdv.per==='lanc'){if(!p.criadoEm||ymd(new Date(p.criadoEm))!==t)return false}else if(d<de||d>ate)return false;
       if(pdv.st==='imp'&&!p.impressoEm)return false;if(pdv.st==='nimp'&&p.impressoEm)return false;
       if(pdv.st==='pend'&&pedEntregue(p))return false;if(pdv.st==='entr'&&!pedEntregue(p))return false;if(pdv.st==='atras'&&(pedEntregue(p)||d>=t))return false;
@@ -3178,7 +3191,7 @@ const entregueDia=p=>p.entregueEm||(p.etapaEm?ymd(new Date(p.etapaEm)):'')||p.en
 let kaP='30',kaQ='';
 function prodArquivo(tipo){const t=today();const canc=tipo==='cancelados';
   const quando=p=>canc?(p.canceladoEm?ymd(new Date(p.canceladoEm)):(p.entrega||'')):entregueDia(p);
-  const de=kaP==='tudo'?'':addDays(t,-Number(kaP));const q=kaQ.trim().toLowerCase();
+  const de=kaP==='tudo'?'':addDays(t,-Number(kaP));if(precisaHist(de))historico();const q=kaQ.trim().toLowerCase();
   const base=canc?S.cancelados:S.pedidos.filter(p=>etapaDe(p)==='entregue'&&entregueDia(p)<t);
   const ls=base.filter(p=>(!kf||origemDe(p)===kf)&&(!de||quando(p)>=de)&&(!q||[numPed(p),p.codigo,p.titulo,tituloPed(p),clienteNome(p),...(p.itens||[]).map(i=>i.nome)].join(' ').toLowerCase().includes(q)))
     .sort((a,b)=>canc?new Date(b.canceladoEm||0)-new Date(a.canceladoEm||0):quando(b).localeCompare(quando(a)));
