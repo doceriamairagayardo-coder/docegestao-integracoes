@@ -1525,6 +1525,9 @@ VIEWS.relatorios={
    A cada versão que vai para a produção, acrescente um item NO TOPO (id = data + letra).
    tipo: 'novo' | 'melhoria' | 'correcao'; admin:true = só aparece para o administrador. */
 const NOVIDADES=[
+  {id:'2026-12-19a',dia:'2026-12-19',titulo:'Importar pedidos do iFood e líquido nos relatórios',itens:[
+    ['novo','Pedidos > Importar iFood: escolha uma ou mais planilhas do relatório de pedidos do Portal do iFood. Os pedidos entram concluídos e pagos, com o nº do iFood, sem repetir os que já estão na Gestão (o relatório não traz cliente nem produtos).'],
+    ['melhoria','Relatórios > Pedidos mostra o vendido bruto e o líquido (sem as taxas das plataformas), também por origem e no PDF. Nos pedidos importados, o líquido é o que o iFood informou.']]},
   {id:'2026-12-18k',dia:'2026-12-18',titulo:'Tela de login nova e Minha empresa em partes',itens:[
     ['novo','Tela de entrar no sistema renovada: foto grande ao lado (no celular, em cima), logo e nome da loja, botão para mostrar a senha e aviso de Caps Lock.'],
     ['novo','Minha empresa > Logo e imagens > Tela de login: escolha a foto e uma frase que aparecem na tela de entrar.',true],
