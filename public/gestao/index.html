@@ -323,7 +323,7 @@ input.ck{width:20px;height:20px;min-height:0;padding:0;accent-color:var(--ok);cu
 @media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mute);font-size:12.5px;font-weight:700}.stack td:empty{display:none}}
 @media(prefers-reduced-motion:reduce){.prod{transition:none}.prod:hover{transform:none}}
 .etop{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}.etop select{width:auto;flex:1 1 200px;max-width:320px}
-.eseg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;border-radius:14px;background:var(--panel);border:1px solid var(--line);margin-bottom:12px}
+.eseg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:4px;border-radius:14px;background:var(--panel);border:1px solid var(--line);margin-bottom:12px}
 .eseg button{border:0;background:none;color:var(--ink);font:inherit;font-weight:700;font-size:14px;border-radius:10px;min-height:44px;padding:6px 8px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;line-height:1.15;text-align:center}
 .eseg button b{font-size:12px;min-width:20px;height:20px;padding:0 6px;border-radius:99px;background:var(--line);display:inline-flex;align-items:center;justify-content:center}.eseg button b:empty{display:none}
 .eseg button.on{background:var(--ink);color:var(--bg)}.eseg button.on b{background:var(--acc);color:#fff}
@@ -335,6 +335,7 @@ input.ck{width:20px;height:20px;min-height:0;padding:0;accent-color:var(--ok);cu
 .ent .ead{display:flex;gap:8px;align-items:flex-start;font-size:14px;line-height:1.35}.ent .ead .i{width:16px;height:16px;flex:none;margin-top:2px;color:var(--mute)}
 .ent .etg{display:flex;gap:6px;flex-wrap:wrap}
 .ent details summary{cursor:pointer;font-size:13px;color:var(--mute)}.ent details ul{margin:6px 0 0}
+.rpar{margin:0;padding:0 0 0 22px;display:flex;flex-direction:column;gap:10px}.rpar li{padding-left:2px}.rpar li::marker{font-weight:800}.rpar .etg{margin-top:4px}
 .ent .eac{display:flex;gap:8px;align-items:center;padding-top:10px;border-top:1px solid var(--line)}.ent .eac .btn{min-height:42px}.ent .eac .prim{flex:1}
 @media(max-width:600px){.eseg button{flex-direction:column;gap:2px;font-size:13px}.etop{flex-wrap:nowrap}.etop select{flex:1 1 0;min-width:0;max-width:none}.etop .btn{padding:8px 12px;font-size:14px}}
 </style>
@@ -777,13 +778,15 @@ const bairroOpts=sel=>`<option value="">${bairrosCfg().length?'Escolha o bairro'
 const entregaUI=(px,o)=>{const e=o.tipoEntrega==='entrega';return `<div class="fg" style="margin-top:12px"><div><label for="${px}tp">Como o cliente recebe</label><select id="${px}tp"><option value="retirada">Retirada na loja</option><option value="entrega" ${e?'selected':''}>Entrega</option></select></div>
   <div data-ent ${e?'':'hidden'}><label for="${px}eg">Entregador</label><select id="${px}eg" data-busca><option value="">A definir</option>${entregadores().map(f=>`<option value="${esc(f.id)}" ${o.entregadorId===f.id?'selected':''}>${esc(f.nome)}</option>`).join('')}</select></div></div>
   <div class="fg" data-ent ${e?'':'hidden'}><div><label for="${px}br">Bairro (define a taxa)</label><select id="${px}br" data-busca>${bairroOpts(o.bairro)}</select></div>
-  <div class="sp2" style="min-width:0"><label for="${px}ed">Endereço de entrega</label><textarea id="${px}ed" style="min-height:56px">${esc(o.enderecoEntrega||'')}</textarea>${entregadores().length?'':'<p class="small muted" style="margin:4px 0 0">Para escolher o entregador, cadastre-o em <a href="#fornecedores">Fornecedores</a> com a categoria Entregador.</p>'}</div></div>`};
+  <div class="sp2" style="min-width:0"><label for="${px}ed">Endereço de entrega</label><textarea id="${px}ed" style="min-height:56px">${esc(o.enderecoEntrega||'')}</textarea><p class="small" id="${px}rz" hidden style="margin:6px 0 0;padding:8px 10px;border-radius:8px;background:color-mix(in srgb,var(--acc) 10%,transparent)"></p>${entregadores().length?'':'<p class="small muted" style="margin:4px 0 0">Para escolher o entregador, cadastre-o em <a href="#fornecedores">Fornecedores</a> com a categoria Entregador.</p>'}</div></div>`};
 function bindEntrega(px,cli){const fr=()=>$(px==='ox'?'#of':px==='qx'?'#qfr':'#__');const poe=v=>{const f=fr();if(!f||f.disabled)return;const n=v?num(v).toFixed(2).replace('.',','):'';if(f.value===n)return;f.value=n;f.dispatchEvent(new Event('input'))};
   const taxa=()=>{const b=$('#'+px+'br');if(fr())poe(b&&b.value?taxaBairro(b.value):0)};
   const auto=()=>{const b=$('#'+px+'br');if(b&&!b.value){const a=achaBairro(val(px+'ed'));if(a){b.value=bairrosCfg().find(x=>x.nome===a)?a:'';if(b.value)taxa()}}};
   const up=()=>{const e=$('#'+px+'tp').value==='entrega';document.querySelectorAll('#md [data-ent]').forEach(x=>x.hidden=!e);if(e&&!val(px+'ed').trim()){const c=byId('clientes',$(cli)?.value);if(c?.endereco)$('#'+px+'ed').value=c.endereco}if(e)auto();if(!e&&$('#'+px+'br')?.value){$('#'+px+'br').value=''}if(!e)poe(0)};
   $('#'+px+'br').addEventListener('change',taxa);$('#'+px+'ed').addEventListener('change',auto);
-  $('#'+px+'tp').addEventListener('change',up);$(cli)?.addEventListener('change',()=>{if($('#'+px+'tp').value==='entrega')up()})}
+  $('#'+px+'tp').addEventListener('change',up);$(cli)?.addEventListener('change',()=>{if($('#'+px+'tp').value==='entrega')up()});
+  const ids=px==='ox'?['oe','ohr']:px==='qx'?['qe','qh']:null;let tz;const perto=()=>{clearTimeout(tz);tz=setTimeout(()=>pertoAviso(px,ids,$(cli)?.value||'').catch(()=>{}),700)};
+  if(ids){[px+'ed',px+'br',px+'tp',...ids,cli.slice(1)].forEach(i=>$('#'+i)?.addEventListener('change',perto));perto()}}
 const lerEntrega=px=>{const tp=$('#'+px+'tp').value;return {tipoEntrega:tp,entregadorId:tp==='entrega'?$('#'+px+'eg').value:'',enderecoEntrega:tp==='entrega'?val(px+'ed'):'',bairro:tp==='entrega'?$('#'+px+'br').value:''}};
 const entregaTxt=o=>o.tipoEntrega==='plataforma'?'Entrega pelo '+platNome(o):o.tipoEntrega==='entrega'?'Entrega'+(o.enderecoEntrega?': '+o.enderecoEntrega.replace(/\n/g,', '):''):o.tipoEntrega==='retirada'?'Retirada na loja':'';
 const entregadorNome=o=>o.tipoEntrega==='entrega'&&o.entregadorId?byId('fornecedores',o.entregadorId)?.nome||'':'';
@@ -1038,8 +1041,99 @@ VIEWS.guia={
   }
 };
 
+/* ---------- ROTAS: saídas do dia (loja é sempre o ponto de partida) ---------- */
+const ROTA_PAD={raio:2,antes:30,max:4,vel:25,fator:1.4,parada:5,carregar:10,asap:50};
+const distKm=(a,b)=>{const R=6371,r=x=>x*Math.PI/180;const dl=r(b.lat-a.lat),dn=r(b.lon-a.lon);const h=Math.sin(dl/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.min(1,Math.sqrt(h)))};
+// km de rua (linha reta × fator) e minutos de moto/carro
+const kmRua=(a,b,c)=>distKm(a,b)*c.fator;const minRua=(a,b,c)=>kmRua(a,b,c)/c.vel*60;
+function permuta(l){if(l.length<=1)return [l];const r=[];l.forEach((x,i)=>permuta([...l.slice(0,i),...l.slice(i+1)]).forEach(p=>r.push([x,...p])));return r}
+// avalia uma ordem de paradas: horário de saída que faz todos chegarem entre (prazo−antes) e prazo
+function avaliaOrdem(ord,loja,c){let t=0,km=0,pt=loja;const off=[];ord.forEach(x=>{t+=minRua(pt,x,c);km+=kmRua(pt,x,c);off.push(t);t+=c.parada;pt=x});
+  const M=60000;let sMax=Infinity,sMin=-Infinity;ord.forEach((x,i)=>{sMax=Math.min(sMax,x.prazo-off[i]*M);sMin=Math.max(sMin,x.prazo-c.antes*M-off[i]*M)});
+  const volta=minRua(pt,loja,c);return {ok:sMin<=sMax+1,saida:sMax,off,km:km+kmRua(pt,loja,c),dur:t+volta}}
+function melhorOrdem(l,loja,c,exigeOk=true){const cand=l.length<=6?permuta(l):[vizinho(l,loja,c)];let best=null;
+  cand.forEach(o=>{const a=avaliaOrdem(o,loja,c);if(exigeOk&&!a.ok)return;if(!best||(a.ok&&!best.a.ok)||(a.ok===best.a.ok&&(a.km<best.a.km-0.05||(Math.abs(a.km-best.a.km)<=0.05&&a.saida>best.a.saida))))best={o,a}});return best}
+function vizinho(l,loja,c){const r=[],rest=[...l];let pt=loja;while(rest.length){let bi=0;rest.forEach((x,i)=>{if(distKm(pt,x)<distKm(pt,rest[bi]))bi=i});pt=rest.splice(bi,1)[0];r.push(pt)}return r}
+/* itens: [{id,lat,lon,prazo(ms),grupo?}] — grupo = saída já fechada (entregador pegou), não mistura.
+   devolve [{ids,saida,chegadas,km,dur,fixa}] em ordem de saída */
+function planejarSaidas(itens,loja,cfg){const c={...ROTA_PAD,...(cfg||{})};const out=[];
+  const fixos={};itens.filter(x=>x.grupo).forEach(x=>(fixos[x.grupo]=fixos[x.grupo]||[]).push(x));
+  Object.values(fixos).forEach(g=>{const b=melhorOrdem(g,loja,c,false);out.push({o:b.o,a:b.a,fixa:true})});
+  const livres=itens.filter(x=>!x.grupo).sort((a,b)=>a.prazo-b.prazo);const usado=new Set();
+  livres.forEach(s=>{if(usado.has(s.id))return;usado.add(s.id);let g=[s];let b=melhorOrdem(g,loja,c,false);
+    for(;;){if(g.length>=c.max)break;let melhor=null;
+      livres.forEach(x=>{if(usado.has(x.id))return;if(!g.some(y=>kmRua(x,y,c)<=c.raio*c.fator))return;
+        const nb=melhorOrdem([...g,x],loja,c,true);if(!nb)return;const extra=nb.a.km-b.a.km;
+        // sozinho faria ida e volta: só junta se o desvio for menor que a viagem separada
+        if(extra>=2*kmRua(loja,x,c))return;if(!melhor||extra<melhor.extra)melhor={x,nb,extra}});
+      if(!melhor)break;g.push(melhor.x);usado.add(melhor.x.id);b=melhor.nb}
+    out.push({o:b.o,a:b.a,fixa:false})});
+  return out.map(({o,a,fixa})=>({ids:o.map(x=>x.id),saida:a.saida,chegadas:a.off.map(m=>a.saida+m*60000),km:a.km,dur:a.dur,ok:a.ok,fixa})).sort((x,y)=>x.saida-y.saida)}
+const rotaCfg=()=>({...ROTA_PAD,...(EMP.rotas||{})});
+const hm=ts=>{const d=new Date(ts);return pad(d.getHours())+':'+pad(d.getMinutes())};
+const kmTxt=k=>k<1?Math.round(k*100)*10+' m':String(+k.toFixed(1)).replace('.',',')+' km';
+/* endereço → ponto no mapa (OpenStreetMap). Fica no pedido (p.geo) e num cache do aparelho */
+const GEO={c:null,p:null,ult:0,rod:false,off:false};
+const geoCache=()=>{if(!GEO.c){try{GEO.c=JSON.parse(localStorage.getItem('dg-geo')||'{}')}catch{GEO.c={}}}return GEO.c};
+const geoGuarda=()=>{try{const c=geoCache(),k=Object.keys(c);if(k.length>800)k.slice(0,k.length-800).forEach(x=>delete c[x]);localStorage.setItem('dg-geo',JSON.stringify(c))}catch{}};
+const cidadeLoja=()=>[EMP.end?.cidade,EMP.end?.uf].filter(Boolean).join(', ');
+const endLoja=()=>{const e=EMP.end||{};return e.rua?[e.rua+(e.numero?', '+e.numero:''),e.bairro,e.cidade,e.uf].filter(Boolean).join(', '):String(EMP.endereco||'').replace(/\n/g,', ').trim()};
+const endPed=p=>String(p.enderecoEntrega||byId('clientes',p.clienteId)?.endereco||'').replace(/\s*\n\s*/g,', ').trim();
+const geoChave=(end,b)=>normB([end,b,cidadeLoja()].filter(Boolean).join(' | '));
+const boxLoja=g=>g?[g.lon-0.4,g.lat+0.4,g.lon+0.4,g.lat-0.4].map(x=>x.toFixed(4)).join(','):'';
+async function nomi(q,box){const w=GEO.ult+1100-Date.now();if(w>0)await new Promise(r=>setTimeout(r,w));GEO.ult=Date.now();
+  const r=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=br&accept-language=pt-BR&q='+encodeURIComponent(q)+(box?'&viewbox='+box+'&bounded=1':''));
+  if(!r.ok)throw new Error('mapa '+r.status);const j=await r.json();return j[0]?{lat:+j[0].lat,lon:+j[0].lon}:null}
+// tenta rua + número, depois só a rua, depois só o bairro (ap = quanto é aproximado)
+function geoBusca(end,b,box){const k=geoChave(end,b),c=geoCache();if(k in c)return Promise.resolve(c[k]);
+  const run=async()=>{if(k in c)return c[k];if(GEO.off)return null;const cid=cidadeLoja();const pt=end.split(',').map(s=>s.trim()).filter(Boolean);const rua=pt[0]||'';const nro=pt.slice(1).find(s=>/^(n[º°o.]?\s*)?\d+[a-z]?$/i.test(s))?.replace(/\D+/,'')||'';
+    const ts=[[[rua+(nro?', '+nro:''),b,cid],0],[[rua,b,cid],1],[[rua,cid],1],[[b,cid],2]].map(([l,ap])=>[l.filter(Boolean).join(', '),ap]);const vis=new Set();let r=null;
+    for(const [q,ap] of ts){if(!q||q===cid||vis.has(q))continue;vis.add(q);try{const g=await nomi(q,box);if(g){r={...g,ap};break}}catch{GEO.off=true;return null}}
+    c[k]=r;geoGuarda();return r};
+  return GEO.p=(GEO.p||Promise.resolve()).then(run,run)}
+const geoLojaSync=()=>{const e=endLoja();return e?geoCache()[geoChave(e,'')]||null:null};
+const geoLoja=()=>endLoja()?geoBusca(endLoja(),'',''):Promise.resolve(null);
+const geoPed=p=>{const end=endPed(p);if(!end)return null;const k=geoChave(end,p.bairro||'');return p.geo&&p.geo.k===k?p.geo:geoCache()[k]||null};
+const ehRota=p=>p.tipoEntrega==='entrega'&&etapaDe(p)!=='entregue';
+// prazo combinado com o cliente; pedido do site "o quanto antes" = hora do pedido + tempo padrão
+const prazoEnt=p=>tsDe(p.entrega,p.hora||temposCfg().encHora)+(p.delivery?.canal==='site'&&p.delivery.agendado===false?rotaCfg().asap*60000:0);
+async function geoPendentes(){if(GEO.rod||GEO.off)return;GEO.rod=true;let mud=false;
+  try{const loja=await geoLoja();if(!loja){if(!GEO.off&&endLoja())mud=true;return}const box=boxLoja(loja);const t=today(),lim=addDays(t,3);
+    const ps=S.pedidos.filter(p=>ehRota(p)&&p.entrega>=t&&p.entrega<=lim&&endPed(p)&&!geoPed(p));
+    for(const p of ps){const end=endPed(p),k=geoChave(end,p.bairro||'');const had=k in geoCache();const g=await geoBusca(end,p.bairro||'',box);if(GEO.off)break;
+      if(g){mud=mud||!had;const f=byId('pedidos',p.id);if(f&&f.geo?.k!==k&&endPed(f)===end)try{await save('pedidos',{...f,geo:{lat:g.lat,lon:g.lon,ap:g.ap,k}})}catch{}}}}
+  finally{GEO.rod=false;if(mud&&['entregas','producao'].includes(cur))refresh()}}
+const PLANO={};
+function planoDia(dia){const loja=geoLojaSync();const c=rotaCfg();const ps=S.pedidos.filter(p=>ehRota(p)&&p.entrega===dia);
+  const sig=JSON.stringify([loja,c,ps.map(p=>[p.id,prazoEnt(p),geoPed(p),p.saidaId||'',p.entregadorId||''])]);
+  if(PLANO[dia]?.sig===sig)return PLANO[dia];
+  const com=loja?ps.filter(p=>geoPed(p)):[];const sem=ps.filter(p=>!com.includes(p));
+  const sd=loja?planejarSaidas(com.map(p=>{const g=geoPed(p);return {id:p.id,lat:g.lat,lon:g.lon,prazo:prazoEnt(p),grupo:p.entregadorId?p.entregadorId+'|'+(p.saidaId||p.id):''}}),loja,c):[];
+  const por={};sd.forEach((s,i)=>{s.n=i+1;s.ids.forEach((id,j)=>por[id]={s,i:j})});
+  return PLANO[dia]={sig,saidas:sd,sem,por,loja}}
+// saída do pedido: número, horário de sair e até quando a produção precisa deixar pronto
+function saidaDe(p){if(!ehRota(p)||!p.entrega)return null;const r=planoDia(p.entrega).por[p.id];if(!r)return null;const c=rotaCfg();
+  const prontoAte=r.s.saida-c.carregar*60000;const prep=Math.max(0,...(p.itens||[]).map(i=>num(byId('produtos',i.produtoId)?.tempoPreparo)));
+  return {n:r.s.n,pos:r.i+1,tot:r.s.ids.length,saida:r.s.saida,prontoAte,comecarAte:prep?prontoAte-prep*60000:null,chegada:r.s.chegadas[r.i],s:r.s}}
+const ordProd=p=>{const z=etapaDe(p)!=='pronto'&&etapaDe(p)!=='entregue'?saidaDe(p):null;return z?z.prontoAte:p.entrega?tsDe(p.entrega,p.hora||'23:59'):9e15};
+const linkRota=ps=>{const cid=cidadeLoja();const e=p=>[endPed(p),p.bairro,cid].filter(Boolean).join(', ');const l=ps.map(e);
+  return 'https://www.google.com/maps/dir/?api=1&travelmode=driving&origin='+encodeURIComponent(endLoja())+'&destination='+encodeURIComponent(l[l.length-1])+(l.length>1?'&waypoints='+encodeURIComponent(l.slice(0,-1).join('|')):'')};
+function rotasModal(){const c=rotaCfg();const f=(id,lab,v,ex='')=>field(id,lab,String(v).replace('.',','),'text','inputmode="decimal" '+ex);
+  openModal(`<h2>Regras das saídas</h2><p class="muted" style="margin-top:-6px">A loja é sempre o ponto de partida. O sistema junta entregas perto uma da outra e com horário parecido numa mesma saída.</p>
+   <div class="fg">${f('rzr','Distância para ir junto (km)',c.raio)}${f('rza','Pode chegar antes do combinado (min)',c.antes)}</div>
+   <div class="fg">${f('rzm','Máximo de pedidos por saída',c.max)}${f('rzv','Velocidade média na cidade (km/h)',c.vel)}</div>
+   <div class="fg">${f('rzc','Tempo para separar e carregar (min)',c.carregar)}${f('rzp','Tempo em cada parada (min)',c.parada)}</div>
+   <div class="fg">${f('rzs','Pedido do site "o quanto antes": entregar em (min)',c.asap)}</div>
+   <div class="acts"><button class="btn g" id="rzx">Cancelar</button><button class="btn" id="rzok">Salvar regras</button></div>`,()=>{$('#rzx').onclick=closeModal;
+    $('#rzok').onclick=async()=>{const g=(id,min,d)=>{const v=num(val(id));return v>=min?v:d};const rotas={raio:g('rzr',0.1,2),antes:g('rza',0,30),max:Math.round(g('rzm',1,4)),vel:g('rzv',5,25),carregar:g('rzc',0,10),parada:g('rzp',0,5),asap:g('rzs',10,50)};
+      try{await salvaEmpresa({...EMP,rotas});closeModal();refresh();toast('Regras das saídas salvas')}catch{}}})}
+// aviso na encomenda: já existe entrega perto no mesmo dia
+async function pertoAviso(px,ids,cid){const el=$('#'+px+'rz');if(!el||!ids)return;el.hidden=true;const end=val(px+'ed').replace(/\s*\n\s*/g,', ').trim(),b=$('#'+px+'br')?.value||'',dia=val(ids[0]);
+  if($('#'+px+'tp').value!=='entrega'||end.length<5||!dia)return;const loja=await geoLoja();if(!loja)return;const g=await geoBusca(end,b,boxLoja(loja));if(!g||!document.body.contains(el))return;
+  const c=rotaCfg();const l=S.pedidos.filter(p=>ehRota(p)&&p.entrega===dia&&!(cid&&p.clienteId===cid)).map(p=>({p,g:geoPed(p)})).filter(x=>x.g).map(x=>({...x,d:distKm(g,x.g)})).filter(x=>x.d<=c.raio).sort((a,b)=>a.d-b.d).slice(0,3);
+  if(!l.length)return;el.innerHTML='<b>Já tem entrega perto neste dia:</b> '+l.map(x=>esc('#'+numPed(x.p)+' '+clienteNome(x.p)+(x.p.hora?' às '+x.p.hora:'')+' ('+kmTxt(x.d)+')')).join(' · ')+'. Combinar um horário parecido economiza uma viagem.';el.hidden=false}
 /* ---------- ENTREGAS (entregador) ---------- */
-const etg={sel:'',aba:'livres',q:''};
+const etg={sel:'',aba:'saidas',q:'',dia:''};
 const ehEntregador=()=>meuAcesso()?.perfil==='entregador';
 function bairrosModal(){let L=bairrosCfg().map(b=>({...b}));
   const draw=()=>`<div style="display:flex;align-items:center;gap:10px"><h2 class="grow" style="margin:0">Taxa de entrega por bairro</h2><button class="btn l s bmais" id="bzadd" type="button" title="Adicionar bairro" aria-label="Adicionar bairro">+</button></div><p class="muted" style="margin-top:-6px">Escolhendo o bairro na encomenda, a taxa entra sozinha. É também o valor de cada entrega no relatório do entregador.</p>
@@ -1158,9 +1252,32 @@ function integModal(c){const novo=!c.id;const pl=c.plataforma||'ifood';const r=c
 
 VIEWS.entregas={
   shell:()=>{const fixo=ehEntregador();const a=meuAcesso();const eu=fixo?byId('fornecedores',a.entregadorId)?.nome:'';return `<div class="bar"><div class="grow"><h1>${fixo?'Minhas entregas':'Entregas'}</h1><p class="sub" style="margin:0">${fixo?(eu?'Olá, '+esc(eu.split(' ')[0])+'! Pegue as entregas que vai levar.':''):'Pedidos com entrega e quem está levando cada um.'}</p></div></div>${fixo?'':`<div class="etop"><select id="etsel" aria-label="Entregador"><option value="">Todos os entregadores</option>${entregadores().map(f=>`<option value="${esc(f.id)}" ${etg.sel===f.id?'selected':''}>${esc(f.nome)}</option>`).join('')}</select>${meuPerfil()==='admin'?'<button class="btn g" id="etbz">Taxas por bairro</button>':''}</div>`}
-   <div class="eseg" id="etch" role="tablist">${[['livres','Para pegar'],['minhas',fixo?'Comigo':'Com entregador'],['hoje','Entregues hoje']].map(([k,n])=>`<button type="button" role="tab" class="${etg.aba===k?'on':''}" aria-selected="${etg.aba===k}" data-k="${k}"><span>${n}</span><b data-c="${k}"></b></button>`).join('')}</div><input id="etq" type="search" enterkeyhint="search" placeholder="Buscar nº, cliente, bairro, produto…" value="${esc(etg.q)}" aria-label="Buscar entrega por número, cliente, telefone, bairro, endereço ou produto"><div id="etl"></div>`},
+   <div class="eseg" id="etch" role="tablist">${[['saidas','Saídas'],['livres','Para pegar'],['minhas',fixo?'Comigo':'Com entregador'],['hoje','Entregues']].map(([k,n])=>`<button type="button" role="tab" class="${etg.aba===k?'on':''}" aria-selected="${etg.aba===k}" data-k="${k}"><span>${n}</span><b data-c="${k}"></b></button>`).join('')}</div><input id="etq" type="search" enterkeyhint="search" placeholder="Buscar nº, cliente, bairro, produto…" value="${esc(etg.q)}" aria-label="Buscar entrega por número, cliente, telefone, bairro, endereço ou produto"><div id="etl"></div>`},
   bind(){const s=$('#etsel');if(s)s.onchange=e=>{etg.sel=e.target.value;this.fill()};const bz=$('#etbz');if(bz)bz.onclick=bairrosModal;let tq;$('#etq').oninput=e=>{clearTimeout(tq);tq=setTimeout(()=>{etg.q=e.target.value;this.fill()},200)};
     $('#etch').querySelectorAll('button').forEach(b=>b.onclick=()=>{etg.aba=b.dataset.k;$('#etch').querySelectorAll('button').forEach(x=>{x.classList.toggle('on',x===b);x.setAttribute('aria-selected',String(x===b))});this.fill()})},
+  saidas(eid,fixo){const c=rotaCfg(),t=today(),agora=Date.now();const dia=etg.dia||t;const pl=planoDia(dia);const amanha=addDays(t,1);
+    const dias=`<div class="chips" id="etdia" style="margin:0 0 10px">${[[t,'Hoje'],[amanha,'Amanhã']].map(([d,n])=>`<button class="chip ${dia===d?'on':''}" data-d="${d}">${n} <span class="muted small">${S.pedidos.filter(p=>ehRota(p)&&p.entrega===d).length||''}</span></button>`).join('')}${meuPerfil()==='admin'?'<button class="chip" id="etrz" style="margin-left:auto">Regras das saídas</button>':''}</div>`;
+    let h='';
+    if(!endLoja())h=vazio('pin','Falta o endereço da loja','A loja é o ponto de partida das saídas. '+(meuPerfil()==='admin'?'Cadastre o endereço em <a href="#empresa">Minha empresa</a>.':'Peça ao administrador para cadastrar o endereço da loja.'));
+    else if(!pl.loja)h=vazio('pin',GEO.off?'Não foi possível abrir o mapa agora':'Localizando a loja no mapa…',GEO.off?'Confira a internet e abra a tela de novo.':'Isso leva alguns segundos só na primeira vez.');
+    else if(!pl.saidas.length&&!pl.sem.length)h=vazio('check','Nenhuma entrega '+(dia===t?'hoje':'amanhã'),'As encomendas com entrega aparecem aqui agrupadas em saídas.');
+    else{const vis=pl.saidas.filter(s=>!fixo||!s.fixa||byId('pedidos',s.ids[0])?.entregadorId===eid);
+      h=`<p class="small muted" style="margin:0 0 10px">Saindo da loja. Pedidos a até ${String(c.raio).replace('.',',')} km um do outro e com horário parecido vão na mesma saída, já na melhor ordem.</p><div class="elist">${vis.map(s=>{const ps=s.ids.map(id=>byId('pedidos',id)).filter(Boolean);const pr=ps.filter(p=>etapaDe(p)==='pronto').length;const dono=ps.find(p=>p.entregadorId)?.entregadorId||'';
+        const st=dono?`<span class="tag ok">${dono===eid&&fixo?'Com você':'Com '+esc((byId('fornecedores',dono)?.nome||'entregador').split(' ')[0])}</span>`:pr===ps.length?'<span class="tag ok">Pronta para sair</span>':`<span class="tag ${s.saida-c.carregar*60000<agora?'warn':'no'}">${pr} de ${ps.length} pronto${ps.length===1?'':'s'}</span>`;
+        const atr=!dono&&s.saida<agora;
+        const pode=!dono&&pr===ps.length&&(fixo||eid);
+        return `<div class="card ent" data-sd="${esc(s.ids.join(','))}"><div class="eh"><span class="enum">Saída ${s.n}</span><span class="enm">Sair às ${hm(s.saida)}</span>${st}</div>
+         <div class="small muted">${qtdTxt(ps.length,'parada','paradas')} · ${kmTxt(s.km)} ida e volta · volta ~${hm(s.saida+s.dur*60000)}${atr?' · <b style="color:var(--warn)">passou da hora de sair</b>':''}${!s.ok?' · <b style="color:var(--warn)">não dá para chegar no horário combinado de todos</b>':''}</div>
+         <ol class="rpar">${ps.map((p,i)=>{const g=geoPed(p);const cobrar=Math.max(0,num(p.valor)-num(p.pago));const e=etapaDe(p);return `<li><div><b>#${esc(numPed(p))}</b> ${esc(clienteNome(p))}</div><div class="small">${esc(endPed(p))}${p.bairro?' · <b>'+esc(p.bairro)+'</b>':''}</div>
+           <div class="etg"><span class="tag no">Chega ~${hm(s.chegadas[i])}</span><span class="tag ${s.chegadas[i]>prazoEnt(p)+60000?'warn':'no'}">Combinado ${hm(prazoEnt(p))}</span>${e!=='pronto'?`<span class="tag warn">${esc(ETAPAS.find(x=>x[0]===e)?.[1]||'')}</span>`:''}${cobrar>0.004&&!['ifood','keeta'].includes(origemDe(p))?`<span class="tag warn">Cobrar ${brl(cobrar)}</span>`:''}${g?.ap?'<span class="tag no">Local aproximado</span>':''}</div></li>`}).join('')}</ol>
+         <div class="eac"><a class="btn g" target="_blank" rel="noopener noreferrer" href="${esc(linkRota(ps))}"><svg class="i"><use href="#i-pin"/></svg>Rota no Maps</a>${pode?`<button class="btn prim" data-ps>${fixo?'Pegar saída':'Passar para '+esc((byId('fornecedores',eid)?.nome||'').split(' ')[0])}</button>`:''}</div></div>`}).join('')}</div>`
+       +(pl.sem.length?`<div class="card" style="margin-top:12px;padding:12px 16px"><b>Sem localização no mapa</b><p class="small muted" style="margin:4px 0 8px">Confira o endereço destes pedidos. Eles ficam fora das saídas até o mapa achar o lugar.</p><ul class="list small">${pl.sem.map(p=>`<li><span><b>#${esc(numPed(p))}</b> ${esc(clienteNome(p))}<br><span class="muted">${esc(endPed(p)||'Sem endereço')}${p.bairro?' · '+esc(p.bairro):''}</span></span><span class="tag no">${esc(p.hora||'')}</span></li>`).join('')}</ul></div>`:'')}
+    $('#etl').innerHTML=dias+h;
+    $('#etdia').querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{etg.dia=b.dataset.d;this.fill()});const rz=$('#etrz');if(rz)rz.onclick=rotasModal;
+    $('#etl').querySelectorAll('[data-ps]').forEach(b=>b.onclick=async()=>{const ids=b.closest('[data-sd]').dataset.sd.split(',');const ps=ids.map(id=>byId('pedidos',id)).filter(Boolean);
+      if(ps.some(p=>p.entregadorId&&p.entregadorId!==eid)){toast('Outro entregador já pegou um pedido desta saída.');return}b.disabled=true;const sid='s'+Date.now().toString(36);
+      try{for(const p of ps)await save('pedidos',{...p,entregadorId:eid,saidaId:sid,pegaEm:Date.now(),...(!num(p.taxaEntrega)&&taxaEnt(p)?{taxaEntrega:taxaEnt(p)}:{})});etg.aba='minhas';toast('Saída com '+(fixo?'você':byId('fornecedores',eid)?.nome||'o entregador'));refresh()}catch{b.disabled=false}});
+    geoPendentes()},
   fill(){const a=meuAcesso();const fixo=ehEntregador();const eid=fixo?a.entregadorId:etg.sel;
     if(fixo&&!eid){$('#etl').innerHTML=vazio('forn','Seu cadastro de entregador ainda não foi ligado','Peça ao administrador para ligar seu acesso ao seu cadastro de entregador.');return}
     const t=today();const ents=S.pedidos.filter(p=>p.tipoEntrega==='entrega');
@@ -1168,7 +1285,9 @@ VIEWS.entregas={
     const emProd=ents.filter(p=>['fila','preparo'].includes(etapaDe(p))&&!p.entregadorId).length;
     const grp={livres:ents.filter(p=>etapaDe(p)==='pronto'&&!p.entregadorId),minhas:ents.filter(p=>etapaDe(p)!=='entregue'&&p.entregadorId&&(!eid||p.entregadorId===eid)),hoje:ents.filter(p=>etapaDe(p)==='entregue'&&p.entregueEm===t&&(!eid||p.entregadorId===eid))};
     Object.entries(grp).forEach(([k,l])=>{const c=$('#etch [data-c="'+k+'"]');if(c)c.textContent=l.length?String(l.length):''});
-    const l=grp[etg.aba].filter(acha).sort((x,y)=>((x.entrega||'9')+(x.hora||'')).localeCompare((y.entrega||'9')+(y.hora||'')));
+    {const c=$('#etch [data-c="saidas"]');if(c){const n=planoDia(t).saidas.filter(s=>!s.fixa).length;c.textContent=n?String(n):''}}
+    $('#etq').hidden=etg.aba==='saidas';if(etg.aba==='saidas')return this.saidas(eid,fixo);geoPendentes();
+    const ordE=p=>{const z=saidaDe(p);return z?z.chegada:p.entrega?tsDe(p.entrega,p.hora||'23:59'):9e15};const l=grp[etg.aba].filter(acha).sort((x,y)=>ordE(x)-ordE(y));
     const totHoje=grp.hoje.reduce((s,p)=>s+taxaEnt(p),0);
     $('#etl').innerHTML=(etg.aba==='hoje'&&l.length?`<div class="card eres"><span><b>${qtdTxt(l.length,'entrega','entregas')}</b> hoje</span>${veTotais()?`<span>Valor das entregas <b>${brl(totHoje)}</b></span>`:''}</div>`:'')+(l.length?`<div class="elist">${l.map(p=>{const c=byId('clientes',p.clienteId);const end=p.enderecoEntrega||c?.endereco||'';const cobrar=Math.max(0,num(p.valor)-num(p.pago));const e=etapaDe(p);const meu=fixo&&p.entregadorId===eid;
       const its=p.itens||[];
@@ -1177,7 +1296,7 @@ VIEWS.entregas={
       return `<div class="card ent" data-id="${esc(p.id)}">
        <div class="eh"><span class="enum">#${esc(numPed(p))}</span><span class="enm" title="${esc(clienteNome(p))}">${esc(clienteNome(p))}</span><span class="tag ${p.entrega<t&&e!=='entregue'?'warn':p.entrega===t?'ok':''}">${p.entrega===t?'Hoje':esc(fdate(p.entrega||''))}${p.hora?' '+esc(p.hora):''}</span></div>
        <div class="ead"><svg class="i"><use href="#i-pin"/></svg><span>${end?esc(endL):'<span class="muted">Sem endereço</span>'}${temB?' · <b>'+esc(p.bairro)+'</b>':''}</span></div>
-       <div class="etg">${cobrar>0.004&&!['ifood','keeta'].includes(origemDe(p))?`<span class="tag warn">Cobrar ${brl(cobrar)}</span>`:'<span class="tag ok">Já pago</span>'}<span class="tag no">Entrega ${brl(taxaEnt(p))}</span>${!fixo&&p.entregadorId?`<span class="tag no">${esc(entregadorNome(p)||'')}</span>`:''}${etg.aba==='minhas'?`<span class="tag no">${esc(ETAPAS.find(x=>x[0]===e)?.[1]||'')}</span>`:''}${integTag(p)}</div>
+       <div class="etg">${cobrar>0.004&&!['ifood','keeta'].includes(origemDe(p))?`<span class="tag warn">Cobrar ${brl(cobrar)}</span>`:'<span class="tag ok">Já pago</span>'}<span class="tag no">Entrega ${brl(taxaEnt(p))}</span>${!fixo&&p.entregadorId?`<span class="tag no">${esc(entregadorNome(p)||'')}</span>`:''}${(z=>z?`<span class="tag no">Saída ${z.n}${z.tot>1?' · '+z.pos+'ª parada':''}</span>`:'')(saidaDe(p))}${etg.aba==='minhas'?`<span class="tag no">${esc(ETAPAS.find(x=>x[0]===e)?.[1]||'')}</span>`:''}${integTag(p)}</div>
        ${its.length?`<details><summary>${qtdTxt(its.length,'produto','produtos')}: ${esc(its.slice(0,2).map(i=>i.nome).join(', '))}${its.length>2?'…':''}</summary><ul class="list small">${its.map(i=>`<li><span>${fmtQ(i.qtd)}× ${esc(i.nome)}</span></li>`).join('')}</ul></details>`:''}
        ${end||tel||prim?`<div class="eac">${end?`<a class="btn g" target="_blank" rel="noopener noreferrer" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(endL+(temB?', '+p.bairro:''))}"><svg class="i"><use href="#i-pin"/></svg>Mapa</a>`:''}${tel?waIco(tel,ola(nomeOla(p))+'Sou o entregador da '+(EMP.nome||'doceria')+'. Estou a caminho com o seu pedido!'):''}${prim}</div>`:''}
       </div>`}).join('')}</div>`
@@ -1185,7 +1304,7 @@ VIEWS.entregas={
     if(etg.aba==='livres'&&!fixo&&!eid&&l.length)$('#etl').insertAdjacentHTML('afterbegin','<p class="small muted" style="margin:0 0 10px">Escolha um entregador no alto para passar entregas para ele.</p>');
     const pid=b=>b.closest('[data-id]').dataset.id;
     $('#etl').querySelectorAll('[data-pg]').forEach(b=>b.onclick=async()=>{const p=byId('pedidos',pid(b));if(!p)return;if(p.entregadorId&&p.entregadorId!==eid){toast('Outro entregador já pegou esta entrega.');return}b.disabled=true;try{await save('pedidos',{...p,entregadorId:eid,pegaEm:Date.now(),...(!num(p.taxaEntrega)&&taxaEnt(p)?{taxaEntrega:taxaEnt(p)}:{})});toast('Entrega com '+(fixo?'você':byId('fornecedores',eid)?.nome||'o entregador'))}catch{b.disabled=false}});
-    $('#etl').querySelectorAll('[data-sl]').forEach(b=>b.onclick=()=>{const p=byId('pedidos',pid(b));if(integ(p)&&p.externo.despachadoEm){toast('O '+platNome(p)+' já foi avisado que o pedido saiu. Não dá para soltar.');return}confirmar('Soltar esta entrega? Ela volta para "Para pegar".',async()=>{await save('pedidos',{...p,entregadorId:'',pegaEm:''})},'Soltar')});
+    $('#etl').querySelectorAll('[data-sl]').forEach(b=>b.onclick=()=>{const p=byId('pedidos',pid(b));if(integ(p)&&p.externo.despachadoEm){toast('O '+platNome(p)+' já foi avisado que o pedido saiu. Não dá para soltar.');return}confirmar('Soltar esta entrega? Ela volta para "Para pegar".',async()=>{await save('pedidos',{...p,entregadorId:'',pegaEm:'',saidaId:''})},'Soltar')});
     $('#etl').querySelectorAll('[data-ok]').forEach(b=>b.onclick=()=>{const id=pid(b);confirmar('Marcar o pedido como entregue?',async()=>{await moverPedido(id,'entregue');toast('Entrega registrada')},'Entregue')});
   }
 };
@@ -3158,11 +3277,11 @@ const tsDe=(d,h)=>new Date(d+'T'+(h||'00:00')+':00').getTime();
 // prazo do pedido: {tipo:'rapido'|'encomenda', fim, ini, nivel:'ok'|'atn'|'atr', txt}
 function prazoPed(p,agora=Date.now()){const e=etapaDe(p);if(e==='entregue')return null;const T=temposCfg();const o=origemDe(p);
   if(o==='encomenda'||(!['loja','mesa','ifood','keeta'].includes(o))){if(!p.entrega)return null;
-    const fim=tsDe(p.entrega,p.hora||T.encHora);const ini=fim-num(T.encAnte)*3600000;
+    const sz=e!=='pronto'?saidaDe(p):null;const fim=sz?sz.prontoAte:tsDe(p.entrega,p.hora||T.encHora);const ini=fim-num(T.encAnte)*3600000;
     if(e==='pronto')return agora>fim?{nivel:'atr',txt:'Entrega passou há '+fmtMin((agora-fim)/60000)}:null;
-    if(agora>fim)return {nivel:'atr',txt:'Atrasado '+fmtMin((agora-fim)/60000)};
-    if(e==='fila'&&agora>=ini)return {nivel:'atn',txt:'Começar a produzir · entrega em '+fmtMin((fim-agora)/60000)};
-    if(e==='preparo'&&fim-agora<=Math.max(30,num(T.encAnte)*60*0.25)*60000)return {nivel:'atn',txt:'Entrega em '+fmtMin((fim-agora)/60000)};
+    if(agora>fim)return {nivel:'atr',txt:(sz?'Passou do pronto até · ':'Atrasado ')+fmtMin((agora-fim)/60000)};
+    if(e==='fila'&&agora>=ini)return {nivel:'atn',txt:(sz?'Começar a produzir':'Começar a produzir · entrega em '+fmtMin((fim-agora)/60000))};
+    if(e==='preparo'&&fim-agora<=Math.max(30,num(T.encAnte)*60*0.25)*60000)return {nivel:'atn',txt:(sz?'Pronto em ':'Entrega em ')+fmtMin((fim-agora)/60000)};
     return null}
   if(e==='pronto')return null;
   const base=num(T[o])||20;const prodMax=Math.max(0,...(p.itens||[]).map(i=>num(byId('produtos',i.produtoId)?.tempoPreparo)));const lim=Math.max(base,prodMax);
@@ -3235,7 +3354,7 @@ function mantemProntos(novos,antigos){const ch=i=>(i.produtoId||'')+'|'+(i.nome|
 VIEWS.producao={
   shell:()=>`<div class="bar"><div class="grow"><h1>Produção</h1><p class="sub" style="margin:0">Pedidos da loja, mesas, encomendas, iFood e Keeta. No quadro, arraste os cartões entre as etapas ou use as setas.</p></div><button class="btn g" id="ktp"><svg class="i"><use href="#i-relogio"/></svg>Tempos de produção</button></div><div id="kal"></div><div class="bar" style="margin-bottom:14px"><div class="chips" id="kvw" style="padding:0 12px 0 0;margin-right:4px;border-right:1px solid var(--line)"></div><div class="chips" id="kfc" style="padding:0"></div></div><div class="kb" id="kb" style="grid-template-columns:repeat(4,minmax(250px,1fr))"></div><div class="card" id="kl" hidden></div>`,
   bind(){$('#ktp').onclick=temposModal;},
-  fill(){
+  fill(){geoPendentes();
     const t=today();const ativos=S.pedidos.filter(p=>p.etapa!=='entregue');const doDia=p=>etapaDe(p)!=='entregue'||entregueDia(p)>=t;
     const nConc=S.pedidos.filter(p=>!doDia(p)&&(!kf||origemDe(p)===kf)).length,nCanc=S.cancelados.filter(p=>!kf||origemDe(p)===kf).length;
     const pz=new Map();S.pedidos.forEach(p=>{const z=prazoPed(p);if(z)pz.set(p.id,z)});const nAtr=[...pz.values()].filter(z=>z.nivel==='atr').length,nAtn=[...pz.values()].filter(z=>z.nivel==='atn').length;
@@ -3251,19 +3370,19 @@ VIEWS.producao={
     $('#kb').innerHTML=kv==='lista'?'':ETAPAS.map(([k,n],ix)=>{
       let ps=S.pedidos.filter(p=>etapaDe(p)===k&&(!kf||origemDe(p)===kf));
       if(k==='entregue')ps=ps.filter(doDia);
-      ps.sort((a,b)=>((a.entrega||'9')+(a.hora||'')).localeCompare((b.entrega||'9')+(b.hora||'')));
+      ps.sort((a,b)=>ordProd(a)-ordProd(b));
       return `<div class="col" data-e="${k}"><h3><i style="background:${['#94a3b8','#f59e0b','#10b981','#6b7280'][ix]}"></i><span>${n}${k==='entregue'?' hoje':''}</span><span class="tag no">${ps.length}</span></h3>${ps.map(p=>{const z=pz.get(p.id);return `<div class="tk ${z&&z.nivel!=='ok'?'al-'+z.nivel:''}" draggable="${integ(p)?'false':'true'}" data-id="${esc(p.id)}">
         <div style="display:flex;gap:6px;align-items:center;margin-bottom:6px;flex-wrap:wrap">${origemTag(p)}<span class="small muted">Nº ${esc(numPed(p))}</span>${p.externo?.simulado?'<span class="tag no">Simulação</span>':''}${integTag(p)}</div><b>${esc(tituloPed(p))}</b>${subPed(p)?`<span class="small muted">${esc(subPed(p))}</span>`:''}
         ${p.entrega?`<div class="d ${p.entrega<t&&k!=='entregue'?'late':''}">${p.entrega===t?'Entrega hoje':'Entrega '+esc(fdate(p.entrega))}${p.hora?' às '+esc(p.hora):''}</div>`:''}
-        ${z?`<div class="prz ${z.nivel}"><svg class="i" style="width:14px;height:14px"><use href="#i-relogio"/></svg>${esc(z.txt)}</div>`:''}
+        ${z?`<div class="prz ${z.nivel}"><svg class="i" style="width:14px;height:14px"><use href="#i-relogio"/></svg>${esc(z.txt)}</div>`:''}${(r=>r?`<div class="prz rota"><svg class="i" style="width:14px;height:14px"><use href="#i-forn"/></svg>Saída ${r.n} · pronto até ${hm(r.prontoAte)}${r.comecarAte?' · começar até '+hm(r.comecarAte):''}</div>`:'')(['fila','preparo'].includes(k)?saidaDe(p):null)}
         ${itensProntosUI(p,false)}<div class="mv">${integ(p)?'<button data-ed="1">Abrir</button>':`<button data-m="-1" ${ix===0?'disabled':''} aria-label="Etapa anterior">‹</button><button data-ed="1">Abrir</button>${p.externo&&k==='fila'?'<button data-m="1" style="flex:2;background:var(--acc);color:#fff;border-color:var(--acc)">Aceitar</button>':`<button data-m="1" ${ix===ETAPAS.length-1?'disabled':''} aria-label="Próxima etapa">›</button>`}`}</div></div>`}).join('')||`<p class="small muted" style="margin:6px">${k==='entregue'?'Os entregues vão para Concluídos no dia seguinte.':'Vazio'}</p>`}</div>`}).join('');
     const mover=moverPedido;
     if(kv==='lista'){
       const ETQ=['#94a3b8','#f59e0b','#10b981','#6b7280'];
       const ls=S.pedidos.filter(p=>(!kf||origemDe(p)===kf)&&doDia(p))
-        .sort((a,b)=>(etapaDe(a)==='entregue')-(etapaDe(b)==='entregue')||((a.entrega||'9')+(a.hora||'')).localeCompare((b.entrega||'9')+(b.hora||'')));
+        .sort((a,b)=>(etapaDe(a)==='entregue')-(etapaDe(b)==='entregue')||ordProd(a)-ordProd(b));
       $('#kl').innerHTML=ls.length?`<div class="scroll"><table class="stack"><thead><tr><th>Entrega</th><th>Pedido</th><th>Cliente</th><th>Etapa</th><th class="num">Valor</th><th></th></tr></thead><tbody>${ls.map(p=>{const k=etapaDe(p);const ix=ETAPAS.findIndex(e=>e[0]===k);return `<tr><td>${p.entrega?`<span class="tag ${p.entrega<t&&k!=='entregue'?'warn':p.entrega===t?'ok':'no'}">${p.entrega===t?'Hoje':esc(fdate(p.entrega))}${p.hora?' '+esc(p.hora):''}</span>`:'<span class="muted">-</span>'}</td>
-        <td>${origemTag(p)} <span class="small muted">Nº ${esc(numPed(p))}</span>${p.externo?.simulado?' <span class="tag no">Simulação</span>':''}<br><b>${esc(tituloPed(p))}</b>${itensProntosOn(p)?`<br><span class="small muted">${esc(p.itens.map(i=>i.qtd+'× '+i.nome).join(', '))}</span>`+itensProntosUI(p,false):(p.itens||[]).length?`<br><span class="small muted">${esc(p.itens.map(i=>i.qtd+'× '+i.nome).join(', '))}</span>`:''}</td>
+        <td>${origemTag(p)} <span class="small muted">Nº ${esc(numPed(p))}</span>${(r=>r?` <span class="tag no">Saída ${r.n} · pronto até ${hm(r.prontoAte)}</span>`:'')(['fila','preparo'].includes(k)?saidaDe(p):null)}${p.externo?.simulado?' <span class="tag no">Simulação</span>':''}<br><b>${esc(tituloPed(p))}</b>${itensProntosOn(p)?`<br><span class="small muted">${esc(p.itens.map(i=>i.qtd+'× '+i.nome).join(', '))}</span>`+itensProntosUI(p,false):(p.itens||[]).length?`<br><span class="small muted">${esc(p.itens.map(i=>i.qtd+'× '+i.nome).join(', '))}</span>`:''}</td>
         <td>${esc(clienteNome(p))}</td>
         <td>${integ(p)?`<b>${esc(ETAPAS[ix]?.[1]||'')}</b><br>${integTag(p)}`:`<select data-et="${esc(p.id)}" aria-label="Etapa" style="min-width:140px;border-left:4px solid ${ETQ[ix]||ETQ[0]}">${ETAPAS.map(([e,n])=>`<option value="${e}" ${e===k?'selected':''}>${n}</option>`).join('')}</select>`}</td>
         <td class="num">${p.valor?`<b>${brl(p.valor)}</b><br>${num(p.pago)>=num(p.valor)?'<span class="tag ok">Pago</span>':'<span class="small muted">falta '+brl(num(p.valor)-num(p.pago))+'</span>'}`:'-'}</td>
