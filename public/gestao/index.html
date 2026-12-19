@@ -1551,6 +1551,8 @@ VIEWS.relatorios={
    A cada versão que vai para a produção, acrescente um item NO TOPO (id = data + letra).
    tipo: 'novo' | 'melhoria' | 'correcao'; admin:true = só aparece para o administrador. */
 const NOVIDADES=[
+  {id:'2026-12-19d',dia:'2026-12-19',titulo:'Filtro por origem em Pedidos',itens:[
+    ['novo','Pedidos ganhou o filtro Origem (Loja, Encomenda, iFood, Keeta, Delivery...). Vale para o calendário, a lista e a impressão em lote.']]},
   {id:'2026-12-19c',dia:'2026-12-19',titulo:'Gestão abre mais rápido',itens:[
     ['melhoria','Ao abrir, a Gestão baixa só os pedidos e vendas dos últimos 90 dias (mais encomendas e pedidos em aberto). O histórico completo vem sozinho quando você abre Relatórios, Financeiro, Clientes, Notas ou Pedidos com período antigo (aparece "Buscando histórico…").']]},
   {id:'2026-12-19b',dia:'2026-12-19',titulo:'Painel e totais por perfil',itens:[
@@ -2972,7 +2974,7 @@ function fecharConta(c){
 
 /* ================= PRODUÇÃO (KANBAN) ================= */
 /* ================= PEDIDOS (calendário) ================= */
-const pdv={sel:new Set(),mes:today().slice(0,7),dia:today(),pg:0,per:'todos',q:'',st:'',pago:'',lp:0,abre:''};
+const pdv={or:'',sel:new Set(),mes:today().slice(0,7),dia:today(),pg:0,per:'todos',q:'',st:'',pago:'',lp:0,abre:''};
 const pedsGestao=()=>S.pedidos.filter(p=>origemDe(p)!=='mesa');
 const pedPago=p=>num(p.valor)>0&&num(p.pago)>=num(p.valor)-0.004;
 const pedEntregue=p=>etapaDe(p)==='entregue';
@@ -3088,12 +3090,13 @@ VIEWS.pedidos={
    <h2 style="font-size:14px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)">Pedidos do período</h2>
    <div class="fbar"><select id="pdper" aria-label="Período">${PER_PED.map(([k,n])=>`<option value="${k}" ${pdv.per===k?'selected':''}>${n}</option>`).join('')}</select><input id="pdq" type="search" placeholder="Buscar por cliente ou nº…" value="${esc(pdv.q)}">
     <select id="pdst" aria-label="Status"><option value="">Todos status</option><option value="pend" ${pdv.st==='pend'?'selected':''}>Pendentes</option><option value="atras" ${pdv.st==='atras'?'selected':''}>Atrasados</option><option value="entr" ${pdv.st==='entr'?'selected':''}>Entregues</option><option value="imp" ${pdv.st==='imp'?'selected':''}>Impressos</option><option value="nimp" ${pdv.st==='nimp'?'selected':''}>Não impressos</option></select>
-    <select id="pdpg" aria-label="Pagamento"><option value="">Pgto: todos</option><option value="sim" ${pdv.pago==='sim'?'selected':''}>Pagos</option><option value="nao" ${pdv.pago==='nao'?'selected':''}>Não pagos</option></select></div>
+    <select id="pdpg" aria-label="Pagamento"><option value="">Pgto: todos</option><option value="sim" ${pdv.pago==='sim'?'selected':''}>Pagos</option><option value="nao" ${pdv.pago==='nao'?'selected':''}>Não pagos</option></select>
+    <select id="pdor" aria-label="Origem"><option value="">Origem: todas</option>${ORIGENS.map(([k,n])=>`<option value="${k}" ${pdv.or===k?'selected':''}>${n}</option>`).join('')}</select></div>
    <div class="card" id="pdlst"></div>`,
   bind(){$('#pdhelp').onclick=ajudaPed;$('#pdconf').onclick=conferirTotais;$('#pdrif').onclick=importarRelIfood;
     $('#pdper').onchange=e=>{pdv.per=e.target.value;pdv.lp=0;this.fill()};$('#pdq').oninput=e=>{pdv.q=e.target.value;pdv.lp=0;this.fill()};
-    $('#pdst').onchange=e=>{pdv.st=e.target.value;pdv.lp=0;this.fill()};$('#pdpg').onchange=e=>{pdv.pago=e.target.value;pdv.lp=0;this.fill()}},
-  fill(){const t=today();const ps=pedsGestao();const porDia={};ps.forEach(p=>{const d=diaPed(p);(porDia[d]??=[]).push(p)});
+    $('#pdst').onchange=e=>{pdv.st=e.target.value;pdv.lp=0;this.fill()};$('#pdpg').onchange=e=>{pdv.pago=e.target.value;pdv.lp=0;this.fill()};$('#pdor').onchange=e=>{pdv.or=e.target.value;pdv.lp=0;pdv.sel.clear();this.fill()}},
+  fill(){const t=today();const ps=pedsGestao().filter(p=>!pdv.or||origemDe(p)===pdv.or);const porDia={};ps.forEach(p=>{const d=diaPed(p);(porDia[d]??=[]).push(p)});
     // calendário
     const [y,m]=pdv.mes.split('-').map(Number);const off=(new Date(y,m-1,1).getDay()+6)%7;const nd=new Date(y,m,0).getDate();const cel=Math.ceil((off+nd)/7)*7;const ini=addDays(pdv.mes+'-01',-off);
     const nomeMes=new Date(y,m-1,1).toLocaleDateString('pt-BR',{month:'long',year:'numeric'}).replace(' de ',' ');
