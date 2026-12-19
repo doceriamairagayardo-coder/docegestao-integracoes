@@ -216,24 +216,54 @@
     return e;
   }
 
+  // Ao abrir, pedidos e vendas vêm só dos últimos 90 dias (mais os pedidos em aberto e as encomendas).
+  // O histórico inteiro vem quando a tela pede (Relatórios, Financeiro, Clientes...): historico().
+  const JANELA_DIAS = 90;
+  let historicoTodo = false;
+  const diaLimite = () => { const d = new Date(); d.setDate(d.getDate() - JANELA_DIAS); return d.toISOString().slice(0, 10); };
+  const FILTRO_RECENTE = {
+    pedidos: (q, d) => q.or(`dados->>entrega.gte.${d},dados->>entrega.is.null,dados->>etapa.is.null,dados->>etapa.neq.entregue,dados->>origem.eq.encomenda`),
+    vendas: (q, d) => q.or(`dados->>dia.gte.${d},dados->>dia.is.null`),
+  };
+  async function baixa(col, filtro, rotulo = col) {
+    const mapa = new Map();
+    const PAG = 1000; const t0 = performance.now(); let kb = 0;
+    for (let de = 0; ; de += PAG) {
+      const { data, error } = await comSessao(() => { let q = sb.from('docs').select('id,dados').eq('colecao', col); if (filtro) q = filtro(q); return q.order('id').range(de, de + PAG - 1); });
+      if (error) throw erroBanco(error);
+      data.forEach((r) => { mapa.set(r.id, r.dados || {}); kb += JSON.stringify(r.dados || {}).length / 1024; });
+      if (data.length < PAG) break;
+    }
+    (window.DG_DIAG ||= {})[rotulo] = { ms: Math.round(performance.now() - t0), n: mapa.size, kb: Math.round(kb) };
+    return mapa;
+  }
+  let historicoP = null;
+  function historico() {
+    if (historicoTodo) return Promise.resolve();
+    historicoP ??= (async () => {
+      for (const col of Object.keys(FILTRO_RECENTE)) {
+        if (!carregadas.has(col)) continue;
+        await carregadas.get(col);
+        const tudo = await baixa(col, null, col + ' (histórico)');
+        const m = cache.get(col);
+        tudo.forEach((v, id) => { if (!m.has(id)) m.set(id, v); });
+        avisa(col);
+      }
+      historicoTodo = true;
+    })().catch((e) => { historicoP = null; throw e; });
+    return historicoP;
+  }
+
   async function carrega(col) {
     if (!carregadas.has(col)) {
       carregadas.set(col, (async () => {
-        const mapa = new Map();
-        const PAG = 1000; const t0 = performance.now(); let kb = 0;
-        for (let de = 0; ; de += PAG) {
-          const { data, error } = await comSessao(() => sb.from('docs').select('id,dados').eq('colecao', col).order('id').range(de, de + PAG - 1));
-          if (error) { carregadas.delete(col); throw erroBanco(error); }
-          data.forEach((r) => { mapa.set(r.id, r.dados || {}); kb += JSON.stringify(r.dados || {}).length / 1024; });
-          if (data.length < PAG) break;
-        }
+        const f = !historicoTodo && FILTRO_RECENTE[col];
+        const mapa = await baixa(col, f ? (q) => f(q, diaLimite()) : null).catch((e) => { carregadas.delete(col); throw e; });
         cache.set(col, mapa);
-        (window.DG_DIAG ||= {})[col] = { ms: Math.round(performance.now() - t0), n: mapa.size, kb: Math.round(kb) };
       })());
     }
     return carregadas.get(col);
   }
-
   // Um documento só (ex.: config/empresa), sem baixar a coleção inteira: config/login guarda uma foto grande.
   const docsSoltos = new Map();
   function carregaDoc(col, id) {
@@ -489,7 +519,7 @@
       return j;
     },
   });
-  window.DG_PLATAFORMA = Object.freeze({ sair: () => sb?.auth.signOut().then(() => location.reload()), importar, integracoes });
+  window.DG_PLATAFORMA = Object.freeze({ sair: () => sb?.auth.signOut().then(() => location.reload()), importar, integracoes, historico, temHistorico: () => historicoTodo });
 
   // Faixa fixa no topo quando não é o sistema real, para ninguém confundir.
   function faixaTeste(url) {
