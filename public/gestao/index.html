@@ -2963,6 +2963,53 @@ function contaPed(p){
   return {sub,desc,frete,calc,valor:num(p.valor),pago:num(p.pago)}}
 function divergentes(){return pedsGestao().map(p=>({p,c:contaPed(p)})).filter(x=>x.c&&Math.abs(x.c.calc-x.c.valor)>0.009)
   .sort((a,b)=>String(diaPed(b.p)).localeCompare(String(diaPed(a.p))))}
+/* Importar o relatório de pedidos do Portal do iFood (.xlsx): só pedido e valores (sem cliente nem produtos). */
+async function lerXlsx(buf){const u=new Uint8Array(buf),dv=new DataView(buf);let e=u.length-22;while(e>=0&&dv.getUint32(e,true)!==0x06054b50)e--;if(e<0)throw new Error('Arquivo não é uma planilha .xlsx');
+  const n=dv.getUint16(e+10,true);let p=dv.getUint32(e+16,true);const ent={};const td=new TextDecoder();
+  for(let i=0;i<n;i++){const met=dv.getUint16(p+10,true),cs=dv.getUint32(p+20,true),nl=dv.getUint16(p+28,true),xl=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true),lo=dv.getUint32(p+42,true);ent[td.decode(u.subarray(p+46,p+46+nl))]={met,cs,lo};p+=46+nl+xl+cl}
+  const ler=async nome=>{const x=ent[nome];if(!x)return '';const ini=x.lo+30+dv.getUint16(x.lo+26,true)+dv.getUint16(x.lo+28,true);const d=u.slice(ini,ini+x.cs);
+    if(x.met===0)return td.decode(d);const r=new Blob([d]).stream().pipeThrough(new DecompressionStream('deflate-raw'));return await new Response(r).text()};
+  const des=s=>s.replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&apos;/g,"'").replace(/&#x([0-9a-f]+);/gi,(_,c)=>String.fromCharCode(parseInt(c,16))).replace(/&#(\d+);/g,(_,c)=>String.fromCharCode(+c)).replace(/&amp;/g,'&');
+  const ss=[...(await ler('xl/sharedStrings.xml')).matchAll(/<si>([\s\S]*?)<\/si>/g)].map(m=>des([...m[1].matchAll(/<t[^>]*>([\s\S]*?)<\/t>/g)].map(t=>t[1]).join('')));
+  const fol=Object.keys(ent).filter(k=>/^xl\/worksheets\/sheet\d+\.xml$/.test(k)).sort()[0];if(!fol)throw new Error('Planilha sem abas');
+  const col=l=>[...l].reduce((s,c)=>s*26+c.charCodeAt(0)-64,0)-1;const rows=[];
+  for(const m of (await ler(fol)).matchAll(/<c r="([A-Z]+)(\d+)"([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)){const t=(m[3].match(/t="(\w+)"/)||[])[1];const b=m[4]||'';
+    let v=(b.match(/<v>([\s\S]*?)<\/v>/)||[])[1];if(t==='inlineStr')v=[...b.matchAll(/<t[^>]*>([\s\S]*?)<\/t>/g)].map(x=>x[1]).join('');
+    if(v==null)continue;v=t==='s'?ss[+v]:des(v);if(t!=='s'&&t!=='str'&&t!=='inlineStr'&&v!==''&&!isNaN(+v))v=+v;(rows[+m[2]-1]||(rows[+m[2]-1]=[]))[col(m[1])]=v}
+  return rows.filter(Boolean)}
+const RELIF={id:'ID COMPLETO DO PEDIDO',data:'DATA E HORA DO PEDIDO',turno:'TURNO',curto:'ID CURTO DO PEDIDO',status:'STATUS FINAL DO PEDIDO',itens:'VALOR DOS ITENS (R$)',pago:'TOTAL PAGO PELO CLIENTE (R$)',frete:'TAXA DE ENTREGA PAGA PELO CLIENTE (R$)',pIfood:'INCENTIVO PROMOCIONAL DO IFOOD (R$)',pLoja:'INCENTIVO PROMOCIONAL DA LOJA (R$)',pRede:'INCENTIVO PROMOCIONAL DA REDE (R$)',servico:'TAXA DE SERVIÇO (R$)',comissao:'TAXAS E COMISSOES (R$)',liquido:'VALOR LIQUIDO (R$)',forma:'FORMA DE PAGAMENTO',logistica:'PRODUTO LOGISTICO',canal:'CANAL DE VENDA'};
+/** Linhas da planilha → pedidos no formato do DoceGestão (id ifood-<id do pedido>, o mesmo da integração). */
+function pedidosRelIfood(rows){const h=(rows[0]||[]).map(x=>String(x??'').trim().toUpperCase());const ix={};for(const[k,n]of Object.entries(RELIF))ix[k]=h.indexOf(n);
+  if(ix.id<0||ix.data<0||ix.itens<0)throw new Error('Esta planilha não é o relatório de pedidos do iFood (falta a coluna "ID COMPLETO DO PEDIDO").');
+  const r2=v=>Math.round(num(v)*100)/100;const out=[];
+  for(const r of rows.slice(1)){const g=k=>ix[k]<0?'':r[ix[k]];const oid=String(g('id')||'').trim();if(!oid)continue;
+    const m=String(g('data')).match(/(\d{2})\/(\d{2})\/(\d{4})\D+(\d{2}):(\d{2})(?::(\d{2}))?/);if(!m)continue;
+    const dia=`${m[3]}-${m[2]}-${m[1]}`,hora=`${m[4]}:${m[5]}`,ts=Date.parse(`${dia}T${hora}:${m[6]||'00'}-03:00`);
+    const st=String(g('status')||'').toUpperCase();const canc=st==='CANCELADO';const itens=r2(g('itens')),frete=r2(g('frete')),pLoja=r2(g('pLoja'))+r2(g('pRede'));
+    const valor=Math.max(0,Math.round((itens+frete-pLoja)*100)/100);const fp=String(g('forma')||'');const forma=/pix/i.test(fp)?'pix':/d[ée]bito/i.test(fp)?'debito':/cr[ée]dito|carteira/i.test(fp)?'credito':/dinheiro/i.test(fp)?'dinheiro':'';
+    const propria=/PROPRIA|PRÓPRIA/i.test(String(g('logistica')));const brl2=v=>'R$ '+v.toFixed(2).replace('.',',');
+    const fin={itens,frete,promoIfood:r2(g('pIfood')),promoLoja:pLoja,servico:r2(g('servico')),comissao:Math.abs(r2(g('comissao'))),pagoCliente:r2(g('pago')),liquido:r2(g('liquido'))};
+    out.push({id:('ifood-'+oid).replace(/[^A-Za-z0-9_-]/g,''),dados:{origem:'ifood',codigo:String(g('curto')||oid.slice(0,8)),numero:'iF'+String(g('curto')||oid.slice(0,6)),titulo:'',clienteNome:'',
+      tipoEntrega:propria?'entrega':'plataforma',enderecoEntrega:'',bairro:'',frete,entrega:dia,hora,etapa:'entregue',etapaEm:ts,entregueEm:dia,valor,desconto:pLoja||0,
+      pago:canc?0:valor,forma,recebimentos:canc?[]:[{valor,forma,dia}],itens:[],
+      obs:[`Importado do relatório do iFood (${String(g('turno')||'').toLowerCase()})`,fp&&`Pagamento: ${fp}`,`Itens ${brl2(itens)} + entrega ${brl2(frete)}`,pLoja&&`Promoção da loja ${brl2(pLoja)}`,fin.promoIfood&&`Promoção do iFood ${brl2(fin.promoIfood)}`,`Comissões ${brl2(fin.comissao)}${fin.servico?' · taxa de serviço paga pelo cliente '+brl2(fin.servico):''}`,`Líquido para a loja ${brl2(fin.liquido)}`,st==='CANCELAMENTO PARCIAL'&&'Cancelamento parcial no iFood'].filter(Boolean).join('\n'),
+      externo:{plataforma:'ifood',importado:true,orderId:oid,status:canc?'CAN':'CON',statusTexto:canc?'Cancelado':st==='CANCELAMENTO PARCIAL'?'Cancelamento parcial':'Concluído',entregaPor:propria?'MERCHANT':'IFOOD',tipoPedido:'DELIVERY',financeiro:fin},
+      ...(canc?{cancelado:true,canceladoEm:ts}:{}),criadoEm:ts}})}
+  return out}
+function importarRelIfood(){const inp=document.createElement('input');inp.type='file';inp.accept='.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+  inp.onchange=async()=>{const f=inp.files?.[0];if(!f)return;let ls;try{ls=pedidosRelIfood(await lerXlsx(await f.arrayBuffer()))}catch(e){toast(e.message||'Não consegui ler a planilha.');return}
+    if(!ls.length){toast('Nenhum pedido na planilha.');return}
+    const ja=new Set(S.pedidos.concat(S.cancelados).map(p=>p.id));const novos=ls.filter(x=>!ja.has(x.id));const canc=novos.filter(x=>x.dados.cancelado).length;
+    const dias=ls.map(x=>x.dados.entrega).sort();const soma=k=>novos.filter(x=>!x.dados.cancelado).reduce((s,x)=>s+num(x.dados.externo.financeiro[k]),0);
+    openModal(`<h2>Importar relatório do iFood</h2><p class="muted" style="margin-top:-6px">${esc(f.name)} · ${esc(fdate(dias[0]))} a ${esc(fdate(dias[dias.length-1]))}</p>
+      <ul class="list"><li><span>Pedidos na planilha</span><b>${ls.length}</b></li><li><span>Novos para importar</span><b>${novos.length}${canc?' ('+qtdTxt(canc,'cancelado','cancelados')+')':''}</b></li>${ls.length-novos.length?`<li><span>Já estão na Gestão (ficam como estão)</span><b>${ls.length-novos.length}</b></li>`:''}
+      <li><span>Valor dos pedidos novos</span><b>${brl(novos.filter(x=>!x.dados.cancelado).reduce((s,x)=>s+x.dados.valor,0))}</b></li><li><span>Comissões do iFood</span><b>${brl(soma('comissao'))}</b></li><li><span>Líquido para a loja</span><b>${brl(soma('liquido'))}</b></li></ul>
+      <p class="small muted">Os pedidos entram concluídos e pagos, sem cliente e sem produtos (o relatório do iFood não traz esses dados). O nº do pedido é o do iFood.</p>
+      <div class="acts"><button class="btn g" id="rin">Cancelar</button><button class="btn" id="riy" ${novos.length?'':'disabled'}>Importar ${novos.length}</button></div>`,m=>{
+      m.querySelector('#rin').onclick=closeModal;m.querySelector('#riy').onclick=async e=>{const b=e.currentTarget;b.disabled=true;m.querySelector('#rin').disabled=true;let ok=0,err=0;
+        for(let i=0;i<novos.length;i+=20){await Promise.all(novos.slice(i,i+20).map(x=>save('pedidos',{...x.dados,id:x.id}).then(()=>ok++,()=>err++)));b.textContent=`Importando… ${ok+err}/${novos.length}`}
+        closeModal();toast(err?`${ok} pedidos importados, ${err} com erro. Importe de novo para tentar os que faltaram.`:`${ok} pedidos do iFood importados.`)}})};
+  inp.click()}
 function conferirTotais(){
   const draw=()=>{const l=divergentes();const pm=pedsGestao().map(p=>({p,c:contaPed(p)})).filter(x=>x.c&&Math.abs(x.c.calc-x.c.valor)<=0.009&&x.c.pago-x.c.valor>0.009);const sem=pedsGestao().filter(p=>!['ifood','keeta'].includes(origemDe(p))&&!(p.itens||[]).some(i=>i.nome||i.produtoId)).length;
     const lin=({p,c},fx=1)=>`<tr data-cf="${esc(p.id)}"><td><b>Nº ${esc(numPed(p))}</b> ${origemTag(p)}<br><span class="small muted">${esc(tituloPed(p))} · ${esc(fdate(diaPed(p)))}</span></td><td class="num">${brl(c.sub)}</td><td class="num">${c.desc?'−'+brl(c.desc):'—'}</td><td class="num">${c.frete?brl(c.frete):'—'}</td><td class="num"><b>${brl(c.calc)}</b></td><td class="num ${Math.abs(c.calc-c.valor)>0.009?'wa':''}">${brl(c.valor)}</td><td class="num ${c.pago-c.calc>0.009?'wa':''}">${brl(c.pago)}</td><td>${fx?'<button class="btn s" data-fix>Corrigir</button>':''}</td></tr>`;
@@ -2995,14 +3042,14 @@ function imprimirLote(ls){
       closeModal();imprimir(cs,'pedidos-lote-'+today()+'.pdf',cfg);if(q==='sel')pdv.sel.clear();toast(qtdTxt(l.length,'pedido enviado','pedidos enviados')+' para impressão')};
   })}
 VIEWS.pedidos={
-  shell:()=>`<div class="bar"><div class="grow"><h1 style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">Pedidos <button class="btn l s" id="pdhelp"><svg class="i"><use href="#i-ajuda"/></svg>Como usar</button><button class="btn l s" id="pdconf"><svg class="i"><use href="#i-check"/></svg>Conferir totais</button></h1><p class="sub" style="margin:0">Calendário e lista de pedidos.</p></div></div>
+  shell:()=>`<div class="bar"><div class="grow"><h1 style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">Pedidos <button class="btn l s" id="pdhelp"><svg class="i"><use href="#i-ajuda"/></svg>Como usar</button><button class="btn l s" id="pdconf"><svg class="i"><use href="#i-check"/></svg>Conferir totais</button><button class="btn l s" id="pdrif" title="Importar o relatório de pedidos do Portal do iFood (.xlsx)"><svg class="i"><use href="#i-integ"/></svg>Importar iFood</button></h1><p class="sub" style="margin:0">Calendário e lista de pedidos.</p></div></div>
    <div class="pdtop"><div class="card cal" id="pdcal"></div><div class="card pdia" id="pddia"></div></div>
    <h2 style="font-size:14px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)">Pedidos do período</h2>
    <div class="fbar"><select id="pdper" aria-label="Período">${PER_PED.map(([k,n])=>`<option value="${k}" ${pdv.per===k?'selected':''}>${n}</option>`).join('')}</select><input id="pdq" type="search" placeholder="Buscar por cliente ou nº…" value="${esc(pdv.q)}">
     <select id="pdst" aria-label="Status"><option value="">Todos status</option><option value="pend" ${pdv.st==='pend'?'selected':''}>Pendentes</option><option value="atras" ${pdv.st==='atras'?'selected':''}>Atrasados</option><option value="entr" ${pdv.st==='entr'?'selected':''}>Entregues</option><option value="imp" ${pdv.st==='imp'?'selected':''}>Impressos</option><option value="nimp" ${pdv.st==='nimp'?'selected':''}>Não impressos</option></select>
     <select id="pdpg" aria-label="Pagamento"><option value="">Pgto: todos</option><option value="sim" ${pdv.pago==='sim'?'selected':''}>Pagos</option><option value="nao" ${pdv.pago==='nao'?'selected':''}>Não pagos</option></select></div>
    <div class="card" id="pdlst"></div>`,
-  bind(){$('#pdhelp').onclick=ajudaPed;$('#pdconf').onclick=conferirTotais;
+  bind(){$('#pdhelp').onclick=ajudaPed;$('#pdconf').onclick=conferirTotais;$('#pdrif').onclick=importarRelIfood;
     $('#pdper').onchange=e=>{pdv.per=e.target.value;pdv.lp=0;this.fill()};$('#pdq').oninput=e=>{pdv.q=e.target.value;pdv.lp=0;this.fill()};
     $('#pdst').onchange=e=>{pdv.st=e.target.value;pdv.lp=0;this.fill()};$('#pdpg').onchange=e=>{pdv.pago=e.target.value;pdv.lp=0;this.fill()}},
   fill(){const t=today();const ps=pedsGestao();const porDia={};ps.forEach(p=>{const d=diaPed(p);(porDia[d]??=[]).push(p)});
