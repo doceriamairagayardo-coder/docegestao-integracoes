@@ -144,6 +144,7 @@
       const senha = $('#dg-senha', w)?.value;
       try {
         if (modo === 'entrar') {
+          marcaEntrada();
           const { error } = await sb.auth.signInWithPassword({ email, password: senha });
           if (error) throw error;
         } else if (modo === 'criar') {
@@ -152,6 +153,7 @@
           if ((senha || '').length < 8) throw new Error('A senha precisa ter pelo menos 8 caracteres.');
           const { data, error } = await sb.auth.signUp({ email, password: senha, options: { data: { nome }, emailRedirectTo: location.origin + '/gestao' } });
           if (error) throw error;
+          if (data.session) marcaEntrada();
           if (!data.session) { telaLogin('entrar', 'Conta criada. Confirme pelo link que enviamos para o seu e-mail e depois entre.'); return; }
         } else if (modo === 'esqueci') {
           const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + '/gestao' });
@@ -161,6 +163,7 @@
           if ((senha || '').length < 8) throw new Error('A senha precisa ter pelo menos 8 caracteres.');
           const { error } = await sb.auth.updateUser({ password: senha });
           if (error) throw error;
+          marcaEntrada();
           fechaLogin();
         }
       } catch (e) {
@@ -182,11 +185,71 @@
 
   function fechaLogin() { $('#dg-login')?.remove(); }
 
+  /* ---------------- sessão: tempo sem uso e tempo máximo ----------------
+     Sem isso o Supabase mantém a pessoa conectada para sempre (o token se renova sozinho).
+     Os limites vêm de Minha empresa > Segurança (config/empresa.sessaoInativa em minutos e
+     sessaoMax em horas; 0 = sem limite) e ficam guardados no aparelho para valer já na abertura. */
+  const SESS_PAD = { inativoMin: 60, maxHoras: 12 };
+  const lsGet = (k) => { try { return localStorage.getItem(k); } catch (_) { return null; } };
+  const lsSet = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (_) {} };
+  function sessCfg() {
+    let c = {}; try { c = JSON.parse(lsGet('dg-sessao-cfg') || '{}') || {}; } catch (_) {}
+    const n = (v, d) => (v === 0 || v === '0' ? 0 : Number(v) > 0 ? Number(v) : d);
+    return { inativoMin: n(c.inativoMin, SESS_PAD.inativoMin), maxHoras: n(c.maxHoras, SESS_PAD.maxHoras) };
+  }
+  function sessaoCfg(emp) {
+    if (!emp) return;
+    const c = { inativoMin: emp.sessaoInativa ?? SESS_PAD.inativoMin, maxHoras: emp.sessaoMax ?? SESS_PAD.maxHoras };
+    lsSet('dg-sessao-cfg', JSON.stringify(c));
+  }
+  let ultUso = 0;
+  const marcaUso = (forca) => { const t = Date.now(); if (!forca && t - ultUso < 10000) return; ultUso = t; lsSet('dg-uso', String(t)); };
+  const marcaEntrada = () => { lsSet('dg-entrou', String(Date.now())); marcaUso(true); lsSet('dg-motivo', null); };
+  const plural = (n, um, varios) => n + ' ' + (n === 1 ? um : varios);
+  function motivoExpirou() {
+    const c = sessCfg(), agora = Date.now();
+    const uso = Number(lsGet('dg-uso')) || 0, ent = Number(lsGet('dg-entrou')) || 0;
+    if (c.inativoMin && uso && agora - uso > c.inativoMin * 60000) return `Sua sessão foi encerrada depois de ${c.inativoMin >= 60 && c.inativoMin % 60 === 0 ? plural(c.inativoMin / 60, 'hora', 'horas') : c.inativoMin + ' minutos'} sem uso. Entre de novo.`;
+    if (c.maxHoras && ent && agora - ent > c.maxHoras * 3600000) return `Por segurança, é preciso entrar de novo a cada ${plural(c.maxHoras, 'hora', 'horas')}.`;
+    return '';
+  }
+  let encerrando = false;
+  async function encerra(motivo) {
+    if (encerrando) return; encerrando = true;
+    lsSet('dg-motivo', motivo); lsSet('dg-entrou', null); lsSet('dg-uso', null);
+    try { await sb.auth.signOut({ scope: 'local' }); } catch (_) {}
+    location.reload();
+  }
+  function avisoSaida(seg) {
+    let a = $('#dg-sess');
+    if (!a) {
+      a = el(`<div id="dg-sess" role="alertdialog" aria-live="assertive" style="position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;background:rgba(20,10,15,.45);font-family:inherit">
+        <div style="background:#fff;color:#1f1416;border-radius:16px;padding:24px;max-width:360px;width:calc(100% - 32px);box-shadow:0 20px 60px rgba(0,0,0,.25);text-align:center">
+        <b style="font-size:18px;display:block;margin-bottom:8px">Ainda está aí?</b><p style="margin:0 0 16px;color:#5b4a50;font-size:15px">Por segurança, a sessão vai fechar em <b class="s"></b> segundos.</p>
+        <button type="button" style="background:var(--acc,#e11d48);color:#fff;border:0;border-radius:10px;padding:12px 18px;font:inherit;font-weight:700;cursor:pointer;width:100%">Continuar conectado</button></div></div>`);
+      a.querySelector('button').onclick = () => { marcaUso(true); a.remove(); };
+      document.body.appendChild(a);
+      a.querySelector('button').focus();
+    }
+    a.querySelector('.s').textContent = Math.max(0, Math.ceil(seg));
+  }
+  function vigiaSessao() {
+    if (!sessao || encerrando) return;
+    const m = motivoExpirou();
+    if (m) { encerra(m); return; }
+    const c = sessCfg();
+    const uso = Number(lsGet('dg-uso')) || Date.now();
+    const falta = c.inativoMin ? c.inativoMin * 60000 - (Date.now() - uso) : Infinity;
+    if (falta <= 60000) avisoSaida(falta / 1000); else $('#dg-sess')?.remove();
+  }
+  ['pointerdown', 'keydown', 'wheel', 'touchstart', 'mousemove'].forEach((ev) => addEventListener(ev, () => { if (sessao && !$('#dg-sess')) marcaUso(); }, { passive: true, capture: true }));
+  setInterval(vigiaSessao, 1000);
+
   function botaoSair() {
     if ($('#dg-sair')) return;
     const alvo = $('#quem')?.parentElement || $('header') || document.body;
     const b = el('<button id="dg-sair" type="button" title="Sair da conta">Sair</button>');
-    b.onclick = async () => { await sb.auth.signOut(); location.reload(); };
+    b.onclick = async () => { lsSet('dg-entrou', null); lsSet('dg-uso', null); await sb.auth.signOut(); location.reload(); };
     alvo.appendChild(b);
   }
 
@@ -458,7 +521,7 @@
     return feito;
   }
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible' && sb && sessao) sb.auth.getSession().catch(() => {});
+    if (document.visibilityState === 'visible' && sb && sessao) { vigiaSessao(); if (!encerrando) sb.auth.getSession().catch(() => {}); }
   });
   // iFood e Keeta: contas na tabela integracoes_contas (só a dona). A chave (client secret) é gravada
   // mas nunca volta para o navegador; deixar em branco ao editar mantém a que já está salva.
@@ -516,7 +579,7 @@
       return j;
     },
   });
-  window.DG_PLATAFORMA = Object.freeze({ sair: () => sb?.auth.signOut().then(() => location.reload()), importar, integracoes, historico, temHistorico: () => historicoTodo });
+  window.DG_PLATAFORMA = Object.freeze({ sair: () => { lsSet('dg-entrou', null); lsSet('dg-uso', null); return sb?.auth.signOut().then(() => location.reload()); }, sessao: sessaoCfg, importar, integracoes, historico, temHistorico: () => historicoTodo });
 
   // Faixa fixa no topo quando não é o sistema real, para ninguém confundir.
   function faixaTeste(url) {
@@ -551,10 +614,18 @@
     }
     let recuperando = false;
     sb.auth.onAuthStateChange((evento, s) => {
-      if (evento === 'PASSWORD_RECOVERY') { recuperando = true; sessao = s; telaLogin('nova'); return; }
+      if (evento === 'PASSWORD_RECOVERY') { recuperando = true; sessao = s; marcaEntrada(); telaLogin('nova'); return; }
       if (evento === 'SIGNED_OUT') { location.reload(); return; }
       if (s && !sessao) {
+        if (!recuperando) {
+          // sessão de antes desta mudança: começa a contar agora
+          if (!lsGet('dg-entrou')) lsSet('dg-entrou', String(Date.now()));
+          if (!lsGet('dg-uso')) marcaUso(true);
+          const m = motivoExpirou();
+          if (m) { sessao = s; encerra(m); return; }
+        }
         sessao = s;
+        marcaUso(true);
         if (!recuperando) fechaLogin();
         resolverLogin();
         setTimeout(botaoSair, 300);
@@ -562,8 +633,8 @@
     });
     const { data } = await sb.auth.getSession();
     if (!data.session) {
-      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => { if (!sessao) telaLogin('entrar'); });
-      else if (!sessao) telaLogin('entrar');
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => { if (!sessao) telaLogin('entrar', lsGet('dg-motivo') || undefined); });
+      else if (!sessao) telaLogin('entrar', lsGet('dg-motivo') || undefined);
     }
   }
   inicia();

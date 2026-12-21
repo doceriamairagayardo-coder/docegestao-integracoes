@@ -1670,6 +1670,9 @@ VIEWS.relatorios={
    A cada versão que vai para a produção, acrescente um item NO TOPO (id = data + letra).
    tipo: 'novo' | 'melhoria' | 'correcao'; admin:true = só aparece para o administrador. */
 const NOVIDADES=[
+  {id:'2026-12-21a',dia:'2026-12-21',titulo:'Login mais seguro',itens:[
+    ['novo','O sistema agora fecha a sessão sozinho depois de um tempo sem uso (padrão: 1 hora) e pede a senha de novo a cada 12 horas. Um minuto antes aparece o aviso "Ainda está aí?" para continuar.'],
+    ['novo','Os tempos podem ser mudados em Minha empresa > Segurança.',true]]},
   {id:'2026-12-19e',dia:'2026-12-19',titulo:'Importar relatório do Keeta',itens:[
     ['novo','O botão "Importar iFood/Keeta" em Pedidos agora também lê o relatório de pedidos do Keeta (.xlsx), com comissões e valor líquido. Ele reconhece sozinho de qual plataforma é a planilha.',true]]},
   {id:'2026-12-19d',dia:'2026-12-19',titulo:'Filtro por origem em Pedidos',itens:[
@@ -2490,7 +2493,7 @@ function horarioEditor(box,H,mudou){
       r.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{d.i.splice(+b.dataset.rm,1);desenha();mudou()})});
     $('#hcp').onclick=()=>{const s=H.seg;HDIAS.forEach(([k])=>{if(k!=='seg'&&H[k].on)H[k].i=s.i.map(x=>[...x])});if(!s.on)toast('Abra a segunda primeiro.');desenha();mudou()}};
   desenha()}
-const EMP_ABAS=[['dados','Dados e endereço','empresa'],['marca','Logo e imagens','foto'],['vendas','Preços e taxas','dinheiro'],['impressao','Impressão','pdf'],['copia','Cópia dos dados','nota']];
+const EMP_ABAS=[['dados','Dados e endereço','empresa'],['marca','Logo e imagens','foto'],['vendas','Preços e taxas','dinheiro'],['impressao','Impressão','pdf'],['seguranca','Segurança','check'],['copia','Cópia dos dados','nota']];
 VIEWS.empresa={
   shell:()=>`<h1>Minha empresa</h1><p class="sub">Esses dados e o logo aparecem no menu, nos orçamentos, recibos, catálogos e relatórios em PDF.</p>
    <nav class="ftabs" id="etabs" aria-label="Partes de Minha empresa">${EMP_ABAS.filter(([k])=>k!=='copia'||mem||ME.dono).map(([k,n,ic])=>`<button type="button" data-a="${k}"><svg class="i"><use href="#i-${ic}"/></svg>${n}</button>`).join('')}</nav>
@@ -2550,6 +2553,12 @@ VIEWS.empresa={
         <li>Feche todas as janelas do Chrome e abra o sistema sempre por esse atalho.</li></ol></details></div>
      <div class="card"><h2>Documentos em PDF</h2><p class="small muted" style="margin-top:0">Gere um orçamento de exemplo para ver como fica o cabeçalho com seus dados.</p><button class="btn g" id="epdf"><svg class="i"><use href="#i-pdf"/></svg>Ver PDF de exemplo</button></div>
     </div>
+   <div class="eaba grid g2" data-aba="seguranca" style="align-content:start">
+    <div class="card"><h2>Tempo de sessão</h2><p class="small muted" style="margin-top:0">Vale para todas as pessoas que usam o sistema, em todos os aparelhos. Depois do tempo, a pessoa precisa entrar de novo com e-mail e senha.</p>
+     <div class="row"><div><label for="esin">Sair sozinho depois de</label><select id="esin">${[[15,'15 minutos sem uso'],[30,'30 minutos sem uso'],[60,'1 hora sem uso'],[120,'2 horas sem uso'],[240,'4 horas sem uso'],[0,'Nunca (não recomendado)']].map(([v,n])=>`<option value="${v}" ${num(EMP.sessaoInativa??60)===v?'selected':''}>${n}</option>`).join('')}</select></div>
+      <div><label for="esmx">Pedir a senha de novo a cada</label><select id="esmx">${[[8,'8 horas'],[12,'12 horas'],[24,'1 dia'],[72,'3 dias'],[168,'7 dias'],[0,'Nunca (não recomendado)']].map(([v,n])=>`<option value="${v}" ${num(EMP.sessaoMax??12)===v?'selected':''}>${n}</option>`).join('')}</select></div></div>
+     <p class="small muted" style="margin-bottom:0">Um minuto antes de sair por falta de uso, aparece o aviso "Ainda está aí?" com o botão para continuar. Mexer no mouse, tocar na tela ou digitar conta como uso, em qualquer aba aberta. No tablet do Balcão, se ele ficar parado muito tempo, prefira um tempo maior.</p></div>
+   </div>
    <div class="eaba" data-aba="copia" id="ecopia"></div>
    <div class="bar" id="esvb" style="margin-top:18px;justify-content:flex-end"><button class="btn g" id="edesf">Desfazer alterações</button><button class="btn" id="esv">Salvar dados da empresa</button></div>`,
   bind(){
@@ -2585,7 +2594,7 @@ VIEWS.empresa={
     const cp=()=>{const b=$('#ecpp');b.style.backgroundImage=rasc.capa?`url("${rasc.capa}")`:'';b.textContent=rasc.capa?'':'Sem capa'};cp();
     $('#ecp').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{rasc.capa=await reduzCapa(f);cp()}catch{toast('Não consegui ler essa imagem.')}};
     $('#ecpx').onclick=()=>{rasc.capa='';cp()};
-    const ler=()=>({...rasc,nome:val('enome'),razao:val('erazao'),cnpj:val('ecnpj'),ie:val('eie'),telefone:val('etel'),whatsapp:val('ewpp'),email:val('eeml'),instagram:val('eig'),site:val('esite'),pix:val('epix'),end:{cep:fmtCep(val('ecep')),rua:val('erua'),numero:val('enum'),complemento:val('ecomp'),bairro:val('ebai'),cidade:val('ecidn'),uf:val('euf').toUpperCase()},cidade:[val('ecidn'),val('euf').toUpperCase()].filter(Boolean).join('/')||rasc.cidade||'',margem:val('emg')===''?'':Math.min(95,Math.max(0,num(val('emg')))),taxaIfood:Math.min(100,Math.max(0,num(val('etxi')))),taxaKeeta:Math.min(100,Math.max(0,num(val('etxk')))),endereco:endTxt({cep:fmtCep(val('ecep')),rua:val('erua'),numero:val('enum'),complemento:val('ecomp'),bairro:val('ebai'),cidade:val('ecidn'),uf:val('euf').toUpperCase()}),horarios:H,horario:horarioTxt(H)||(HDIAS.some(([k])=>H[k].on)?'':rasc.horario||''),rodape:val('erod'),impressora:{modo:$('#eimo').value,modelo:$('#eimm').value,papel:$('#eimp').value,vias:num($('#eimv').value)||1,auto:$('#eima').checked,producao:$('#eimc').checked,fonte:$('#eimf').value}});
+    const ler=()=>({...rasc,nome:val('enome'),razao:val('erazao'),cnpj:val('ecnpj'),ie:val('eie'),telefone:val('etel'),whatsapp:val('ewpp'),email:val('eeml'),instagram:val('eig'),site:val('esite'),pix:val('epix'),end:{cep:fmtCep(val('ecep')),rua:val('erua'),numero:val('enum'),complemento:val('ecomp'),bairro:val('ebai'),cidade:val('ecidn'),uf:val('euf').toUpperCase()},cidade:[val('ecidn'),val('euf').toUpperCase()].filter(Boolean).join('/')||rasc.cidade||'',margem:val('emg')===''?'':Math.min(95,Math.max(0,num(val('emg')))),taxaIfood:Math.min(100,Math.max(0,num(val('etxi')))),taxaKeeta:Math.min(100,Math.max(0,num(val('etxk')))),sessaoInativa:num(val('esin')),sessaoMax:num(val('esmx')),endereco:endTxt({cep:fmtCep(val('ecep')),rua:val('erua'),numero:val('enum'),complemento:val('ecomp'),bairro:val('ebai'),cidade:val('ecidn'),uf:val('euf').toUpperCase()}),horarios:H,horario:horarioTxt(H)||(HDIAS.some(([k])=>H[k].on)?'':rasc.horario||''),rodape:val('erod'),impressora:{modo:$('#eimo').value,modelo:$('#eimm').value,papel:$('#eimp').value,vias:num($('#eimv').value)||1,auto:$('#eima').checked,producao:$('#eimc').checked,fonte:$('#eimf').value}});
     $('#edesf').onclick=()=>{aplicaTema(EMP);route()};
     $('#epdf').onclick=()=>pdfOrcamento({numero:'EXEMPLO',clienteNome:'Cliente de exemplo',evento:addDays(today(),10),validade:addDays(today(),7),itens:[{nome:'Bolo de aniversário 2 kg',qtd:1,preco:180},{nome:'Cento de brigadeiros',qtd:2,preco:140}],frete:15,sinal:150,obs:'Exemplo para conferir o layout.'},ler());
     $('#eimt').onclick=()=>{const e=ler(),cfg=impCfg(e);const C=Cupom(cfg);const sv=EMP;EMP=e;
@@ -4318,7 +4327,7 @@ route();
   try{db=await window.claude?.use?.('db')}catch{db=null}
   if(!db){mem=true;$('#st').textContent='Modo de teste';const b=$('#banner');b.style.display='block';b.textContent='O banco de dados não está disponível nesta visualização. Você pode testar, mas nada será salvo ao fechar a página.';iniciaAcesso();return}
   subscribe();iniciaAcesso();
-  db.doc('config/empresa').onSnapshot(sn=>{EMP=sn.exists?{...sn.data()}:{};aplicaTema();if(cur!=='empresa')refresh();if(cur==='empresa'&&!document.activeElement?.closest?.('#view'))route()},()=>{});
+  db.doc('config/empresa').onSnapshot(sn=>{EMP=sn.exists?{...sn.data()}:{};aplicaTema();try{window.DG_PLATAFORMA?.sessao?.(EMP)}catch{}if(cur!=='empresa')refresh();if(cur==='empresa'&&!document.activeElement?.closest?.('#view'))route()},()=>{});
 })();
 (async()=>{try{sampleApi=await window.claude?.use?.('sample')}catch{sampleApi=null}if(sampleApi&&cur==='producao'){const k=$('#kimp');if(k){k.hidden=false;k.onclick=importarPedido}}})();
 }
