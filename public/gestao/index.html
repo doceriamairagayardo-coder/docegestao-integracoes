@@ -1670,6 +1670,9 @@ VIEWS.relatorios={
    A cada versão que vai para a produção, acrescente um item NO TOPO (id = data + letra).
    tipo: 'novo' | 'melhoria' | 'correcao'; admin:true = só aparece para o administrador. */
 const NOVIDADES=[
+  {id:'2026-12-21b',dia:'2026-12-21',titulo:'Controle das importações do iFood e Keeta',itens:[
+    ['novo','Pedidos ganhou o botão "Importações": mostra os dias que ainda faltam importar do iFood e do Keeta, até ontem. O número no botão é quantos dias estão pendentes.',true],
+    ['novo','Dia sem pedidos de uma plataforma pode ser marcado com "Sem pedidos" para sair da lista.',true]]},
   {id:'2026-12-21a',dia:'2026-12-21',titulo:'Login mais seguro',itens:[
     ['novo','O sistema agora fecha a sessão sozinho depois de um tempo sem uso (padrão: 1 hora) e pede a senha de novo a cada 12 horas. Um minuto antes aparece o aviso "Ainda está aí?" para continuar.'],
     ['novo','Os tempos podem ser mudados em Minha empresa > Segurança.',true]]},
@@ -3190,6 +3193,34 @@ function pedidosRelKeeta(rows){const h=(rows[0]||[]).map(x=>String(x??'').trim()
 function pedidosRel(rows){const h=(rows[0]||[]).map(x=>String(x??'').trim().toUpperCase());
   if(h.includes(RELIF.id))return pedidosRelIfood(rows);if(h.includes(RELKT.liquido)&&h.includes(RELKT.id))return pedidosRelKeeta(rows);
   throw new Error('Não reconheci a planilha. Use o relatório de pedidos do iFood ou do Keeta (.xlsx).')}
+/* ---------- Controle das importações (iFood/Keeta): quais dias já vieram do relatório ----------
+   config/importacoes = {ifood:[dias], keeta:[dias]}. Um relatório cobre do 1º ao último dia dele.
+   Pedidos importados antes deste controle também contam. Conta até D-1 (o relatório fecha no dia seguinte). */
+let IMPCTL={};let impOuve=null;
+function ouveImp(){if(impOuve||!db||mem)return;impOuve=db.doc('config/importacoes').onSnapshot(sn=>{IMPCTL=sn.exists?{...sn.data()}:{};if(cur==='pedidos')impBadge()},()=>{})}
+const IMP_PLATS=[['ifood','iFood'],['keeta','Keeta']];
+function impDiasDe(pl){const set=new Set(IMPCTL[pl]||[]);S.pedidos.concat(S.cancelados||[]).forEach(p=>{if(p.externo?.importado&&origemDe(p)===pl&&p.entrega)set.add(p.entrega)});return set}
+function impAberto(dia){const H=EMP.horarios;if(!H)return true;const k=HDIAS[(new Date(dia+'T12:00:00').getDay()+6)%7][0];return !H[k]||H[k].on!==false}
+function impPendentes(pl){const feitos=impDiasDe(pl);if(!feitos.size)return {feitos,ini:'',ult:'',pend:[]};const ord=[...feitos].sort();const ate=addDays(today(),-1);
+  let ini=ord[0];const lim=addDays(ate,-89);if(ini<lim)ini=lim;const pend=[];for(let d=ini;d<=ate;d=addDays(d,1))if(!feitos.has(d)&&impAberto(d))pend.push(d);
+  return {feitos,ini:ord[0],ult:ord[ord.length-1],pend}}
+async function impMarca(pl,dias){if(!dias.length)return;const novo={...IMPCTL,[pl]:[...new Set([...(IMPCTL[pl]||[]),...dias])].sort()};
+  if(mem||!db){IMPCTL=novo;return}await db.doc('config/importacoes').set({...novo,atualizadoEm:Date.now()});IMPCTL=novo}
+function impBadge(){const b=$('#pdimp');if(!b)return;const n=IMP_PLATS.reduce((s,[pl])=>s+impPendentes(pl).pend.length,0);const x=b.querySelector('.bdg');
+  if(x)x.remove();if(n)b.insertAdjacentHTML('beforeend',`<span class="bdg" style="background:var(--acc);color:#fff;border-radius:999px;padding:1px 8px;font-size:12px;font-weight:800;margin-left:4px">${n}</span>`)}
+function controleImportacoes(){
+  const dSem=d=>{const x=new Date(d+'T12:00:00');return HDIAS[(x.getDay()+6)%7][2]+' '+fdate(d).slice(0,5)};
+  const draw=m=>{const ate=addDays(today(),-1);
+    m.querySelector('#impl').innerHTML=IMP_PLATS.map(([pl,n])=>{const r=impPendentes(pl);
+      return `<div class="card" style="margin:0 0 12px;padding:16px"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline"><h3 style="margin:0">${n}</h3><span class="small muted">${r.ult?'Último dia importado: <b>'+esc(fdate(r.ult))+'</b>':'Nenhuma importação ainda'}</span></div>
+      ${!r.ult?`<p class="small muted" style="margin:8px 0 0">O controle começa no primeiro relatório do ${n} que você importar.</p>`:r.pend.length?`<p class="small" style="margin:8px 0">${qtdTxt(r.pend.length,'dia pendente','dias pendentes')} até ontem (${esc(fdate(ate))}):</p>
+       <div style="display:flex;flex-wrap:wrap;gap:6px">${r.pend.map(d=>`<span style="display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:4px 6px 4px 12px;font-size:14px"><b>${esc(dSem(d))}</b><button class="btn l s" data-sem="${pl}|${d}" title="Marcar que não teve pedidos do ${n} neste dia" style="min-height:0;padding:3px 8px;font-size:12px">Sem pedidos</button></span>`).join('')}</div>`
+       :`<p class="small" style="margin:8px 0 0;color:var(--ok,#15803d)"><b>Tudo em dia até ontem (${esc(fdate(ate))}).</b></p>`}</div>`}).join('');
+    m.querySelectorAll('[data-sem]').forEach(b=>b.onclick=async()=>{const [pl,d]=b.dataset.sem.split('|');b.disabled=true;try{await impMarca(pl,[d]);draw(m);impBadge()}catch{b.disabled=false;toast('Não consegui salvar. Tente de novo.')}})};
+  openModal(`<h2>Importações do iFood e Keeta</h2><p class="muted" style="margin-top:-6px">Dias que ainda faltam importar, até ontem (o relatório fecha no dia seguinte). Dias em que a loja fica fechada (Minha empresa &gt; Horário) não contam.</p>
+    <div id="impl"></div><p class="small muted">Um relatório marca todos os dias dele como importados, mesmo os sem pedidos. Se em algum dia não teve pedido daquela plataforma, toque em <b>Sem pedidos</b>.</p>
+    <div class="acts"><button class="btn g" id="imfx">Fechar</button><button class="btn" id="imir"><svg class="i"><use href="#i-integ"/></svg>Importar relatório</button></div>`,m=>{
+    draw(m);m.querySelector('#imfx').onclick=closeModal;m.querySelector('#imir').onclick=()=>{closeModal();importarRelIfood()}})}
 function importarRelIfood(){const inp=document.createElement('input');inp.type='file';inp.multiple=true;inp.accept='.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
   inp.onchange=async()=>{const fs=[...(inp.files||[])];if(!fs.length)return;const vis=new Map(),erros=[];
     for(const f of fs){try{pedidosRel(await lerXlsx(await f.arrayBuffer())).forEach(x=>vis.has(x.id)||vis.set(x.id,x))}catch(e){erros.push(f.name+': '+(e.message||'não consegui ler'))}}
@@ -3202,10 +3233,11 @@ function importarRelIfood(){const inp=document.createElement('input');inp.type='
       <ul class="list"><li><span>Pedidos ${fs.length>1?'nas planilhas (sem repetir)':'na planilha'}</span><b>${ls.length}</b></li><li><span>Novos para importar</span><b>${novos.length}${canc?' ('+qtdTxt(canc,'cancelado','cancelados')+')':''}</b></li>${ls.length-novos.length?`<li><span>Já estão na Gestão (ficam como estão)</span><b>${ls.length-novos.length}</b></li>`:''}
       <li><span>Valor dos pedidos novos</span><b>${brl(novos.filter(x=>!x.dados.cancelado).reduce((s,x)=>s+x.dados.valor,0))}</b></li><li><span>Comissões do ${plN}</span><b>${brl(soma('comissao'))}</b></li><li><span>Líquido para a loja</span><b>${brl(soma('liquido'))}</b></li></ul>
       <p class="small muted">Os pedidos entram concluídos e pagos, sem cliente e sem produtos (os relatórios não trazem esses dados; no Keeta os produtos ficam na observação). O nº do pedido é o da plataforma.</p>
-      <div class="acts"><button class="btn g" id="rin">Cancelar</button><button class="btn" id="riy" ${novos.length?'':'disabled'}>Importar ${novos.length}</button></div>`,m=>{
+      <div class="acts"><button class="btn g" id="rin">Cancelar</button><button class="btn" id="riy">${novos.length?'Importar '+novos.length:'Marcar dias como importados'}</button></div>`,m=>{
       m.querySelector('#rin').onclick=closeModal;m.querySelector('#riy').onclick=async e=>{const b=e.currentTarget;b.disabled=true;m.querySelector('#rin').disabled=true;let ok=0,err=0;
         for(let i=0;i<novos.length;i+=20){await Promise.all(novos.slice(i,i+20).map(x=>save('pedidos',{...x.dados,id:x.id}).then(()=>ok++,()=>err++)));b.textContent=`Importando… ${ok+err}/${novos.length}`}
-        closeModal();toast(err?`${ok} pedidos importados, ${err} com erro. Importe de novo para tentar os que faltaram.`:`${ok} pedidos do ${plN} importados.`)}})};
+        if(!err)for(const pl of pls){const ds=ls.filter(x=>x.dados.origem===pl).map(x=>x.dados.entrega).sort();const cob=[];for(let d=ds[0];d&&d<=ds[ds.length-1];d=addDays(d,1))cob.push(d);try{await impMarca(pl,cob)}catch{}}
+        closeModal();impBadge();toast(err?`${ok} pedidos importados, ${err} com erro. Importe de novo para tentar os que faltaram.`:novos.length?`${ok} pedidos do ${plN} importados.`:`Dias do ${plN} marcados como importados.`)}})};
   inp.click()}
 function conferirTotais(){
   const draw=()=>{const l=divergentes();const pm=pedsGestao().map(p=>({p,c:contaPed(p)})).filter(x=>x.c&&Math.abs(x.c.calc-x.c.valor)<=0.009&&x.c.pago-x.c.valor>0.009);const sem=pedsGestao().filter(p=>!['ifood','keeta'].includes(origemDe(p))&&!(p.itens||[]).some(i=>i.nome||i.produtoId)).length;
@@ -3239,7 +3271,7 @@ function imprimirLote(ls){
       closeModal();imprimir(cs,'pedidos-lote-'+today()+'.pdf',cfg);if(q==='sel')pdv.sel.clear();toast(qtdTxt(l.length,'pedido enviado','pedidos enviados')+' para impressão')};
   })}
 VIEWS.pedidos={
-  shell:()=>`<div class="bar"><div class="grow"><h1 style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">Pedidos <button class="btn l s" id="pdhelp"><svg class="i"><use href="#i-ajuda"/></svg>Como usar</button><button class="btn l s" id="pdconf"><svg class="i"><use href="#i-check"/></svg>Conferir totais</button><button class="btn l s" id="pdrif" title="Importar o relatório de pedidos do iFood ou do Keeta (.xlsx)"><svg class="i"><use href="#i-integ"/></svg>Importar iFood/Keeta</button></h1><p class="sub" style="margin:0">Calendário e lista de pedidos.</p></div></div>
+  shell:()=>`<div class="bar"><div class="grow"><h1 style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">Pedidos <button class="btn l s" id="pdhelp"><svg class="i"><use href="#i-ajuda"/></svg>Como usar</button><button class="btn l s" id="pdconf"><svg class="i"><use href="#i-check"/></svg>Conferir totais</button><button class="btn l s" id="pdrif" title="Importar o relatório de pedidos do iFood ou do Keeta (.xlsx)"><svg class="i"><use href="#i-integ"/></svg>Importar iFood/Keeta</button><button class="btn l s" id="pdimp" title="Dias que ainda faltam importar do iFood e do Keeta"><svg class="i"><use href="#i-cal"/></svg>Importações</button></h1><p class="sub" style="margin:0">Calendário e lista de pedidos.</p></div></div>
    <div class="pdtop"><div class="card cal" id="pdcal"></div><div class="card pdia" id="pddia"></div></div>
    <h2 style="font-size:14px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)">Pedidos do período</h2>
    <div class="fbar"><select id="pdper" aria-label="Período">${PER_PED.map(([k,n])=>`<option value="${k}" ${pdv.per===k?'selected':''}>${n}</option>`).join('')}</select><input id="pdq" type="search" placeholder="Buscar por cliente ou nº…" value="${esc(pdv.q)}">
@@ -3247,10 +3279,10 @@ VIEWS.pedidos={
     <select id="pdpg" aria-label="Pagamento"><option value="">Pgto: todos</option><option value="sim" ${pdv.pago==='sim'?'selected':''}>Pagos</option><option value="nao" ${pdv.pago==='nao'?'selected':''}>Não pagos</option></select>
     <select id="pdor" aria-label="Origem"><option value="">Origem: todas</option>${ORIGENS.map(([k,n])=>`<option value="${k}" ${pdv.or===k?'selected':''}>${n}</option>`).join('')}</select></div>
    <div class="card" id="pdlst"></div>`,
-  bind(){$('#pdhelp').onclick=ajudaPed;$('#pdconf').onclick=conferirTotais;$('#pdrif').onclick=importarRelIfood;
+  bind(){$('#pdhelp').onclick=ajudaPed;$('#pdconf').onclick=conferirTotais;$('#pdrif').onclick=importarRelIfood;ouveImp();$('#pdimp').onclick=controleImportacoes;impBadge();
     $('#pdper').onchange=e=>{pdv.per=e.target.value;pdv.lp=0;this.fill()};$('#pdq').oninput=e=>{pdv.q=e.target.value;pdv.lp=0;this.fill()};
     $('#pdst').onchange=e=>{pdv.st=e.target.value;pdv.lp=0;this.fill()};$('#pdpg').onchange=e=>{pdv.pago=e.target.value;pdv.lp=0;this.fill()};$('#pdor').onchange=e=>{pdv.or=e.target.value;pdv.lp=0;pdv.sel.clear();this.fill()}},
-  fill(){const t=today();const ps=pedsGestao().filter(p=>!pdv.or||origemDe(p)===pdv.or);const porDia={};ps.forEach(p=>{const d=diaPed(p);(porDia[d]??=[]).push(p)});
+  fill(){impBadge();const t=today();const ps=pedsGestao().filter(p=>!pdv.or||origemDe(p)===pdv.or);const porDia={};ps.forEach(p=>{const d=diaPed(p);(porDia[d]??=[]).push(p)});
     // calendário
     const [y,m]=pdv.mes.split('-').map(Number);const off=(new Date(y,m-1,1).getDay()+6)%7;const nd=new Date(y,m,0).getDate();const cel=Math.ceil((off+nd)/7)*7;const ini=addDays(pdv.mes+'-01',-off);
     const nomeMes=new Date(y,m-1,1).toLocaleDateString('pt-BR',{month:'long',year:'numeric'}).replace(' de ',' ');
