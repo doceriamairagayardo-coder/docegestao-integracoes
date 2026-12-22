@@ -579,7 +579,25 @@
       return j;
     },
   });
-  window.DG_PLATAFORMA = Object.freeze({ sair: () => { lsSet('dg-entrou', null); lsSet('dg-uso', null); return sb?.auth.signOut().then(() => location.reload()); }, sessao: sessaoCfg, importar, integracoes, historico, temHistorico: () => historicoTodo });
+  // PDF próprio do catálogo: o servidor dá um endereço assinado e o arquivo vai direto para o Storage do Supabase
+  // (bucket público 'catalogos'), sem passar pela Vercel (limite de 4,5 MB).
+  async function marcaPost(corpo) {
+    const { data } = await sb.auth.getSession();
+    const r = await fetch('/api/marca', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (data.session?.access_token || '') }, body: JSON.stringify(corpo) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.erro || ('Erro ' + r.status));
+    return j;
+  }
+  const catalogoPdf = Object.freeze({
+    async enviar(catalogo, arquivo) {
+      const j = await marcaPost({ acao: 'catalogo-pdf', catalogo, nome: arquivo.name });
+      const { error } = await sb.storage.from('catalogos').uploadToSignedUrl(j.path, j.token, arquivo, { contentType: 'application/pdf', upsert: true });
+      if (error) throw new Error(/size|large|maximum/i.test(error.message) ? 'O arquivo passou de 50 MB.' : error.message);
+      return { path: j.path, url: j.url };
+    },
+    async apagar(path) { if (path) await marcaPost({ acao: 'catalogo-pdf-apagar', path }); },
+  });
+  window.DG_PLATAFORMA = Object.freeze({ catalogoPdf, sair: () => { lsSet('dg-entrou', null); lsSet('dg-uso', null); return sb?.auth.signOut().then(() => location.reload()); }, sessao: sessaoCfg, importar, integracoes, historico, temHistorico: () => historicoTodo });
 
   // Faixa fixa no topo quando não é o sistema real, para ninguém confundir.
   function faixaTeste(url) {
