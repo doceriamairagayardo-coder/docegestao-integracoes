@@ -1670,6 +1670,8 @@ VIEWS.relatorios={
    A cada versão que vai para a produção, acrescente um item NO TOPO (id = data + letra).
    tipo: 'novo' | 'melhoria' | 'correcao'; admin:true = só aparece para o administrador. */
 const NOVIDADES=[
+  {id:'2026-12-22a',dia:'2026-12-22',titulo:'PDF próprio no catálogo',itens:[
+    ['novo','Em Catálogos > Editar, dá para enviar o catálogo em PDF que você já tem pronto (até 50 MB). O botão "PDF do catálogo" abre esse arquivo e "Copiar link do PDF" copia o link para mandar ao cliente. Sem arquivo, continua o PDF montado pelo sistema.']]},
   {id:'2026-12-21b',dia:'2026-12-21',titulo:'Controle das importações do iFood e Keeta',itens:[
     ['novo','Pedidos ganhou o botão "Importações": mostra os dias que ainda faltam importar do iFood e do Keeta, até ontem. O número no botão é quantos dias estão pendentes.',true],
     ['novo','Dia sem pedidos de uma plataforma pode ser marcado com "Sem pedidos" para sair da lista.',true]]},
@@ -4314,15 +4316,22 @@ VIEWS.catalogos={
     $('#gl').innerHTML=cs.length?cs.map(c=>`<div class="card cat"><div class="h"><div><h2 style="margin:0">${esc(c.nome)}</h2><span class="small muted">${(c.itens||[]).length} produtos</span></div>${c.ativo===false?'<span class="tag no">Inativo</span>':'<span class="tag ok">Ativo</span>'}</div><div class="usos">${USOS_CAT.map(([k,n])=>`<span class="tag ${c.usos?.[k]?'ok':'no'}" title="${c.usos?.[k]?'Ligado':'Desligado'}">${c.usos?.[k]?'✓ ':''}${esc(n.split(' /')[0])}</span>`).join('')}</div>
       ${c.descricao?`<p style="margin:0">${esc(c.descricao)}</p>`:''}
       <ul class="list">${(c.itens||[]).slice(0,6).map(i=>{const p=byId('produtos',i.produtoId);return p?`<li><span>${esc(p.nome)}</span><b>${brl(i.preco!==''&&i.preco!=null?i.preco:p.preco)}</b></li>`:''}).join('')}${(c.itens||[]).length>6?`<li class="muted">e mais ${(c.itens.length-6)}</li>`:''}</ul>
-      <div class="row"><button class="btn g s" data-e="${esc(c.id)}">Editar</button><button class="btn g s pdfb" data-pf="${esc(c.id)}">PDF</button><button class="btn s" data-c="${esc(c.id)}">Copiar para enviar</button></div></div>`).join('')
+      <div class="row"><button class="btn g s" data-e="${esc(c.id)}">Editar</button>${c.pdf?.url?`<a class="btn g s" href="${esc(c.pdf.url)}" target="_blank" rel="noopener" title="Abrir o seu PDF: ${esc(c.pdf.nome)}"><svg class="i"><use href="#i-pdf"/></svg>PDF do catálogo</a><button class="btn g s" data-pl="${esc(c.id)}" title="Copiar o link do PDF para mandar ao cliente">Copiar link do PDF</button>`:`<button class="btn g s pdfb" data-pf="${esc(c.id)}" title="PDF montado pelo sistema">PDF</button>`}<button class="btn s" data-c="${esc(c.id)}">Copiar para enviar</button></div></div>`).join('')
       :`<div class="card empty" style="grid-column:1/-1"><b>Nenhum catálogo ainda</b>Crie catálogos como Festa infantil, Natal ou Casamento a partir dos seus produtos.</div>`;
     $('#gl').querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>editCat(byId('catalogos',b.dataset.e)));
     $('#gl').querySelectorAll('[data-pf]').forEach(b=>b.onclick=()=>pdfCatalogo(byId('catalogos',b.dataset.pf)));
+    $('#gl').querySelectorAll('[data-pl]').forEach(b=>b.onclick=()=>{const c=byId('catalogos',b.dataset.pl);if(c?.pdf?.url)copiar(c.pdf.url)});
     $('#gl').querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{const c=byId('catalogos',b.dataset.c);const grp={};
       (c.itens||[]).forEach(i=>{const p=byId('produtos',i.produtoId);if(!p)return;(grp[p.categoria||'Outros']??=[]).push(`• ${p.nome} — ${brl(i.preco!==''&&i.preco!=null?i.preco:p.preco)}/${p.unidade||'un'}${p.descricao?'\n   '+p.descricao:''}`)});
       copiar(`*${c.nome}*\n${c.descricao?c.descricao+'\n':''}\n`+Object.entries(grp).map(([k,v])=>`_${k}_\n${v.join('\n')}`).join('\n\n'))});
   }
 };
+/* ---------- PDF próprio do catálogo (pedido do Filipe 2026-12-21) ----------
+   Os PDFs dele passam de 20 MB: ficam no Storage do Supabase (bucket público 'catalogos'), enviados direto
+   pelo navegador (DG_PLATAFORMA.catalogoPdf). O catálogo guarda c.pdf {nome,tam,url,path,em}.
+   Sem PDF próprio, o botão PDF gera o automático. No artefato não dá para enviar (sem Storage). */
+const CATPDF_MAX=50*1024*1024;
+const tamTxt=n=>n>=1048576?(n/1048576).toFixed(1).replace('.',',')+' MB':Math.max(1,Math.round(n/1024))+' KB';
 function editCat(c){
   const sel=new Map((c.itens||[]).map(i=>[i.produtoId,i.preco]));
   const ps=[...S.produtos].sort((a,b)=>(a.categoria||'').localeCompare(b.categoria||'')||a.nome.localeCompare(b.nome));
@@ -4330,6 +4339,9 @@ function editCat(c){
   openModal(`<h2>${c.id?esc(c.nome):'Novo catálogo'}</h2>
    <div class="fg">${field('gn','Nome',c.nome||'','text','placeholder="Ex.: Festa infantil"')}<div><label for="ga">Situação</label><select id="ga"><option value="1">Ativo</option><option value="0" ${c.ativo===false?'selected':''}>Inativo</option></select></div></div>
    <div style="margin-bottom:12px"><label for="gd">Descrição</label><textarea id="gd" style="min-height:60px">${esc(c.descricao||'')}</textarea></div>
+   <div style="margin-bottom:14px"><label>Catálogo em PDF (opcional)</label><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><span id="gpfn" class="small" style="flex:1 1 200px"></span>
+    <label class="btn g s" style="margin:0;color:var(--ink);cursor:pointer"><svg class="i"><use href="#i-pdf"/></svg><span id="gpfb">Enviar PDF</span><input id="gpf" type="file" accept="application/pdf,.pdf" hidden></label><button type="button" class="btn l s perigo" id="gpfx" hidden>Remover PDF</button></div>
+    <p class="small muted" style="margin:6px 0 0">Se você tem o catálogo pronto (feito no Canva, por exemplo), envie aqui. O botão "PDF do catálogo" passa a abrir esse arquivo, e dá para copiar o link dele para mandar ao cliente. Sem arquivo, o sistema monta o PDF sozinho. Até 50 MB.</p></div>
    <label>Usar este catálogo em</label>
    <div class="sws">${USOS_CAT.map(([k,n])=>`<label class="sw2"><input type="checkbox" data-uso="${k}" ${c.usos?.[k]?'checked':''}>${n}</label>`).join('')}</div>
    <p class="small muted" style="margin:-6px 0 14px">Ligado: só os produtos deste catálogo (com o preço dele) aparecem nesse lugar. Se nenhum catálogo estiver ligado para um lugar, aparecem todos os produtos.</p>
@@ -4339,15 +4351,28 @@ function editCat(c){
    <div id="gps">${ps.length?ps.map(p=>`<div class="chk ff" data-row="${esc(p.id)}" data-cat="${esc(p.categoria||'')}" data-nm="${esc((p.nome||'').toLowerCase())}"><input type="checkbox" id="gk-${esc(p.id)}" data-id="${esc(p.id)}" ${sel.has(p.id)?'checked':''}>${fotoProd(p)}<label for="gk-${esc(p.id)}" style="margin:0;color:var(--ink);font-size:16px">${esc(p.nome)} <span class="small muted">${brl(p.preco)}${p.categoria?' · '+esc(p.categoria):''}</span></label><input data-pr="${esc(p.id)}" data-rs="1" inputmode="decimal" placeholder="Preço especial" value="${esc(sel.get(p.id)!==''&&sel.get(p.id)!=null?String(sel.get(p.id)).replace('.',','):'')}"></div>`).join(''):'<p class="muted">Cadastre produtos primeiro.</p>'}</div>
    <div class="acts">${c.id?'<button class="btn l del" id="gdl">Apagar</button>':''}<button class="btn g" id="gcn">Cancelar</button><button class="btn" id="gsv">Salvar</button></div>`,()=>{
     $('#gcn').onclick=closeModal;
+    let pdfNovo=undefined;const pfMostra=()=>{const m=pdfNovo===null?null:pdfNovo||c.pdf;$('#gpfn').innerHTML=m?`<svg class="i" style="vertical-align:-3px"><use href="#i-pdf"/></svg> <b>${esc(m.nome)}</b> <span class="muted">${tamTxt(m.tam)}</span>`:'<span class="muted">Nenhum PDF enviado</span>';$('#gpfb').textContent=m?'Trocar PDF':'Enviar PDF';$('#gpfx').hidden=!m};pfMostra();
+    $('#gpf').onchange=e=>{const f=e.target.files?.[0];e.target.value='';if(!f)return;if(!/pdf$/i.test(f.type)&&!/\.pdf$/i.test(f.name)){toast('Escolha um arquivo PDF.');return}
+      if(!window.DG_PLATAFORMA?.catalogoPdf){toast('O envio do PDF funciona no sistema (mairagayardodoceria.vercel.app/gestao), não nesta visualização.');return}
+      if(f.size>CATPDF_MAX){toast('O PDF tem '+tamTxt(f.size)+'. O limite é 50 MB: exporte em qualidade menor (no Canva, "PDF padrão").');return}
+      pdfNovo={nome:f.name,tam:f.size,arq:f};pfMostra()};
+    $('#gpfx').onclick=()=>{pdfNovo=null;pfMostra()};
     const filtra=()=>{let n=0;document.querySelectorAll('#gps [data-row]').forEach(r=>{const ck=r.querySelector('input[type=checkbox]').checked;if(ck)n++;r.hidden=!((!fl.q||r.dataset.nm.includes(fl.q))&&(!fl.cat||r.dataset.cat===fl.cat)&&(!fl.so||ck))});$('#gcnt').textContent='· '+n+' selecionado(s)';
       $('#gcc').innerHTML=[['','Todas'],...cats.map(x=>[x,x])].map(([k,n2])=>`<button type="button" class="chip ${fl.cat===k&&!fl.so?'on':''}" data-c="${esc(k)}">${esc(n2)}</button>`).join('')+`<button type="button" class="chip ${fl.so?'on':''}" data-so="1">Só selecionados</button>`;
       $('#gcc').querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{fl.cat=b.dataset.c;fl.so=false;filtra()});$('#gcc').querySelector('[data-so]').onclick=()=>{fl.so=!fl.so;filtra()}};
     $('#gq').oninput=e=>{fl.q=e.target.value.trim().toLowerCase();filtra()};$('#gps').addEventListener('change',filtra);filtra();
-    if(c.id)$('#gdl').onclick=()=>confirmar('Apagar o catálogo '+c.nome+'?',()=>del('catalogos',c.id));
+    if(c.id)$('#gdl').onclick=()=>confirmar('Apagar o catálogo '+c.nome+'?',()=>{if(c.pdf?.path)window.DG_PLATAFORMA?.catalogoPdf?.apagar(c.pdf.path).catch(()=>{});return del('catalogos',c.id)});
     $('#gsv').onclick=async()=>{if(!val('gn')){toast('Informe o nome.');return}
       const itens=[...document.querySelectorAll('#gps input[type=checkbox]:checked')].map(k=>{const v=document.querySelector(`[data-pr="${CSS.escape(k.dataset.id)}"]`).value.trim();return {produtoId:k.dataset.id,preco:v===''?'':num(v)}});
       const usos={};document.querySelectorAll('#md [data-uso]').forEach(x=>usos[x.dataset.uso]=x.checked);
-      await save('catalogos',{...c,nome:val('gn'),descricao:val('gd'),ativo:$('#ga').value==='1',usos,itens});closeModal();toast('Catálogo salvo')};
+      const b=$('#gsv');b.disabled=true;const id=c.id||('cat'+Date.now().toString(36)+Math.random().toString(36).slice(2,7));let pdf=c.pdf||null;
+      const plat=window.DG_PLATAFORMA?.catalogoPdf;const velho=c.pdf?.path;
+      try{if(pdfNovo){b.textContent='Enviando o PDF…';const r=await plat.enviar(id,pdfNovo.arq);pdf={nome:pdfNovo.nome,tam:pdfNovo.tam,url:r.url,path:r.path,em:Date.now()}}
+        else if(pdfNovo===null)pdf=null}
+      catch(e){b.disabled=false;b.textContent='Salvar';toast('Não consegui enviar o PDF: '+(e.message||'tente de novo'));return}
+      if(velho&&pdf?.path!==velho)plat?.apagar(velho).catch(()=>{});
+      const o={...c,id,nome:val('gn'),descricao:val('gd'),ativo:$('#ga').value==='1',usos,itens};if(pdf)o.pdf=pdf;else delete o.pdf;
+      await save('catalogos',o);closeModal();toast('Catálogo salvo')};
   });
 }
 
