@@ -532,8 +532,18 @@ let kf='';let kv='quadro';try{kv=localStorage.getItem('dg-prod-vista')||'quadro'
 
 /* ---------- dados ---------- */
 let mem=!1;
+/* Nome de pessoa com iniciais maiúsculas (pedido do Filipe 2026-12-23: cadastros chegavam TUDO MAIÚSCULO ou tudo minúsculo).
+   Só mexe em palavras inteiras maiúsculas ou minúsculas; palavra mista (McDonald, LaRosa) fica como está.
+   de/da/do/das/dos/e ficam minúsculas no meio. Em PJ, siglas de até 3 letras maiúsculas (MG, ME) ficam. */
+const NOME_MINUSC=new Set(['de','da','do','das','dos','e','di','du','del','della','van','von']);
+function nomeProprio(x,pj){const s=String(x??'').replace(/\s+/g,' ').trim();if(!s)return s;
+  return s.split(' ').map((w,i)=>{const le=w.replace(/[^A-Za-zÀ-ÖØ-öø-ÿ]/g,'');if(!le)return w;const up=le===le.toUpperCase(),lo=le===le.toLowerCase();
+    if(!up&&!lo)return w;if(pj&&up&&le.length<=3)return w;const l=w.toLowerCase();if(i>0&&NOME_MINUSC.has(l))return l;
+    return l.replace(/(^|[-'’.])([a-zà-öø-ÿ])/g,(m,a,b)=>a+b.toUpperCase())}).join(' ')}
+function cliNomes(o){const pj=o.tipo==='pj';const r={...o};if(r.nome!=null)r.nome=nomeProprio(r.nome,pj);if(r.responsavel)r.responsavel=nomeProprio(r.responsavel);
+  if(Array.isArray(r.contatos))r.contatos=r.contatos.map(k=>k&&k.nome?{...k,nome:nomeProprio(k.nome)}:k);return r}
 async function save(c,obj){
-  const o={...obj};const id=o.id;delete o.id;o.atualizadoEm=Date.now();if(!o.criadoEm)o.criadoEm=o.atualizadoEm;
+  const o=c==='clientes'?cliNomes(obj):{...obj};const id=o.id;delete o.id;o.atualizadoEm=Date.now();if(!o.criadoEm)o.criadoEm=o.atualizadoEm;
   if(c==='pedidos'&&!id&&!o.numero)o.numero=proxNumPed();
   if(mem||!db){const i=id||('m'+Math.random().toString(36).slice(2));const a=S[c];const k=a.findIndex(x=>x.id===i);const r={...o,id:i};k<0?a.push(r):a[k]=r;refresh();return i}
   try{if(id){await db.doc(c+'/'+id).set(o);return id}const ref=await db.collection(c).add(o);return ref.id}
@@ -1670,6 +1680,9 @@ VIEWS.relatorios={
    A cada versão que vai para a produção, acrescente um item NO TOPO (id = data + letra).
    tipo: 'novo' | 'melhoria' | 'correcao'; admin:true = só aparece para o administrador. */
 const NOVIDADES=[
+  {id:'2026-12-23a',dia:'2026-12-23',titulo:'Nomes de clientes sempre com iniciais maiúsculas',itens:[
+    ['melhoria','Nome de cliente digitado TODO EM MAIÚSCULAS ou todo em minúsculas é salvo como "Maria da Silva". Vale para o cadastro, o Balcão, as encomendas e os clientes dos apps.'],
+    ['novo','Clientes ganhou o botão "Arrumar nomes" para corrigir os cadastros que já existem, com a lista do antes e depois.',true]]},
   {id:'2026-12-22a',dia:'2026-12-22',titulo:'PDF próprio no catálogo',itens:[
     ['novo','Em Catálogos > Editar, dá para enviar o catálogo em PDF que você já tem pronto (até 50 MB). O botão "PDF do catálogo" abre esse arquivo e "Copiar link do PDF" copia o link para mandar ao cliente. Sem arquivo, continua o PDF montado pelo sistema.']]},
   {id:'2026-12-21b',dia:'2026-12-21',titulo:'Controle das importações do iFood e Keeta',itens:[
@@ -3902,9 +3915,9 @@ function editOrc(o,enc){
 let cliQ='';
 let cliT='';
 VIEWS.clientes={
-  shell:()=>`<div class="bar"><div class="grow"><h1>Clientes</h1><p class="sub" style="margin:0" id="cn2"></p></div><button class="btn" id="cnv"><svg class="i"><use href="#i-plus"/></svg>Novo cliente</button></div>
+  shell:()=>`<div class="bar"><div class="grow"><h1>Clientes</h1><p class="sub" style="margin:0" id="cn2"></p></div>${mem||meuPerfil()==='admin'?'<button class="btn g" id="cfn" title="Deixar os nomes com iniciais maiúsculas (Maria da Silva)"><svg class="i"><use href="#i-lapis"/></svg>Arrumar nomes</button>':''}<button class="btn" id="cnv"><svg class="i"><use href="#i-plus"/></svg>Novo cliente</button></div>
    <div class="bar"><input class="grow" id="cq2" type="search" placeholder="Buscar por nome, telefone, e-mail, CPF ou CNPJ…" value="${esc(cliQ)}"><select id="ctf" style="flex:0 1 190px" aria-label="Tipo"><option value="">PF e PJ</option><option value="pf">Pessoa física</option><option value="pj">Pessoa jurídica</option></select></div><div class="card" id="cap" hidden></div><div class="card" id="cl2"></div>`,
-  bind(){$('#ctf').value=cliT;$('#ctf').onchange=e=>{cliT=e.target.value;this.fill()};$('#cnv').onclick=()=>editCli({});$('#cq2').oninput=e=>{cliQ=e.target.value;this.fill()}},
+  bind(){if($('#cfn'))$('#cfn').onclick=arrumarNomesCli;$('#ctf').value=cliT;$('#ctf').onchange=e=>{cliT=e.target.value;this.fill()};$('#cnv').onclick=()=>editCli({});$('#cq2').oninput=e=>{cliQ=e.target.value;this.fill()}},
   fill(){
     $('#cn2').textContent=S.clientes.length+' cadastrados';
     const q=cliQ.toLowerCase();const cs=S.clientes.filter(c=>(!cliT||(c.tipo||'pf')===cliT)&&(!q||[c.nome,c.telefone,c.email,c.razao,c.cnpj,c.cpf].join(' ').toLowerCase().includes(q))).sort((a,b)=>a.nome.localeCompare(b.nome));
@@ -3953,6 +3966,14 @@ function capJuntar(a){
       await capLigar(a,c.id);closeModal();toast('Juntado com '+c.nome+'.')};
   });
 }
+function arrumarNomesCli(){const mud=S.clientes.map(c=>({c,n:cliNomes(c)})).filter(({c,n})=>JSON.stringify([c.nome,c.responsavel,c.contatos])!==JSON.stringify([n.nome,n.responsavel,n.contatos]));
+  if(!mud.length){toast('Todos os nomes já estão certos.');return}
+  openModal(`<h2>Arrumar nomes dos clientes</h2><p class="muted" style="margin-top:-6px">${qtdTxt(mud.length,'cadastro vai','cadastros vão')} ficar com as iniciais maiúsculas. Nomes com maiúsculas no meio (como McDonald) ficam como estão.</p>
+    <div class="scroll" style="max-height:50vh"><table><thead><tr><th>Como está</th><th>Como fica</th></tr></thead><tbody>${mud.slice(0,200).map(({c,n})=>`<tr><td class="muted">${esc(c.nome||'')}</td><td><b>${esc(n.nome||'')}</b></td></tr>`).join('')}</tbody></table></div>${mud.length>200?`<p class="small muted">e mais ${mud.length-200}</p>`:''}
+    <div class="acts"><button class="btn g" id="afn">Cancelar</button><button class="btn" id="afy">Arrumar ${mud.length}</button></div>`,m=>{
+    m.querySelector('#afn').onclick=closeModal;m.querySelector('#afy').onclick=async e=>{const b=e.currentTarget;b.disabled=true;let ok=0,er=0;
+      for(let i=0;i<mud.length;i+=20){await Promise.all(mud.slice(i,i+20).map(({c})=>save('clientes',c).then(()=>ok++,()=>er++)));b.textContent=`Arrumando… ${ok+er}/${mud.length}`}
+      closeModal();toast(er?`${ok} nomes arrumados, ${er} com erro.`:`${ok} nomes arrumados.`)}})}
 function editCli(c,opt){const fechar=opt?opt.close:closeModal;
   const hist=c.id?[...S.pedidos.filter(p=>p.clienteId===c.id&&!p.orcamentoId&&origemDe(p)!=='mesa').map(p=>[p.entrega||new Date(p.criadoEm||0).toISOString().slice(0,10),'Pedido #'+(p.codigo||p.numero||'')+' ('+((ORIGENS.find(x=>x[0]===origemDe(p))||[])[1]||'')+')',num(p.valor)]),...S.vendas.filter(v=>v.clienteId===c.id).map(v=>[v.dia,'Venda no caixa',v.total]),...S.orcamentos.filter(o=>o.clienteId===c.id).map(o=>[o.evento||'','Orçamento #'+o.numero+' ('+(STATUS_ORC[o.status]?.[0]||'')+')',totalOrc(o)])].sort((a,b)=>b[0].localeCompare(a[0])):[];
   (opt?opt.open:openModal)(`<h2>${c.id?esc(c.nome):'Novo cliente'}</h2>
@@ -3973,6 +3994,7 @@ function editCli(c,opt){const fechar=opt?opt.close:closeModal;
    <div class="acts">${c.id?'<button class="btn l del" id="kdl">Apagar</button>':''}${waBtn('kwa')}${igBtn('kigb')}<button class="btn g" id="kcn">Cancelar</button><button class="btn" id="ksv">${opt?'Cadastrar e usar':'Salvar'}</button></div>`,md=>{
     $('#kcn').onclick=fechar;bindWa($('#kwa'),()=>[val('kt'),ola(val('kn'))]);bindIg($('#kigb'),()=>[{instagram:val('kig'),igConversa:val('kigc')},ola(val('kn'))]);
     $('#kpm').onchange=()=>$('#kpmf').hidden=!$('#kpm').checked;
+    $('#kn').addEventListener('blur',e=>{const v=nomeProprio(e.target.value,(md.querySelector('#kctp .on')?.dataset.t||c.tipo)==='pj');if(v!==e.target.value)e.target.value=v});
     const cts=contatosDe(c).map(x=>({...x,id:x.id==='resp'?novoIdCt():x.id}));
     const lerCts=()=>{$('#kctl').querySelectorAll('.ctr').forEach((r,i)=>{const q=k=>r.querySelector('[data-k='+k+']').value.trim();Object.assign(cts[i],{nome:q('nome'),cargo:q('cargo'),telefone:q('telefone'),email:q('email')})})};
     const drawCts=()=>{$('#kctl').innerHTML=cts.length?cts.map((x,i)=>`<div class="ctr">${[['nome','Nome'],['cargo','Cargo / setor'],['telefone','Telefone'],['email','E-mail']].map(([k,l])=>`<div><label class="small">${l}</label><input data-k="${k}" value="${esc(x[k]||'')}" ${k==='telefone'?'type="tel"':k==='email'?'type="email"':''}></div>`).join('')}<div style="display:flex;gap:6px">${waIco(x.telefone,ola(x.nome))}<button class="btn l s del" type="button" data-rm="${i}" title="Remover contato" aria-label="Remover contato">Remover</button></div></div>`).join(''):'<p class="small muted" style="margin:0">Nenhum contato ainda.</p>';
