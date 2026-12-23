@@ -1681,7 +1681,7 @@ VIEWS.relatorios={
    tipo: 'novo' | 'melhoria' | 'correcao'; admin:true = só aparece para o administrador. */
 const NOVIDADES=[
   {id:'2026-12-23b',dia:'2026-12-23',titulo:'Sinal da encomenda como pago',itens:[
-    ['correcao','Na encomenda, o campo Sinal só guardava o valor pedido e o pedido ficava sem pagamento. Agora tem a opção "Já recebi o sinal": marcada, o pedido fica com o sinal pago e o saldo certo.'],
+    ['correcao','Na encomenda, o valor do Sinal agora entra direto como pago no pedido (sinal igual ao total = pedido pago). Se o cliente ainda não pagou, desmarque "Sinal já recebido".'],
     ['novo','Encomendas mostra no topo as encomendas antigas com sinal que ainda não aparece como pago, com o botão "Sinal recebido".']]},
   {id:'2026-12-23a',dia:'2026-12-23',titulo:'Nomes de clientes sempre com iniciais maiúsculas',itens:[
     ['melhoria','Nome de cliente digitado TODO EM MAIÚSCULAS ou todo em minúsculas é salvo como "Maria da Silva". Vale para o cadastro, o Balcão, as encomendas e os clientes dos apps.'],
@@ -3893,7 +3893,7 @@ function editOrc(o,enc){
   const novo=!o.id;
   if(novo)o={numero:Math.max(0,...S.orcamentos.map(x=>Number(x.numero)||0))+1,status:'rascunho',validade:addDays(today(),7),itens:[{produtoId:'',nome:'',qtd:1,preco:''}],...o};
   const it=itensEditor((o.itens||[]).map(i=>({...i})),{catalogo:o.catalogoId});
-  const ler=()=>({...o,clienteId:$('#oc').value,...(()=>{const k=contatoSel('oc');return k.contatoId==='+'?{contatoId:'',contatoNome:k.contatoNome,contatoTel:k.contatoTel}:k})(),canal:$('#ocn').value,proximoContato:val('opc'),evento:val('oe'),validade:val('ova'),status:$('#ost').value,hora:val('ohr'),...lerEntrega('ox'),catalogoId:it.catalogo(),itens:it.value(),...(()=>{const tp=descTipo('od'),its=it.value();return {desconto:descVal(totalItens(its),val('od'),tp),descontoTipo:tp,descontoPct:tp==='p'?num(val('od')):''}})(),frete:num(val('of')),sinal:num(val('osn')),sinalPago:!!$('#osp')?.checked&&num(val('osn'))>0,obs:val('oo')});
+  const ler=()=>({...o,clienteId:$('#oc').value,...(()=>{const k=contatoSel('oc');return k.contatoId==='+'?{contatoId:'',contatoNome:k.contatoNome,contatoTel:k.contatoTel}:k})(),canal:$('#ocn').value,proximoContato:val('opc'),evento:val('oe'),validade:val('ova'),status:$('#ost').value,hora:val('ohr'),...lerEntrega('ox'),catalogoId:it.catalogo(),itens:it.value(),...(()=>{const tp=descTipo('od'),its=it.value();return {desconto:descVal(totalItens(its),val('od'),tp),descontoTipo:tp,descontoPct:tp==='p'?num(val('od')):''}})(),frete:num(val('of')),sinal:num(val('osn')),sinalPago:!!$('#osp')?.checked,obs:val('oo')});
   const stSel=novo&&enc?'aprovado':o.status;
   openModal(`<h2>${novo&&enc?'Nova encomenda':'Orçamento'} #${esc(o.numero)}</h2>${novo&&enc?'<p class="small muted" style="margin-top:-6px">Já aprovada: ao salvar, vai direto para a Produção e para Pedidos.</p>':''}
    <div class="fg"><div><label for="oc">Cliente</label><select id="oc" data-cli>${clienteOpts(o.clienteId)}</select></div>${field('oe','Data do evento / entrega',o.evento||'','date')}${field('ohr','Horário',o.hora||'','time')}${field('ova','Válido até',o.validade||'','date')}
@@ -3902,7 +3902,7 @@ function editOrc(o,enc){
    ${it.html(true)}
    ${entregaUI('ox',o)}
    <div class="fg" style="margin-top:12px">${descUI('od',o.descontoTipo==='p'?String(o.descontoPct||'').replace('.',','):(o.desconto?String(o.desconto).replace('.',','):''),o.descontoTipo)}${field('of','Taxa de entrega (R$)',o.frete?num(o.frete).toFixed(2).replace('.',','):'','text','inputmode="decimal"')}${field('osn','Sinal (R$)',o.sinal?num(o.sinal).toFixed(2).replace('.',','):'','text','inputmode="decimal"')}</div>
-   <label style="display:flex;gap:10px;align-items:center;color:var(--ink);font-size:15px;margin:-4px 0 12px"><input type="checkbox" id="osp" ${o.sinalPago?'checked':''} style="width:20px;height:20px;min-height:0;accent-color:var(--acc)"><b>Já recebi o sinal</b> <span class="small muted">(o pedido fica com o sinal como pago)</span></label>
+   <label style="display:flex;gap:10px;align-items:center;color:var(--ink);font-size:15px;margin:-4px 0 12px"><input type="checkbox" id="osp" ${o.sinalPago!==false?'checked':''} style="width:20px;height:20px;min-height:0;accent-color:var(--acc)"><b>Sinal já recebido</b> <span class="small muted">(entra como pago no pedido; desmarque se o cliente ainda não pagou)</span></label>
    <div class="sum" id="osum"></div>
    <div style="margin-top:12px"><label for="oo">Observações e condições</label><textarea id="oo">${esc(o.obs||'')}</textarea></div>
    <div class="acts">${novo?'':'<button class="btn l del" id="odl">Apagar</button>'}<button class="btn g" id="ocp">Copiar texto</button>${waBtn('owa','Enviar no WhatsApp')}${byId('clientes',o.clienteId)?.instagram||o.canal==='Instagram'?igBtn('oig','Instagram','btn ig'):''}<button class="btn g" id="oim" title="Imprime a comanda para a produção (sem preços)">Comanda</button><button class="btn g pdfb" id="opdf2" title="Orçamento em PDF para o cliente, com QR Code do Pix">Orçamento</button>${!novo&&arqOrc(o)?'<button class="btn g" id="oreab">Reabrir (+7 dias)</button>':''}${o.pedidoId?'':'<button class="btn g" id="opd">Aprovar e enviar à produção</button>'}<button class="btn" id="osv">Salvar</button></div>`,()=>{
