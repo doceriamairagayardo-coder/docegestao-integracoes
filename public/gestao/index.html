@@ -1680,6 +1680,9 @@ VIEWS.relatorios={
    A cada versão que vai para a produção, acrescente um item NO TOPO (id = data + letra).
    tipo: 'novo' | 'melhoria' | 'correcao'; admin:true = só aparece para o administrador. */
 const NOVIDADES=[
+  {id:'2026-12-23b',dia:'2026-12-23',titulo:'Sinal da encomenda como pago',itens:[
+    ['correcao','Na encomenda, o campo Sinal só guardava o valor pedido e o pedido ficava sem pagamento. Agora tem a opção "Já recebi o sinal": marcada, o pedido fica com o sinal pago e o saldo certo.'],
+    ['novo','Encomendas mostra no topo as encomendas antigas com sinal que ainda não aparece como pago, com o botão "Sinal recebido".']]},
   {id:'2026-12-23a',dia:'2026-12-23',titulo:'Nomes de clientes sempre com iniciais maiúsculas',itens:[
     ['melhoria','Nome de cliente digitado TODO EM MAIÚSCULAS ou todo em minúsculas é salvo como "Maria da Silva". Vale para o cadastro, o Balcão, as encomendas e os clientes dos apps.'],
     ['novo','Clientes ganhou o botão "Arrumar nomes" para corrigir os cadastros que já existem, com a lista do antes e depois.',true]]},
@@ -3741,7 +3744,7 @@ VIEWS.orcamentos={
   shell:()=>`<div class="bar"><div class="grow"><h1>Encomendas</h1><p class="sub" style="margin:0">Todos os orçamentos e encomendas em lista. O quadro com as etapas fica no Funil de vendas.</p></div><button class="btn g" id="on"><svg class="i"><use href="#i-plus"/></svg>Novo orçamento</button><button class="btn" id="oen"><svg class="i"><use href="#i-plus"/></svg>Nova encomenda</button></div>
    <div class="grid g4" id="okp" style="margin-bottom:16px"></div>
    <div class="bar"><div class="chips" id="ovw" style="padding:0"></div><input class="grow" id="oq" type="search" placeholder="Buscar por cliente ou número…" value="${esc(orcF.q)}"><select id="os" style="flex:0 1 200px"><option value="">Todas as etapas</option>${Object.entries(STATUS_ORC).map(([k,[n]])=>`<option value="${k}" ${orcF.st===k?'selected':''}>${n}</option>`).join('')}</select></div>
-   <div id="ol"></div>`,
+   <div id="osinp"></div><div id="ol"></div>`,
   bind(){$('#on').onclick=()=>editOrc({});$('#oen').onclick=novaEncomenda;$('#oq').oninput=e=>{orcF.q=e.target.value;this.fill()};$('#os').onchange=e=>{orcF.st=e.target.value;this.fill()}},
   fill(){
     const q=orcF.q.toLowerCase();const t=today();const lim=addDays(t,-30);const mes=t.slice(0,7);
@@ -3753,6 +3756,7 @@ VIEWS.orcamentos={
       .map(([tt,n,c,ic,sub])=>kpiCard(tt,n,sub,ic,c)).join('');
     $('#ovw').innerHTML=`<button class="chip ${!orcF.arq?'on':''}" data-v="lista">Lista</button>`+`<button class="chip ${orcF.arq?'on':''}" data-arq="1">Arquivados <span class="muted small">${nArq}</span></button>`;
     $('#ovw').querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{orcF.v=b.dataset.v;orcF.arq=false;this.fill()});$('#ovw').querySelector('[data-arq]').onclick=()=>{orcF.arq=!orcF.arq;this.fill()};
+    sinaisPendentes(this);
     const os=all.filter(o=>(orcF.arq?arqOrc(o):!arqOrc(o))&&(!orcF.st||(o.status||'rascunho')===orcF.st)&&(!q||clienteNome(o).toLowerCase().includes(q)||String(o.numero).includes(q)));
     if(orcF.arq){os.sort((a,b)=>(b.validade||'').localeCompare(a.validade||''));
       $('#ol').innerHTML=`<div class="card">${os.length?`<p class="small muted" style="margin-top:0">Orçamentos que passaram da validade sem resposta. Eles não contam nos números de cima.</p><div class="scroll"><table class="stack"><thead><tr><th>Nº</th><th>Cliente</th><th>Venceu em</th><th>Etapa</th><th class="num">Total</th><th></th></tr></thead><tbody>${os.map(o=>`<tr data-id="${esc(o.id)}"><td><b>#${esc(o.numero)}</b></td><td>${esc(clienteNome(o))}</td><td>${esc(fdate(o.validade))}</td><td><span class="tag no">${esc(STATUS_ORC[o.status||'rascunho']?.[0]||'')}</span></td><td class="num">${brl(totalOrc(o))}</td><td class="num" style="white-space:nowrap"><button class="btn l s" data-ro>Reabrir</button> <button class="btn l s" data-ab>Abrir</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty"><b>Nenhum orçamento arquivado</b>Orçamentos vencidos aparecem aqui sozinhos.</div>'}</div>`;
@@ -3813,10 +3817,12 @@ async function moverOrc(o,st){
 }
 // Encomenda aprovada = orçamento + pedido ligados: data, cliente, entrega e itens ficam iguais nos dois
 const tituloItens=its=>!its.length?'':its.length===1?its[0].nome:its[0].nome+' e mais '+(its.length-1);
+// sinal marcado como recebido na encomenda: o pedido fica com pelo menos o sinal pago (Filipe 2026-12-23, pedido #153)
+const pagoComSinal=(p,o,dia)=>{const sn=num(o.sinal);if(!o.sinalPago||sn<=0||num(p.pago)>=sn-0.004)return {};return {pago:sn,recebimentos:[...recebs(p,diaPed(p)),{valor:Math.round((sn-num(p.pago))*100)/100,forma:'',dia:dia||today(),sinal:true}]}};
 async function orcParaPed(x){const p=x.pedidoId&&byId('pedidos',x.pedidoId);if(!p)return;
-  await save('pedidos',{...p,titulo:tituloItens(x.itens||[])||p.titulo,clienteId:x.clienteId||'',contatoId:x.contatoId||'',contatoNome:x.contatoNome||'',contatoTel:x.contatoTel||'',entrega:x.evento||'',hora:x.hora||'',tipoEntrega:x.tipoEntrega||p.tipoEntrega||'retirada',entregadorId:x.entregadorId||'',enderecoEntrega:x.enderecoEntrega||'',bairro:x.bairro||'',frete:num(x.frete),valor:totalOrc(x),itens:mantemProntos(x.itens||[],p.itens),catalogoId:x.catalogoId||'',obs:x.obs||''})}
+  await save('pedidos',{...p,...pagoComSinal(p,x),titulo:tituloItens(x.itens||[])||p.titulo,clienteId:x.clienteId||'',contatoId:x.contatoId||'',contatoNome:x.contatoNome||'',contatoTel:x.contatoTel||'',entrega:x.evento||'',hora:x.hora||'',tipoEntrega:x.tipoEntrega||p.tipoEntrega||'retirada',entregadorId:x.entregadorId||'',enderecoEntrega:x.enderecoEntrega||'',bairro:x.bairro||'',frete:num(x.frete),valor:totalOrc(x),itens:mantemProntos(x.itens||[],p.itens),catalogoId:x.catalogoId||'',obs:x.obs||''})}
 async function pedParaOrc(p){const o=p.orcamentoId&&byId('orcamentos',p.orcamentoId);if(!o)return;
-  await save('orcamentos',{...o,clienteId:p.clienteId||'',contatoId:p.contatoId||'',contatoNome:p.contatoNome||'',contatoTel:p.contatoTel||'',evento:p.entrega||'',hora:p.hora||'',tipoEntrega:p.tipoEntrega||o.tipoEntrega||'',entregadorId:p.entregadorId||'',enderecoEntrega:p.enderecoEntrega||'',bairro:p.bairro||'',frete:num(p.frete),itens:(p.itens||[]).map(({pronto,...i})=>i),catalogoId:p.catalogoId||'',obs:p.obs||''})}
+  await save('orcamentos',{...o,sinalPago:!!o.sinalPago||(num(o.sinal)>0&&num(p.pago)>=num(o.sinal)-0.004),clienteId:p.clienteId||'',contatoId:p.contatoId||'',contatoNome:p.contatoNome||'',contatoTel:p.contatoTel||'',evento:p.entrega||'',hora:p.hora||'',tipoEntrega:p.tipoEntrega||o.tipoEntrega||'',entregadorId:p.entregadorId||'',enderecoEntrega:p.enderecoEntrega||'',bairro:p.bairro||'',frete:num(p.frete),itens:(p.itens||[]).map(({pronto,...i})=>i),catalogoId:p.catalogoId||'',obs:p.obs||''})}
 // acerta encomendas antigas em que a data ficou diferente nos dois lados (vale a alteração mais recente)
 let _sincEnc=false;
 async function sincEncomendas(){if(_sincEnc)return;_sincEnc=true;
@@ -3826,6 +3832,15 @@ async function sincEncomendas(){if(_sincEnc)return;_sincEnc=true;
       else if(p.entrega)await save('orcamentos',{...o,evento:p.entrega,hora:p.hora||o.hora||''});
       else if(o.evento)await save('pedidos',{...p,entrega:o.evento,hora:o.hora||''})}catch{}}}
 (function espera(n){setTimeout(()=>{if(S.orcamentos.length&&S.pedidos.length)sincEncomendas();else if(n<10)espera(n+1)},6000)})(0);
+// Encomendas aprovadas com sinal que o pedido ainda não tem como pago (antes do "Já recebi o sinal" o campo Sinal não marcava nada)
+function sinalPendLista(){return S.orcamentos.map(o=>{const p=o.status==='aprovado'&&num(o.sinal)>0&&!o.sinalPago&&o.pedidoId&&byId('pedidos',o.pedidoId);return p&&!p.cancelado&&num(p.pago)<num(o.sinal)-0.004?{o,p}:null}).filter(Boolean).sort((a,b)=>(b.o.numero||0)-(a.o.numero||0))}
+async function marcaSinal({o,p}){await save('orcamentos',{...o,sinalPago:true});await save('pedidos',{...p,...pagoComSinal(p,{...o,sinalPago:true},o.fechadoEm||today())})}
+function sinaisPendentes(view){const b=$('#osinp');if(!b)return;const l=sinalPendLista();if(!l.length){b.innerHTML='';return}
+  b.innerHTML=`<div class="card" style="margin-bottom:16px;border:1px solid var(--wa,#f59e0b)"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><h2 class="grow" style="margin:0">${qtdTxt(l.length,'encomenda com sinal que não aparece como pago','encomendas com sinal que não aparecem como pagas')}</h2><button class="btn s" id="osall">Sinal recebido em todas</button></div>
+   <p class="small muted" style="margin:6px 0 10px">O valor foi colocado no campo Sinal, mas o pedido continuou sem pagamento. Confira e marque as que você já recebeu.</p>
+   <div class="scroll"><table class="stack"><thead><tr><th>Encomenda</th><th>Pedido</th><th>Cliente</th><th>Entrega</th><th class="num">Sinal</th><th class="num">Total</th><th></th></tr></thead><tbody>${l.map(({o,p},i)=>`<tr><td><b>#${esc(o.numero)}</b></td><td>Nº ${esc(numPed(p))}</td><td>${esc(clienteNome(o))}</td><td>${esc(fdate(p.entrega||o.evento||''))}</td><td class="num"><b>${brl(o.sinal)}</b></td><td class="num">${brl(p.valor)}</td><td><button class="btn l s" data-sr="${i}">Sinal recebido</button></td></tr>`).join('')}</tbody></table></div></div>`;
+  b.querySelectorAll('[data-sr]').forEach(x=>x.onclick=async()=>{x.disabled=true;try{await marcaSinal(l[+x.dataset.sr]);toast('Sinal marcado como pago')}catch{x.disabled=false}view.fill()});
+  $('#osall').onclick=async e=>{e.currentTarget.disabled=true;let ok=0;for(const x of l){try{await marcaSinal(x);ok++}catch{}}toast(qtdTxt(ok,'sinal marcado','sinais marcados')+' como pago');view.fill()}}
 async function aprovarOrc(x){
   x={...x,status:'aprovado',fechadoEm:today()};
   const oid=await save('orcamentos',x);
@@ -3878,7 +3893,7 @@ function editOrc(o,enc){
   const novo=!o.id;
   if(novo)o={numero:Math.max(0,...S.orcamentos.map(x=>Number(x.numero)||0))+1,status:'rascunho',validade:addDays(today(),7),itens:[{produtoId:'',nome:'',qtd:1,preco:''}],...o};
   const it=itensEditor((o.itens||[]).map(i=>({...i})),{catalogo:o.catalogoId});
-  const ler=()=>({...o,clienteId:$('#oc').value,...(()=>{const k=contatoSel('oc');return k.contatoId==='+'?{contatoId:'',contatoNome:k.contatoNome,contatoTel:k.contatoTel}:k})(),canal:$('#ocn').value,proximoContato:val('opc'),evento:val('oe'),validade:val('ova'),status:$('#ost').value,hora:val('ohr'),...lerEntrega('ox'),catalogoId:it.catalogo(),itens:it.value(),...(()=>{const tp=descTipo('od'),its=it.value();return {desconto:descVal(totalItens(its),val('od'),tp),descontoTipo:tp,descontoPct:tp==='p'?num(val('od')):''}})(),frete:num(val('of')),sinal:num(val('osn')),obs:val('oo')});
+  const ler=()=>({...o,clienteId:$('#oc').value,...(()=>{const k=contatoSel('oc');return k.contatoId==='+'?{contatoId:'',contatoNome:k.contatoNome,contatoTel:k.contatoTel}:k})(),canal:$('#ocn').value,proximoContato:val('opc'),evento:val('oe'),validade:val('ova'),status:$('#ost').value,hora:val('ohr'),...lerEntrega('ox'),catalogoId:it.catalogo(),itens:it.value(),...(()=>{const tp=descTipo('od'),its=it.value();return {desconto:descVal(totalItens(its),val('od'),tp),descontoTipo:tp,descontoPct:tp==='p'?num(val('od')):''}})(),frete:num(val('of')),sinal:num(val('osn')),sinalPago:!!$('#osp')?.checked&&num(val('osn'))>0,obs:val('oo')});
   const stSel=novo&&enc?'aprovado':o.status;
   openModal(`<h2>${novo&&enc?'Nova encomenda':'Orçamento'} #${esc(o.numero)}</h2>${novo&&enc?'<p class="small muted" style="margin-top:-6px">Já aprovada: ao salvar, vai direto para a Produção e para Pedidos.</p>':''}
    <div class="fg"><div><label for="oc">Cliente</label><select id="oc" data-cli>${clienteOpts(o.clienteId)}</select></div>${field('oe','Data do evento / entrega',o.evento||'','date')}${field('ohr','Horário',o.hora||'','time')}${field('ova','Válido até',o.validade||'','date')}
@@ -3887,6 +3902,7 @@ function editOrc(o,enc){
    ${it.html(true)}
    ${entregaUI('ox',o)}
    <div class="fg" style="margin-top:12px">${descUI('od',o.descontoTipo==='p'?String(o.descontoPct||'').replace('.',','):(o.desconto?String(o.desconto).replace('.',','):''),o.descontoTipo)}${field('of','Taxa de entrega (R$)',o.frete?num(o.frete).toFixed(2).replace('.',','):'','text','inputmode="decimal"')}${field('osn','Sinal (R$)',o.sinal?num(o.sinal).toFixed(2).replace('.',','):'','text','inputmode="decimal"')}</div>
+   <label style="display:flex;gap:10px;align-items:center;color:var(--ink);font-size:15px;margin:-4px 0 12px"><input type="checkbox" id="osp" ${o.sinalPago?'checked':''} style="width:20px;height:20px;min-height:0;accent-color:var(--acc)"><b>Já recebi o sinal</b> <span class="small muted">(o pedido fica com o sinal como pago)</span></label>
    <div class="sum" id="osum"></div>
    <div style="margin-top:12px"><label for="oo">Observações e condições</label><textarea id="oo">${esc(o.obs||'')}</textarea></div>
    <div class="acts">${novo?'':'<button class="btn l del" id="odl">Apagar</button>'}<button class="btn g" id="ocp">Copiar texto</button>${waBtn('owa','Enviar no WhatsApp')}${byId('clientes',o.clienteId)?.instagram||o.canal==='Instagram'?igBtn('oig','Instagram','btn ig'):''}<button class="btn g" id="oim" title="Imprime a comanda para a produção (sem preços)">Comanda</button><button class="btn g pdfb" id="opdf2" title="Orçamento em PDF para o cliente, com QR Code do Pix">Orçamento</button>${!novo&&arqOrc(o)?'<button class="btn g" id="oreab">Reabrir (+7 dias)</button>':''}${o.pedidoId?'':'<button class="btn g" id="opd">Aprovar e enviar à produção</button>'}<button class="btn" id="osv">Salvar</button></div>`,()=>{
