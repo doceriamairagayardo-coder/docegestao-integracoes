@@ -1685,6 +1685,9 @@ VIEWS.relatorios={
    A cada versão que vai para a produção, acrescente um item NO TOPO (id = data + letra).
    tipo: 'novo' | 'melhoria' | 'correcao'; admin:true = só aparece para o administrador. */
 const NOVIDADES=[
+  {id:'2026-12-28c',dia:'2026-12-28',titulo:'Agenda chama quem comprou na campanha',itens:[
+    ['novo','Catálogos ganharam a opção "Catálogo de campanha", com a data de Encomendas até.'],
+    ['novo','Quando a campanha termina, a Agenda do Funil de vendas sugere chamar de novo cada cliente que comprou por ela. Se já houver outra campanha no ar, a mensagem oferece o catálogo novo (com o link do PDF).']]},
   {id:'2026-12-28b',dia:'2026-12-28',titulo:'Nota fiscal só para quem exige',itens:[
     ['novo','No cadastro do cliente há a opção "Exige nota fiscal". Os pedidos e vendas desse cliente aparecem em Notas fiscais como Falta emitir, e o pedido mostra a etiqueta "Emitir NF".'],
     ['melhoria','Os pedidos dos outros clientes ficam como "Cliente não exige" e não entram no Falta emitir. Em Notas fiscais > Configurar dá para voltar a controlar todas as vendas.',true]]},
@@ -3689,11 +3692,11 @@ async function migraLeadsOrc(){if(migrandoLeads)return;const L=S.orcamentos.filt
     await del('orcamentos',o.id)}
     toast(qtdTxt(L.length,'contato do direct saiu','contatos do direct saíram')+' das Encomendas e foi para a Agenda do Funil')}finally{migrandoLeads=false}}
 const crmF={ver:'hoje',tipo:(()=>{try{return localStorage.getItem('dg-agenda-tipo')||''}catch{return ''}})()};
-const CRM_TIPOS=[['pedido','Pedidos de contato'],['lead','Leads'],['primeiro','Primeiro contato'],['retorno','Retorno combinado'],['orc','Lembrete de orçamento'],['confirmado','Pedido confirmado'],['vespera','Lembrete de entrega'],['agradecimento','Agradecimento']];
+const CRM_TIPOS=[['pedido','Pedidos de contato'],['lead','Leads'],['primeiro','Primeiro contato'],['retorno','Retorno combinado'],['orc','Lembrete de orçamento'],['confirmado','Pedido confirmado'],['vespera','Lembrete de entrega'],['agradecimento','Agradecimento'],['campanha','Clientes da campanha']];
 // Pedido de contato: não segue a loja e ainda sem resposta (no app do Instagram fica em "Pedidos de mensagem"). segue vem da API (is_user_follow_business).
 const pedidoContato=l=>l.canal!=='whatsapp'&&l.segue===false&&!l.ultimaLoja&&(l.status||'novo')==='novo';
 const crmGrupoX=x=>x.col==='leads'&&pedidoContato(x.x)?'pedido':crmGrupo(x.k);
-const crmGrupo=k=>/^lead/.test(k)?'lead':k==='primeiro'?'primeiro':/^retorno-/.test(k)?'retorno':['confirmado','vespera','agradecimento'].includes(k)?k:'orc';
+const crmGrupo=k=>/^camp-/.test(k)?'campanha':/^lead/.test(k)?'lead':k==='primeiro'?'primeiro':/^retorno-/.test(k)?'retorno':['confirmado','vespera','agradecimento'].includes(k)?k:'orc';
 const tsDia=ts=>ts?ymd(new Date(ts)):'';
 const itensTxt=it=>(it||[]).filter(i=>i.nome).map(i=>'• '+fmtQ(i.qtd)+'× '+i.nome).join('\n');
 // lista de contatos sugeridos (orçamentos abertos e encomendas)
@@ -3729,7 +3732,23 @@ function crmTarefas(){const t=today();const L=[];
       if(p.entrega)add('pedidos',p,'vespera','Lembrete da '+(p.tipoEntrega==='entrega'?'entrega':'retirada'),addDays(p.entrega,-1),`Oi, ${nome}! Passando pra lembrar que amanhã${p.hora?', às '+p.hora+',':''} ${p.tipoEntrega==='entrega'?'a gente leva o seu pedido'+(p.enderecoEntrega?' em '+p.enderecoEntrega.replace(/\n/g,', '):''):'o seu pedido fica pronto pra retirar aqui na doceria'} 😊${falta>0.004?'\nO valor que falta é '+brl(falta)+(EMP.pix?' (Pix: '+EMP.pix+')':'')+'.':''}`,falta>0.004?'Falta receber '+brl(falta)+': o lembrete já cobra.':'Véspera da entrega.');
     }else if(p.entregueEm&&p.entregueEm>=addDays(t,-10))add('pedidos',p,'agradecimento','Agradecimento',addDays(p.entregueEm,1),`Oi, ${nome}! Queria saber: o que acharam ${p.itens?.[0]?.nome?'do '+p.itens[0].nome:'dos doces'}? Se tiver foto, vou amar ver. E se postar, marca a gente que eu compartilho 💚`,'1 dia depois da entrega: é aqui que a cliente volta no próximo pedido.');
   });
+  // Filipe 2026-12-28: chamar de novo quem comprou na última campanha (catálogo marcado como campanha, ligado ao pedido por catalogoId).
+  {const cc=campanhasCrm(t);if(cc.ultima){const {ultima:u,atual:a,fim}=cc;const pdf=a?.pdf?.url||'';
+    const jaAtual=new Set(a?[...S.pedidos.filter(p=>catDoPed(p)===a.id).map(p=>p.clienteId),...S.orcamentos.filter(o=>o.catalogoId===a.id&&abertoOrc(o)).map(o=>o.clienteId)]:[]);
+    const porCli=new Map();S.pedidos.filter(p=>catDoPed(p)===u.id&&p.clienteId&&!p.externo?.simulado).forEach(p=>{const d=p.entrega||tsDia(p.criadoEm)||'';const q=porCli.get(p.clienteId);if(!q||d>q.d)porCli.set(p.clienteId,{p,d})});
+    porCli.forEach(({p},cid)=>{const c=byId('clientes',cid);if(!c||jaAtual.has(cid))return;const nome=(c.nome||'').split(' ')[0]||'[nome]';const prod=p.itens?.[0]?.nome;
+      const msg=a?`Oi, ${nome}! Aqui é a Maira, da doceria 😊 Obrigada por ter escolhido a gente ${u.nome?'no '+u.nome:'na nossa última campanha'}! Já está no ar o nosso ${a.nome}${a.prazo?', com encomendas até '+fdate(a.prazo):''}. Quer que eu te mande as opções?${pdf?'\n\n'+pdf:''}`
+        :`Oi, ${nome}! Aqui é a Maira, da doceria 😊 Obrigada por ter escolhido a gente ${u.nome?'no '+u.nome:'na nossa última campanha'}! ${prod?'Espero que tenham amado o '+prod+'. ':''}Quando tiver outra comemoração ou bater a vontade de doce, é só me chamar que eu preparo com o maior carinho 💚`;
+      add('clientes',c,'camp-'+u.id,'Cliente da campanha',addDays(fim,3),msg,`Comprou no catálogo ${u.nome}${prod?' ('+prod+')':''}.${a?' Oferecer o '+a.nome+'.':''}`)})}}
   return L.sort((a,b)=>a.dia.localeCompare(b.dia))}
+// catálogo do pedido: o do pedido ou o do orçamento que virou o pedido
+const catDoPed=p=>p.catalogoId||(p.orcamentoId&&byId('orcamentos',p.orcamentoId)?.catalogoId)||'';
+// campanhas: termina no "Encomendas até" (ou na última entrega, sem prazo). ultima = a que terminou por último (até 60 dias); atual = campanha ativa ainda aberta.
+function campanhasCrm(t){const cs=S.catalogos.filter(c=>c.campanha);if(!cs.length)return {};
+  const fimDe=c=>{if(c.prazo)return c.prazo;const ds=S.pedidos.filter(p=>catDoPed(p)===c.id).map(p=>p.entrega||tsDia(p.criadoEm)||'').filter(Boolean).sort();return ds[ds.length-1]||''};
+  const l=cs.map(c=>({c,fim:fimDe(c)}));const fim=l.filter(x=>x.fim&&x.fim<t&&x.fim>=addDays(t,-60)).sort((a,b)=>b.fim.localeCompare(a.fim))[0];
+  const atual=l.filter(x=>x.c.ativo!==false&&x.c!==fim?.c&&(!x.fim||x.fim>=t)).sort((a,b)=>(a.fim||'9').localeCompare(b.fim||'9'))[0];
+  return fim?{ultima:fim.c,fim:fim.fim,atual:atual?.c}:{}}
 const crmHoje=()=>crmTarefas().filter(x=>x.dia<=today());
 async function crmMarca(x,k,o={}){const doc=byId(x.col,x.x.id)||x.x;const crm={...(doc.crm||{})};crm.feitos={...(crm.feitos||{})};crm.adiar={...(crm.adiar||{})};
   if(o.adiar){crm.adiar[k]=o.adiar}else{crm.feitos[k]=Date.now();crm.ultimo=Date.now();if(/^lembrete/.test(k)||/^negoc/.test(k))crm.lembretes=(crm.lembretes||0)+1}
@@ -3739,13 +3758,13 @@ function crmCard(){const L=crmTarefas();const t=today();const hoje=L.filter(x=>x
   const nT=k=>base.filter(x=>crmGrupoX(x)===k).length;const tps=CRM_TIPOS.filter(([k])=>nT(k)||crmF.tipo===k);
   return `<div class="card" style="margin-bottom:16px"><div class="ch"><h2><svg class="i"><use href="#i-agenda"/></svg>Agenda</h2><span class="grow"></span><div class="dseg" id="crmv" role="group" aria-label="Período" style="margin-left:auto">${[['hoje','Hoje',hoje.length],['prox','Próximos 7 dias',prox.length]].map(([k,n,c])=>`<button type="button" class="${crmF.ver===k?'on':''}" data-k="${k}">${n} · ${c}</button>`).join('')}</div></div>
    ${tps.length>1||crmF.tipo?`<nav class="ftipo" id="crmt" aria-label="Tipo de contato"><button type="button" class="${crmF.tipo?'':'on'}" data-t="">Todos<b>${base.length}</b></button>${tps.map(([k,n])=>`<button type="button" class="${crmF.tipo===k?'on':''}" data-t="${k}">${n}<b>${nT(k)}</b></button>`).join('')}</nav>`:''}
-   ${l.length?`<ul class="list">${l.slice(0,30).map((x,i)=>{const c=byId('clientes',x.x.clienteId);const atr=x.dia<t;const lx=x.col==='leads';const tel=lx?leadTel(x.x):c?.telefone;const igv=lx?leadIg(x.x):c;return `<li data-i="${L.indexOf(x)}" style="flex-wrap:wrap;align-items:flex-start"><span style="min-width:0;flex:1 1 260px"><span class="tag ${atr?'warn':x.dia===t?'ok':'no'}">${atr?'Atrasado':x.dia===t?'Hoje':esc(fdate(x.dia))}</span> <b>${esc(x.tipo)}</b> · ${esc(lx?leadNome(x.x):clienteNome(x.x))} <span class="small muted">${lx?(x.x.canal==='whatsapp'?'lead do WhatsApp':pedidoContato(x.x)?'pedido de contato do Instagram':'lead do Instagram'):x.col==='orcamentos'?'orçamento #'+esc(x.x.numero):'encomenda #'+esc(numPed(x.x))}</span><br><span class="small muted">${esc(x.obs||'')}</span>${x.msg?`<details style="margin-top:4px"><summary class="small" style="cursor:pointer">Ver mensagem</summary><textarea data-m style="min-height:110px;margin-top:6px">${esc(x.msg)}</textarea></details>`:''}</span>
+   ${l.length?`<ul class="list">${l.slice(0,30).map((x,i)=>{const c=x.col==='clientes'?x.x:byId('clientes',x.x.clienteId);const atr=x.dia<t;const lx=x.col==='leads';const tel=lx?leadTel(x.x):c?.telefone;const igv=lx?leadIg(x.x):c;return `<li data-i="${L.indexOf(x)}" style="flex-wrap:wrap;align-items:flex-start"><span style="min-width:0;flex:1 1 260px"><span class="tag ${atr?'warn':x.dia===t?'ok':'no'}">${atr?'Atrasado':x.dia===t?'Hoje':esc(fdate(x.dia))}</span> <b>${esc(x.tipo)}</b> · ${esc(lx?leadNome(x.x):x.col==='clientes'?(x.x.nome||'Cliente'):clienteNome(x.x))} <span class="small muted">${x.col==='clientes'?'cliente':lx?(x.x.canal==='whatsapp'?'lead do WhatsApp':pedidoContato(x.x)?'pedido de contato do Instagram':'lead do Instagram'):x.col==='orcamentos'?'orçamento #'+esc(x.x.numero):'encomenda #'+esc(numPed(x.x))}</span><br><span class="small muted">${esc(x.obs||'')}</span>${x.msg?`<details style="margin-top:4px"><summary class="small" style="cursor:pointer">Ver mensagem</summary><textarea data-m style="min-height:110px;margin-top:6px">${esc(x.msg)}</textarea></details>`:''}</span>
      <span style="display:flex;gap:6px;flex-wrap:wrap">${x.msg?`${tel?`<a class="btn wa s ico" data-wa href="#" target="_blank" rel="noopener noreferrer" title="Enviar no WhatsApp" aria-label="Enviar no WhatsApp"><svg class="i"><use href="#i-wa"/></svg></a>`:''}${igUrl(igv)?`<a class="btn ig s ico" data-ig href="#" target="_blank" rel="noopener noreferrer" title="Enviar no Instagram" aria-label="Enviar no Instagram"><svg class="i"><use href="#i-ig"/></svg></a>`:''}<button class="btn g s" data-cp>Copiar</button>${lx?'<button class="btn g s" data-mm title="Outras mensagens da etapa Campanha no direct">Mais mensagens</button>':''}`:lx?'':`<button class="btn g s" data-ab>Abrir</button>`}${lx&&!c?'<button class="btn g s" data-cc title="Completar o cadastro: só depois disso vira cliente">Cadastrar cliente</button>':''}${lx?'<button class="btn g s" data-co title="A conversa virou pedido: cria o orçamento e tira o lead da Agenda">Criar orçamento</button><button class="btn l s del" data-dc title="Não é um cliente em potencial: tira da Agenda">Descartar</button>':''}<button class="btn g s" data-ad>Amanhã</button><button class="btn s" data-ok>Feito</button></span></li>`}).join('')}</ul>`
    :`<p class="muted" style="margin:4px 0 0">${crmF.tipo&&base.length?'Nada deste tipo '+(crmF.ver==='hoje'?'para hoje.':'nos próximos dias.'):crmF.ver==='hoje'?'Nenhum contato para hoje. Tudo em dia!':'Nada previsto para os próximos dias.'}</p>`}
-   <p class="small muted" style="margin:10px 0 0">O sistema sugere quando falar com cada cliente: primeiro contato, lembretes de orçamento (no máximo 2), confirmação, véspera da entrega e agradecimento. Toque em Feito depois de mandar.</p></div>`}
+   <p class="small muted" style="margin:10px 0 0">O sistema sugere quando falar com cada cliente: primeiro contato, lembretes de orçamento (no máximo 2), confirmação, véspera da entrega, agradecimento e quem comprou na última campanha (catálogo marcado como campanha). Toque em Feito depois de mandar.</p></div>`}
 function crmBind(view){const L=crmTarefas();$('#crmv')?.querySelectorAll('button').forEach(b=>b.onclick=()=>{crmF.ver=b.dataset.k;view.fill()});
   $('#crmt')?.querySelectorAll('button').forEach(b=>b.onclick=()=>{crmF.tipo=b.dataset.t;try{localStorage.setItem('dg-agenda-tipo',crmF.tipo)}catch{}view.fill()});
-  document.querySelectorAll('#ocrm li[data-i]').forEach(li=>{const x=L[+li.dataset.i];if(!x)return;const c=byId('clientes',x.x.clienteId);const lx=x.col==='leads';const tel=lx?leadTel(x.x):c?.telefone;const msg=()=>li.querySelector('[data-m]')?.value.trim()||x.msg;
+  document.querySelectorAll('#ocrm li[data-i]').forEach(li=>{const x=L[+li.dataset.i];if(!x)return;const c=x.col==='clientes'?x.x:byId('clientes',x.x.clienteId);const lx=x.col==='leads';const tel=lx?leadTel(x.x):c?.telefone;const msg=()=>li.querySelector('[data-m]')?.value.trim()||x.msg;
     const wa=li.querySelector('[data-wa]');if(wa){const up=()=>{wa.href=waUrl(tel,msg())||'#'};up();wa.addEventListener('mousedown',up);wa.addEventListener('focus',up);li.querySelector('[data-m]')?.addEventListener('input',up)}
     bindIg(li.querySelector('[data-ig]'),()=>[lx?leadIg(x.x):c,msg()]);
     // Filipe 2026-12-18: a caixa da mensagem cresce até mostrar o texto todo (o fim com o WhatsApp ficava escondido).
@@ -4425,7 +4444,7 @@ VIEWS.catalogos={
   bind(){$('#gnv').onclick=()=>editCat({ativo:true,itens:[]})},
   fill(){
     const cs=[...S.catalogos].sort((a,b)=>a.nome.localeCompare(b.nome));
-    $('#gl').innerHTML=cs.length?cs.map(c=>`<div class="card cat"><div class="h"><div><h2 style="margin:0">${esc(c.nome)}</h2><span class="small muted">${(c.itens||[]).length} produtos</span></div>${c.ativo===false?'<span class="tag no">Inativo</span>':'<span class="tag ok">Ativo</span>'}</div><div class="usos">${USOS_CAT.map(([k,n])=>`<span class="tag ${c.usos?.[k]?'ok':'no'}" title="${c.usos?.[k]?'Ligado':'Desligado'}">${c.usos?.[k]?'✓ ':''}${esc(n.split(' /')[0])}</span>`).join('')}</div>
+    $('#gl').innerHTML=cs.length?cs.map(c=>`<div class="card cat"><div class="h"><div><h2 style="margin:0">${esc(c.nome)}</h2><span class="small muted">${(c.itens||[]).length} produtos${c.campanha?' · <b>Campanha</b>'+(c.prazo?' até '+esc(fdate(c.prazo)):''):''}</span></div>${c.ativo===false?'<span class="tag no">Inativo</span>':'<span class="tag ok">Ativo</span>'}</div><div class="usos">${USOS_CAT.map(([k,n])=>`<span class="tag ${c.usos?.[k]?'ok':'no'}" title="${c.usos?.[k]?'Ligado':'Desligado'}">${c.usos?.[k]?'✓ ':''}${esc(n.split(' /')[0])}</span>`).join('')}</div>
       ${c.descricao?`<p style="margin:0">${esc(c.descricao)}</p>`:''}
       <ul class="list">${(c.itens||[]).slice(0,6).map(i=>{const p=byId('produtos',i.produtoId);return p?`<li><span>${esc(p.nome)}</span><b>${brl(i.preco!==''&&i.preco!=null?i.preco:p.preco)}</b></li>`:''}).join('')}${(c.itens||[]).length>6?`<li class="muted">e mais ${(c.itens.length-6)}</li>`:''}</ul>
       <div class="row"><button class="btn g s" data-e="${esc(c.id)}">Editar</button>${c.pdf?.url?`<a class="btn g s" href="${esc(c.pdf.url)}" target="_blank" rel="noopener" title="Abrir o seu PDF: ${esc(c.pdf.nome)}"><svg class="i"><use href="#i-pdf"/></svg>PDF do catálogo</a><button class="btn g s" data-pl="${esc(c.id)}" title="Copiar o link do PDF para mandar ao cliente">Copiar link do PDF</button>`:`<button class="btn g s pdfb" data-pf="${esc(c.id)}" title="PDF montado pelo sistema">PDF</button>`}<button class="btn s" data-c="${esc(c.id)}">Copiar para enviar</button></div></div>`).join('')
@@ -4509,6 +4528,8 @@ function editCat(c){
     <button type="button" class="btn l s" id="gpfl" hidden style="margin-top:8px"><svg class="i"><use href="#i-busca"/></svg>Ler produtos do PDF</button>
     <div id="gimp"></div>
     <p class="small muted" style="margin:6px 0 0">${c.id?'':'Num catálogo novo, o sistema lê os produtos e preços do PDF e já deixa marcados. Produto que ainda não existe é cadastrado ao salvar. '}Se você tem o catálogo pronto (feito no Canva, por exemplo), envie aqui. O botão "PDF do catálogo" passa a abrir esse arquivo, e dá para copiar o link dele para mandar ao cliente. Sem arquivo, o sistema monta o PDF sozinho. Até 50 MB.</p></div>
+   <div class="fg" style="align-items:end;margin-bottom:6px"><label class="sw2" style="margin:0"><input type="checkbox" id="gcamp" ${c.campanha?'checked':''}>Catálogo de campanha (Natal, Páscoa, Ano Novo…)</label><div id="gcpzw" ${c.campanha?'':'hidden'}><label for="gcpz">Encomendas até</label><input id="gcpz" type="date" value="${esc(c.prazo||'')}"></div></div>
+   <p class="small muted" style="margin:0 0 14px">Campanha: depois da data de Encomendas até, a Agenda do Funil de vendas sugere chamar de novo quem comprou por este catálogo.</p>
    <label>Usar este catálogo em</label>
    <div class="sws">${USOS_CAT.map(([k,n])=>`<label class="sw2"><input type="checkbox" data-uso="${k}" ${c.usos?.[k]?'checked':''}>${n}</label>`).join('')}</div>
    <p class="small muted" style="margin:-6px 0 14px">Ligado: só os produtos deste catálogo (com o preço dele) aparecem nesse lugar. Se nenhum catálogo estiver ligado para um lugar, aparecem todos os produtos.</p>
@@ -4518,6 +4539,7 @@ function editCat(c){
    <div id="gps">${ps.length?ps.map(p=>`<div class="chk ff" data-row="${esc(p.id)}" data-cat="${esc(p.categoria||'')}" data-nm="${esc((p.nome||'').toLowerCase())}"><input type="checkbox" id="gk-${esc(p.id)}" data-id="${esc(p.id)}" ${sel.has(p.id)?'checked':''}>${fotoProd(p)}<label for="gk-${esc(p.id)}" style="margin:0;color:var(--ink);font-size:16px">${esc(p.nome)} <span class="small muted">${brl(p.preco)}${p.categoria?' · '+esc(p.categoria):''}</span></label><input data-pr="${esc(p.id)}" data-rs="1" inputmode="decimal" placeholder="Preço especial" value="${esc(sel.get(p.id)!==''&&sel.get(p.id)!=null?String(sel.get(p.id)).replace('.',','):'')}"></div>`).join(''):'<p class="muted">Cadastre produtos primeiro.</p>'}</div>
    <div class="acts">${c.id?'<button class="btn l del" id="gdl">Apagar</button>':''}<button class="btn g" id="gcn">Cancelar</button><button class="btn" id="gsv">Salvar</button></div>`,()=>{
     $('#gcn').onclick=closeModal;
+    $('#gcamp').onchange=e=>$('#gcpzw').hidden=!e.target.checked;
     let pdfNovo=undefined;const pfMostra=()=>{const m=pdfNovo===null?null:pdfNovo||c.pdf;$('#gpfn').innerHTML=m?`<svg class="i" style="vertical-align:-3px"><use href="#i-pdf"/></svg> <b>${esc(m.nome)}</b> <span class="muted">${tamTxt(m.tam)}</span>`:'<span class="muted">Nenhum PDF enviado</span>';$('#gpfb').textContent=m?'Trocar PDF':'Enviar PDF';$('#gpfx').hidden=!m;$('#gpfl').hidden=!pdfNovo?.arq};pfMostra();
     // produtos lidos do PDF: {nome, preco, alvo: id do produto | 'novo' | ''(ignorar), ok}
     let imp=[];const IMPN='novo';
@@ -4556,6 +4578,7 @@ function editCat(c){
     $('#gq').oninput=e=>{fl.q=e.target.value.trim().toLowerCase();filtra()};$('#gps').addEventListener('change',filtra);filtra();
     if(c.id)$('#gdl').onclick=()=>confirmar('Apagar o catálogo '+c.nome+'?',()=>{if(c.pdf?.path)window.DG_PLATAFORMA?.catalogoPdf?.apagar(c.pdf.path).catch(()=>{});return del('catalogos',c.id)});
     $('#gsv').onclick=async()=>{if(!val('gn')){toast('Informe o nome.');return}
+      if($('#gcamp').checked&&!val('gcpz')){toast('Informe até quando vão as encomendas da campanha.');$('#gcpz').focus();return}
       const itens=[...document.querySelectorAll('#gps input[type=checkbox]:checked')].map(k=>{const v=document.querySelector(`[data-pr="${CSS.escape(k.dataset.id)}"]`).value.trim();return {produtoId:k.dataset.id,preco:v===''?'':num(v)}});
       const novos=imp.filter(r=>r.alvo===IMPN&&String(r.nome).trim());
       if(novos.length){$('#gsv').disabled=true;$('#gsv').textContent='Cadastrando produtos…';const ja=new Map();
@@ -4570,7 +4593,7 @@ function editCat(c){
         else if(pdfNovo===null)pdf=null}
       catch(e){b.disabled=false;b.textContent='Salvar';toast('Não consegui enviar o PDF: '+(e.message||'tente de novo'));return}
       if(velho&&pdf?.path!==velho)plat?.apagar(velho).catch(()=>{});
-      const o={...c,id,nome:val('gn'),descricao:val('gd'),ativo:$('#ga').value==='1',usos,itens};if(pdf)o.pdf=pdf;else delete o.pdf;
+      const o={...c,id,nome:val('gn'),descricao:val('gd'),ativo:$('#ga').value==='1',usos,itens,campanha:$('#gcamp').checked};if(o.campanha)o.prazo=val('gcpz')||'';if(pdf)o.pdf=pdf;else delete o.pdf;
       await save('catalogos',o);closeModal();toast('Catálogo salvo')};
   });
 }
