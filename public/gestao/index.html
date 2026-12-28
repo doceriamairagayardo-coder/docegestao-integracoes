@@ -4555,7 +4555,11 @@ function editCat(c){
       catch(e){b.disabled=false;b.textContent='Salvar';toast('Não consegui enviar o PDF: '+(e.message||'tente de novo'));return}
       if(velho&&pdf?.path!==velho)plat?.apagar(velho).catch(()=>{});
       const o={...c,id,nome:val('gn'),descricao:val('gd'),ativo:$('#ga').value==='1',usos,itens,campanha:$('#gcamp').checked};if(o.campanha)o.prazo=val('gcpz')||'';if(pdf)o.pdf=pdf;else delete o.pdf;
-      await save('catalogos',o);closeModal();toast('Catálogo salvo')};
+      await save('catalogos',o);closeModal();
+      // Filipe 2026-12-28: ao marcar como campanha, já diz quantos clientes dos pedidos existentes vão para a Agenda.
+      if(o.campanha){const n=new Set(S.pedidos.filter(p=>catDoPed(p)===id&&p.clienteId&&byId('clientes',p.clienteId)&&!p.externo?.simulado).map(p=>p.clienteId)).size;const d=addDays(o.prazo,3);
+        toast(n?`Catálogo salvo. ${qtdTxt(n,'cliente que comprou','clientes que compraram')} por ele ${o.prazo<today()?'já '+(n>1?'estão':'está')+' na Agenda (Clientes da campanha).':'entra'+(n>1?'m':'')+' na Agenda em '+fdate(d)+', depois do fim das encomendas.'}`:'Catálogo salvo. Ainda não há pedidos com este catálogo.')}
+      else toast('Catálogo salvo')};
   });
 }
 
