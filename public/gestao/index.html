@@ -383,7 +383,7 @@ input.ck{width:20px;height:20px;min-height:0;padding:0;accent-color:var(--ok);cu
  <symbol id="i-funil" viewBox="0 0 24 24"><path d="M3 4.5h18l-7 8.5v6l-4 1.5V13z"/></symbol>
  <symbol id="i-ig" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.3" cy="6.7" r=".6"/></symbol>
  <symbol id="i-sino" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></symbol>
- <symbol id="i-relogio" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+ <symbol id="i-relogio" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol><symbol id="i-olho" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol><symbol id="i-olho-x" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7c2.1 0 3.9.7 5.4 1.7M22 12s-3.5 7-10 7c-2.1 0-3.9-.7-5.4-1.7"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2M3 3l18 18"/></symbol>
 </svg>
 <div class="app">
  <aside id="side">
@@ -1701,7 +1701,7 @@ VIEWS.relatorios={
    tipo: 'novo' | 'melhoria' | 'correcao'; admin:true = só aparece para o administrador. */
 const NOVIDADES=[
   {id:'2026-12-28i',dia:'2026-12-28',titulo:'Quadro do Funil sem os pedidos prontos',itens:[
-    ['melhoria','No quadro de orçamentos do Funil de vendas, os aprovados cujo pedido já está Pronto ou Entregue (ou foi cancelado) saem da coluna. O botão no fim da coluna Aprovado mostra de novo. O cartão agora diz Pronto, Entregue ou Em produção.']]},
+    ['melhoria','No quadro de orçamentos do Funil de vendas, os aprovados cujo pedido já está Pronto ou Entregue (ou foi cancelado) saem da coluna. O ícone de olho ao lado do contador da coluna Aprovado mostra ou esconde esses concluídos. O cartão agora diz Pronto, Entregue ou Em produção.']]},
   {id:'2026-12-28h',dia:'2026-12-28',titulo:'Ordenar a Agenda pelos clientes',itens:[
     ['novo','A Agenda do Funil de vendas ganhou "Ordenar": por data, por quem já comprou (compra mais recente primeiro), pelo maior pedido ou por quem mais compra. Ao ordenar, cada contato mostra quantos pedidos fez e o maior valor.']]},
   {id:'2026-12-28g',dia:'2026-12-28',titulo:'Descartar mensagem da Agenda',itens:[
@@ -3882,7 +3882,7 @@ function orcKanban(box,os){const t=today();const lim=addDays(t,-30);let nFim=0;
       if(k==='aprovado'){nFim=cs.filter(orcFim).length;if(!orcVerFim)cs=cs.filter(o=>!orcFim(o))}
       cs.sort((a,b)=>(a.proximoContato||a.evento||'9').localeCompare(b.proximoContato||b.evento||'9'));
       const soma=cs.reduce((s,o)=>s+totalOrc(o),0);
-      return `<div class="col" data-s="${k}"><h3><i style="background:${cor}"></i><span>${STATUS_ORC[k][0]}</span><span class="tag no">${cs.length}</span></h3><div class="small muted" style="margin:-6px 4px 10px;font-weight:700">${brl(soma)}</div>${cs.map(o=>{
+      return `<div class="col" data-s="${k}"><h3><i style="background:${cor}"></i><span>${STATUS_ORC[k][0]}</span><span class="tag no">${cs.length}</span>${k==='aprovado'&&nFim?`<button type="button" data-vf class="btn g s ico" style="margin-left:auto;padding:4px 8px" title="${orcVerFim?'Ocultar':'Mostrar'} ${qtdTxt(nFim,'concluído','concluídos')} (pedido pronto ou entregue)" aria-label="${orcVerFim?'Ocultar':'Mostrar'} concluídos"><svg class="i"><use href="#i-${orcVerFim?'olho':'olho-x'}"/></svg>${orcVerFim?'':' '+nFim}</button>`:''}</h3><div class="small muted" style="margin:-6px 4px 10px;font-weight:700">${brl(soma)}</div>${cs.map(o=>{
         const parado=abertoOrc(o)&&o.atualizadoEm&&(Date.now()-o.atualizadoEm)/864e5>=3?Math.floor((Date.now()-o.atualizadoEm)/864e5):0;
         const venc=abertoOrc(o)&&o.validade&&o.validade<t;
         return `<div class="tk" draggable="true" data-id="${esc(o.id)}">
@@ -3893,8 +3893,8 @@ function orcKanban(box,os){const t=today();const lim=addDays(t,-30);let nFim=0;
         ${parado?`<div class="small muted" style="margin-top:4px">Parado há ${parado} dias</div>`:''}
         ${k==='recusado'&&o.motivoPerda?`<div class="small muted" style="margin-top:4px">Motivo: ${esc(o.motivoPerda)}</div>`:''}
         ${o.pedidoId?(e=>`<div style="margin-top:6px"><span class="tag ${e==='cancelado'?'no':'ok'}">${e==='pronto'?'Pronto':e==='entregue'?'Entregue':e==='cancelado'?'Pedido cancelado':'Em produção'}</span></div>`)(orcPedEtapa(o)):''}
-        <div class="mv"><button data-m="-1" ${ix===0?'disabled':''} aria-label="Etapa anterior">‹</button><button data-ed="1">Abrir</button><button data-m="1" ${ix===FUNIL.length-1?'disabled':''} aria-label="Próxima etapa">›</button></div></div>`}).join('')||'<p class="small muted" style="margin:6px">Vazio</p>'}${k==='aprovado'&&nFim?`<button type="button" class="btn g s" data-vf style="width:100%;margin-top:6px" title="Orçamentos com o pedido já Pronto ou Entregue">${orcVerFim?'Ocultar':'Mostrar'} ${qtdTxt(nFim,'pronto ou entregue','prontos ou entregues')}</button>`:''}</div>`}).join('')}</div>`;
-    box.querySelector('[data-vf]')?.addEventListener('click',()=>{orcVerFim=!orcVerFim;orcKanban(box,os)});
+        <div class="mv"><button data-m="-1" ${ix===0?'disabled':''} aria-label="Etapa anterior">‹</button><button data-ed="1">Abrir</button><button data-m="1" ${ix===FUNIL.length-1?'disabled':''} aria-label="Próxima etapa">›</button></div></div>`}).join('')||'<p class="small muted" style="margin:6px">Vazio</p>'}</div>`}).join('')}</div>`;
+    box.querySelector('[data-vf]')?.addEventListener('click',ev=>{ev.preventDefault();ev.stopPropagation();orcVerFim=!orcVerFim;orcKanban(box,os)});
     box.querySelectorAll('.tk').forEach(c=>{
       c.ondragstart=ev=>ev.dataTransfer.setData('text/plain',c.dataset.id);
       c.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const o=byId('orcamentos',c.dataset.id);const i=FUNIL.findIndex(f=>f[0]===(o.status||'rascunho'))+Number(b.dataset.m);if(FUNIL[i])moverOrc(o,FUNIL[i][0])});
