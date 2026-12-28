@@ -550,10 +550,17 @@ function cliNomes(o){const pj=o.tipo==='pj';const r={...o};if(r.nome!=null)r.nom
 async function save(c,obj){
   const o=c==='clientes'?cliNomes(obj):{...obj};const id=o.id;delete o.id;o.atualizadoEm=Date.now();if(!o.criadoEm)o.criadoEm=o.atualizadoEm;
   if(c==='pedidos'&&!id&&!o.numero)o.numero=proxNumPed();
+  // nº do orçamento: dado na hora de gravar (não ao abrir a tela) e nunca trocado depois por uma tela aberta (Filipe 2026-12-28, dois #333)
+  if(c==='orcamentos'){const mx=Math.max(0,...S.orcamentos.filter(x=>x.id!==id).map(x=>Number(x.numero)||0));const cur=id&&byId('orcamentos',id);
+    if(cur&&cur.numero&&!o.renumerar)o.numero=cur.numero;else if(!id&&!(Number(o.numero)>mx))o.numero=mx+1;delete o.renumerar}
   if(mem||!db){const i=id||('m'+Math.random().toString(36).slice(2));const a=S[c];const k=a.findIndex(x=>x.id===i);const r={...o,id:i};k<0?a.push(r):a[k]=r;refresh();return i}
-  try{if(id){await db.doc(c+'/'+id).set(o);return id}const ref=await db.collection(c).add(o);return ref.id}
+  try{if(id){await db.doc(c+'/'+id).set(o);return id}const ref=await db.collection(c).add(o);if(c==='orcamentos')setTimeout(()=>confereNumOrc(ref.id),2500);return ref.id}
   catch(e){toast(e.code==='quota_exceeded'?'Limite do banco atingido: apague registros antigos.':'Não foi possível salvar ('+(e.code||'erro')+').');throw e}
 }
+// dois aparelhos gravando ao mesmo tempo: o orçamento mais novo ganha o próximo número livre
+const numOrcDup=o=>S.orcamentos.find(x=>x.id!==o.id&&Number(x.numero)===Number(o.numero)&&((x.criadoEm||0)<(o.criadoEm||0)||((x.criadoEm||0)===(o.criadoEm||0)&&x.id<o.id)));
+async function renumeraOrc(o){const n=Math.max(0,...S.orcamentos.map(x=>Number(x.numero)||0))+1;await save('orcamentos',{...o,numero:n,renumerar:true,numeroAntigo:o.numero});return n}
+async function confereNumOrc(id){const o=byId('orcamentos',id);if(!o||!numOrcDup(o))return;try{const n=await renumeraOrc(o);toast('Outro orçamento já tinha o #'+o.numero+'. Este passou a ser o #'+n+'.')}catch{}}
 async function del(c,id){
   if(mem||!db){S[c]=S[c].filter(x=>x.id!==id);refresh();return}
   try{await db.doc(c+'/'+id).delete()}catch(e){toast('Não foi possível apagar.');throw e}
@@ -1685,6 +1692,9 @@ VIEWS.relatorios={
    A cada versão que vai para a produção, acrescente um item NO TOPO (id = data + letra).
    tipo: 'novo' | 'melhoria' | 'correcao'; admin:true = só aparece para o administrador. */
 const NOVIDADES=[
+  {id:'2026-12-28c',dia:'2026-12-28',titulo:'Orçamentos sem número repetido',itens:[
+    ['correcao','Dois orçamentos criados ao mesmo tempo podiam ficar com o mesmo número. Agora o número é dado na hora de salvar, e se mesmo assim repetir, o mais novo ganha o próximo número.'],
+    ['novo','Encomendas mostra no topo os orçamentos que já estão com número repetido, com o botão "Dar número novo".']]},
   {id:'2026-12-28c',dia:'2026-12-28',titulo:'Agenda chama quem comprou na campanha',itens:[
     ['novo','Catálogos ganharam a opção "Catálogo de campanha", com a data de Encomendas até.'],
     ['novo','Quando a campanha termina, a Agenda do Funil de vendas sugere chamar de novo cada cliente que comprou por ela. Se já houver outra campanha no ar, a mensagem oferece o catálogo novo (com o link do PDF).']]},
@@ -3783,7 +3793,7 @@ VIEWS.orcamentos={
   shell:()=>`<div class="bar"><div class="grow"><h1>Encomendas</h1><p class="sub" style="margin:0">Todos os orçamentos e encomendas em lista. O quadro com as etapas fica no Funil de vendas.</p></div><button class="btn g" id="on"><svg class="i"><use href="#i-plus"/></svg>Novo orçamento</button><button class="btn" id="oen"><svg class="i"><use href="#i-plus"/></svg>Nova encomenda</button></div>
    <div class="grid g4" id="okp" style="margin-bottom:16px"></div>
    <div class="bar"><div class="chips" id="ovw" style="padding:0"></div><input class="grow" id="oq" type="search" placeholder="Buscar por cliente ou número…" value="${esc(orcF.q)}"><select id="os" style="flex:0 1 200px"><option value="">Todas as etapas</option>${Object.entries(STATUS_ORC).map(([k,[n]])=>`<option value="${k}" ${orcF.st===k?'selected':''}>${n}</option>`).join('')}</select></div>
-   <div id="odivp"></div><div id="osinp"></div><div id="ol"></div>`,
+   <div id="odupn"></div><div id="odivp"></div><div id="osinp"></div><div id="ol"></div>`,
   bind(){$('#on').onclick=()=>editOrc({});$('#oen').onclick=novaEncomenda;$('#oq').oninput=e=>{orcF.q=e.target.value;this.fill()};$('#os').onchange=e=>{orcF.st=e.target.value;this.fill()}},
   fill(){
     const q=orcF.q.toLowerCase();const t=today();const lim=addDays(t,-30);const mes=t.slice(0,7);
@@ -3885,7 +3895,14 @@ function divergencias(view){const b=$('#odivp');if(!b)return;const l=itensDifere
      <td style="white-space:nowrap"><button class="btn l s" data-vo="${i}">Vale o orçamento</button> <button class="btn l s" data-vp="${i}">Vale o pedido</button></td></tr>`).join('')}</tbody></table></div></div>`;
   b.querySelectorAll('[data-vo]').forEach(x=>x.onclick=async()=>{x.disabled=true;const {o}=l[+x.dataset.vo];try{await orcParaPed(o);toast('Pedido atualizado com os itens do orçamento')}catch{x.disabled=false}view.fill()});
   b.querySelectorAll('[data-vp]').forEach(x=>x.onclick=async()=>{x.disabled=true;const {o,p}=l[+x.dataset.vp];try{await save('orcamentos',{...o,itens:(p.itens||[]).map(({pronto,...i})=>i)});toast('Orçamento atualizado com os itens do pedido')}catch{x.disabled=false}view.fill()})}
-function sinaisPendentes(view){divergencias(view);const b=$('#osinp');if(!b)return;const l=sinalPendLista();if(!l.length){b.innerHTML='';return}
+function numRepetidos(view){const b=$('#odupn');if(!b)return;const l=S.orcamentos.filter(o=>o.numero&&numOrcDup(o)).sort((a,b)=>(a.numero||0)-(b.numero||0));if(!l.length){b.innerHTML='';return}
+  b.innerHTML=`<div class="card" style="margin-bottom:16px;border:1px solid var(--wa,#f59e0b)"><h2 style="margin:0">${qtdTxt(l.length,'orçamento com número repetido','orçamentos com número repetido')}</h2>
+   <p class="small muted" style="margin:6px 0 10px">Foram criados ao mesmo tempo e ficaram com o mesmo número. O mais novo ganha um número novo; o mais antigo continua igual.</p>
+   <ul class="list">${l.map((o,i)=>{const d=numOrcDup(o);return `<li><span><b>#${esc(o.numero)}</b> ${esc(clienteNome(o))} <span class="small muted">(o #${esc(d.numero)} de ${esc(clienteNome(d))} fica como está)</span></span><button class="btn l s" data-rn="${i}">Dar número novo</button></li>`}).join('')}</ul>
+   ${l.length>1?'<div class="row" style="margin-top:8px"><button class="btn s" id="odupall">Dar número novo a todos</button></div>':''}</div>`;
+  b.querySelectorAll('[data-rn]').forEach(x=>x.onclick=async()=>{x.disabled=true;const o=l[+x.dataset.rn];try{const n=await renumeraOrc(o);toast('Agora é o orçamento #'+n)}catch{x.disabled=false}view.fill()});
+  const al=$('#odupall');if(al)al.onclick=async()=>{al.disabled=true;for(const o of l){const a=byId('orcamentos',o.id);if(a&&numOrcDup(a))try{await renumeraOrc(a)}catch{}}toast('Números corrigidos');view.fill()}}
+function sinaisPendentes(view){numRepetidos(view);divergencias(view);const b=$('#osinp');if(!b)return;const l=sinalPendLista();if(!l.length){b.innerHTML='';return}
   b.innerHTML=`<div class="card" style="margin-bottom:16px;border:1px solid var(--wa,#f59e0b)"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><h2 class="grow" style="margin:0">${qtdTxt(l.length,'encomenda com sinal que não aparece como pago','encomendas com sinal que não aparecem como pagas')}</h2><button class="btn s" id="osall">Sinal recebido em todas</button></div>
    <p class="small muted" style="margin:6px 0 10px">O valor foi colocado no campo Sinal, mas o pedido continuou sem pagamento. Confira e marque as que você já recebeu.</p>
    <div class="scroll"><table class="stack"><thead><tr><th>Encomenda</th><th>Pedido</th><th>Cliente</th><th>Entrega</th><th class="num">Sinal</th><th class="num">Total</th><th></th></tr></thead><tbody>${l.map(({o,p},i)=>`<tr><td><b>#${esc(o.numero)}</b></td><td>Nº ${esc(numPed(p))}</td><td>${esc(clienteNome(o))}</td><td>${esc(fdate(p.entrega||o.evento||''))}</td><td class="num"><b>${brl(o.sinal)}</b></td><td class="num">${brl(p.valor)}</td><td><button class="btn l s" data-sr="${i}">Sinal recebido</button></td></tr>`).join('')}</tbody></table></div></div>`;
