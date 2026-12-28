@@ -1685,7 +1685,7 @@ VIEWS.relatorios={
 const NOVIDADES=[
   {id:'2026-12-28a',dia:'2026-12-28',titulo:'Catálogo novo a partir do PDF',itens:[
     ['novo','Ao criar um catálogo e enviar o PDF (do Canva, por exemplo), o sistema lê os produtos e preços e já deixa tudo marcado.'],
-    ['novo','Produto do PDF que ainda não existe é cadastrado em Produtos quando você salva o catálogo. Antes você confere o nome, o preço e a categoria.']]},
+    ['novo','Produto do PDF que ainda não existe é cadastrado em Produtos quando você salva o catálogo. Ele já vem com a descrição do PDF. Antes você confere o nome, o preço e a categoria.']]},
   {id:'2026-12-24b',dia:'2026-12-24',titulo:'Itens do orçamento e do pedido sempre iguais',itens:[
     ['correcao','Quando uma encomenda aprovada voltava de etapa no Funil, era mudada e aprovada de novo, o pedido continuava com os itens antigos. Agora o pedido é atualizado.'],
     ['novo','Encomendas mostra no topo as encomendas com itens diferentes do pedido, para você escolher qual lista vale.']]},
@@ -4441,15 +4441,19 @@ const tamTxt=n=>n>=1048576?(n/1048576).toFixed(1).replace('.',',')+' MB':Math.ma
    ao salvar o catálogo. PDF só de imagem não tem texto: avisa. */
 const PDFJS='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
 let pdfjsP=null;
-function pdfJs(){return pdfjsP??=new Promise((ok,erro)=>{if(window.pdfjsLib)return ok(window.pdfjsLib);const sc=document.createElement('script');sc.src=PDFJS+'pdf.min.js';
-  sc.onload=async()=>{const L=window.pdfjsLib;if(!L)return erro(new Error('leitor de PDF não carregou'));
-    try{const t=await (await fetch(PDFJS+'pdf.worker.min.js')).text();L.GlobalWorkerOptions.workerSrc=URL.createObjectURL(new Blob([t],{type:'text/javascript'}))}catch{L.GlobalWorkerOptions.workerSrc=PDFJS+'pdf.worker.min.js'}ok(L)};
-  sc.onerror=()=>{pdfjsP=null;erro(new Error('não deu para carregar o leitor de PDF (sem internet?)'))};document.head.appendChild(sc)})}
+// carrega o pdf.js e o "worker" como scripts normais: o worker roda na própria página (window.pdfjsWorker),
+// sem Worker nem blob, que alguns navegadores e o visualizador do Claude bloqueiam
+const pdfScript=src=>new Promise((ok,erro)=>{const sc=document.createElement('script');sc.src=src;sc.onload=ok;sc.onerror=()=>erro(new Error('não deu para carregar o leitor de PDF (sem internet?)'));document.head.appendChild(sc)});
+function pdfJs(){return pdfjsP??=(async()=>{if(!window.pdfjsLib)await pdfScript(PDFJS+'pdf.min.js');if(!window.pdfjsWorker)await pdfScript(PDFJS+'pdf.worker.min.js');
+  const L=window.pdfjsLib;if(!L)throw new Error('leitor de PDF não carregou');L.GlobalWorkerOptions.workerSrc=PDFJS+'pdf.worker.min.js';return L})().catch(e=>{pdfjsP=null;throw e})}
 async function pdfTextos(arq){const L=await pdfJs();const doc=await L.getDocument({data:new Uint8Array(await arq.arrayBuffer())}).promise;const pags=[];
   for(let n=1;n<=Math.min(doc.numPages,60);n++){const pg=await doc.getPage(n);const tc=await pg.getTextContent();
-    pags.push(tc.items.filter(i=>i.str&&i.str.trim()).map(i=>{const t=i.transform;return {s:i.str,x:t[4],y:t[5],w:i.width||0,h:Math.hypot(t[2],t[3])||Math.abs(t[3])||10}}))}
+    pags.push(tc.items.filter(i=>i.str&&i.str.trim()).map(i=>{const t=i.transform;return {s:semEspacoLetras(i.str),x:t[4],y:t[5],w:i.width||0,h:Math.hypot(t[2],t[3])||Math.abs(t[3])||10}}))}
   return pags}
 const PRECO_RE=/(?:R\$\s*)?(\d{1,3}(?:\.\d{3})+|\d{1,5}),(\d{2})(?!\d)|R\$\s*(\d{1,5})(?![\d,])/;
+// texto com letras espaçadas do Canva ("C R E M E" → "CREME")
+const semEspacoLetras=t=>/^\s*(?:\S\s)+\S{1,2}\s*$/.test(t)?t.replace(/\s+/g,''):t;
+const fraseCaixa=t=>t&&t===t.toUpperCase()&&/\p{L}{3}/u.test(t)?t.charAt(0)+t.slice(1).toLowerCase():t;
 const letras=t=>(String(t).match(/\p{L}/gu)||[]).length;
 const limpaNomePdf=t=>String(t).replace(/R\$\s*[\d.,]+/g,'').replace(/(?:^|\s)\d{1,5},\d{2}(?!\d)/g,' ').replace(/[.·…_\-–—:|]{2,}/g,' ').replace(/\s+[-–—:|]\s*$/,'').replace(/\s+/g,' ').trim().replace(/^[-–—•·*:|]+\s*|\s*[-–—•·*:|]+$/g,'');
 function itensDoPdf(pags){const out=[];const vistos=new Set();
@@ -4457,7 +4461,7 @@ function itensDoPdf(pags){const out=[];const vistos=new Set();
     // junta pedaços da mesma linha que estão encostados (o Canva às vezes separa letra por letra)
     const ord=[...its].sort((a,b)=>Math.abs(a.y-b.y)<Math.min(a.h,b.h)*0.4?a.x-b.x:b.y-a.y);const ch=[];
     for(const i of ord){const u=ch[ch.length-1];const gap=u?i.x-(u.x+u.w):0;
-      if(u&&Math.abs(u.y-i.y)<Math.min(u.h,i.h)*0.4&&gap<Math.max(u.h,i.h)*1.2&&gap>-Math.max(u.h,i.h)){u.s+=(gap>i.h*0.15&&!/\s$/.test(u.s)&&!/^\s/.test(i.s)?' ':'')+i.s;u.w=Math.max(u.w,i.x+i.w-u.x);u.h=Math.max(u.h,i.h)}
+      if(u&&Math.abs(u.y-i.y)<Math.min(u.h,i.h)*0.4&&Math.max(u.h,i.h)<Math.min(u.h,i.h)*1.6&&gap<Math.max(u.h,i.h)*1.2&&gap>-Math.max(u.h,i.h)){u.s+=(gap>i.h*0.15&&!/\s$/.test(u.s)&&!/^\s/.test(i.s)?' ':'')+i.s;u.w=Math.max(u.w,i.x+i.w-u.x);u.h=Math.max(u.h,i.h)}
       else ch.push({...i})}
     const usados=new Set();
     for(const c of ch){const m=c.s.match(PRECO_RE);if(!m)continue;
@@ -4466,13 +4470,17 @@ function itensDoPdf(pags){const out=[];const vistos=new Set();
       if(letras(nome)<3){nome='';
         const cand=ch.filter(o=>o!==c&&!usados.has(o)&&!PRECO_RE.test(o.s)&&letras(o.s)>=3&&limpaNomePdf(o.s).length<=70);
         // mesma linha, à esquerda
-        alvo=cand.filter(o=>Math.abs(o.y-c.y)<c.h*0.6&&o.x<c.x).sort((a,b)=>b.x-a.x)[0];
+        alvo=cand.filter(o=>Math.abs(o.y-c.y)<c.h*0.6&&o.x<c.x&&o.h>=c.h*0.6).sort((a,b)=>b.x-a.x)[0];
         if(!alvo){const cx=c.x+c.w/2;
           const acima=cand.filter(o=>o.y>c.y&&o.y-c.y<Math.max(c.h,o.h)*4&&(o.x<c.x+c.w+c.h&&o.x+o.w>c.x-c.h||Math.abs(o.x+o.w/2-cx)<Math.max(o.w,c.w)));
           // o mais perto acima, pulando descrição (letra menor que o preço)
           acima.sort((a,b)=>a.y-b.y);alvo=acima.find(o=>o.h>=c.h*0.9)||acima[0]}
         if(alvo){usados.add(alvo);nome=limpaNomePdf(alvo.s)}}
-      if(letras(nome)<3)continue;nome=nome.slice(0,80);const k=normB(nome);if(vistos.has(k))continue;vistos.add(k);out.push({nome,preco})}}
+      if(letras(nome)<3)continue;nome=nome.slice(0,80);const k=normB(nome);if(vistos.has(k))continue;vistos.add(k);
+      // descrição: linhas de letra menor logo abaixo do nome
+      const base=alvo||c;const desc=[];let y=base.y;
+      for(const o of ch.filter(o=>o!==c&&o!==alvo&&o.y<base.y&&o.h<base.h*0.8&&Math.abs(o.x-base.x)<Math.max(base.h,20)&&!PRECO_RE.test(o.s)).sort((a,b)=>b.y-a.y)){if(y-o.y>Math.max(base.h,o.h*3)||desc.length>=3)break;desc.push(o.s);usados.add(o);y=o.y}
+      out.push({nome,preco,descricao:fraseCaixa(desc.join(' ').replace(/\s+/g,' ').trim()).slice(0,300)})}}
   return out}
 const chavePrd=t=>normB(t).replace(/[^a-z0-9 ]+/g,' ').replace(/\b(de|da|do|das|dos|com|e|c|un|und|unid|unidade|cento|kg|g)\b/g,' ').replace(/\s+/g,' ').trim();
 function achaProduto(nome){const k=chavePrd(nome);if(!k)return null;const ps=S.produtos;
@@ -4511,7 +4519,7 @@ function editCat(c){
       b.innerHTML=`<div class="card" style="margin-top:10px;padding:14px;box-shadow:none;border:1px solid var(--line)"><b>${qtdTxt(imp.length,'produto encontrado no PDF','produtos encontrados no PDF')}</b>
        <p class="small muted" style="margin:4px 0 10px">${ne} já cadastrado(s), ${nn} novo(s). Confira o nome e o preço. Os novos são cadastrados em Produtos quando você salvar o catálogo.</p>
        <div style="margin-bottom:10px;max-width:320px"><label for="gimc">Categoria dos produtos novos</label><input id="gimc" list="gimcl" value="${esc(imp.cat||'')}" placeholder="Ex.: Natal"><datalist id="gimcl">${cats.map(x=>`<option value="${esc(x)}">`).join('')}</datalist></div>
-       <div class="scroll"><table class="stack"><thead><tr><th>No PDF</th><th class="num">Preço</th><th>Produto no sistema</th></tr></thead><tbody>${imp.map((r,i)=>`<tr data-ir="${i}"><td><input data-inm="${i}" value="${esc(r.nome)}" style="width:100%;min-width:0" ${r.alvo===IMPN?'':'disabled'}></td><td class="num"><input data-ipr="${i}" data-rs="1" inputmode="decimal" value="${esc(r.preco.toFixed(2).replace('.',','))}" style="width:110px"></td>
+       <div class="scroll"><table class="stack"><thead><tr><th>No PDF</th><th class="num">Preço</th><th>Produto no sistema</th></tr></thead><tbody>${imp.map((r,i)=>`<tr data-ir="${i}"><td><input data-inm="${i}" value="${esc(r.nome)}" style="width:100%;min-width:0" ${r.alvo===IMPN?'':'disabled'}>${r.descricao?`<div class="small muted" style="margin-top:4px">${esc(r.descricao)}</div>`:''}</td><td class="num"><input data-ipr="${i}" data-rs="1" inputmode="decimal" value="${esc(r.preco.toFixed(2).replace('.',','))}" style="width:110px"></td>
          <td><select data-ial="${i}" style="width:100%;min-width:0"><option value="${IMPN}" ${r.alvo===IMPN?'selected':''}>+ Produto novo (cadastrar)</option><option value="" ${r.alvo===''?'selected':''}>Não colocar no catálogo</option><optgroup label="Já cadastrado">${opsPrd.map(p=>`<option value="${esc(p.id)}" ${r.alvo===p.id?'selected':''}>${esc(p.nome)}</option>`).join('')}</optgroup></select></td></tr>`).join('')}</tbody></table></div></div>`;
       $('#gimc').oninput=e=>imp.cat=e.target.value;
       b.querySelectorAll('[data-inm]').forEach(x=>x.oninput=()=>imp[+x.dataset.inm].nome=x.value);
@@ -4524,7 +4532,7 @@ function editCat(c){
         imp.forEach(r=>{if(r.alvo!==IMPN)marca(r.alvo,r.preco,true)});filtra();impMostra();
         if(!imp.length)$('#gimp').innerHTML=`<p class="small" style="margin:8px 0 0;color:var(--wa,#b45309)">${tem?'Não achei produtos com preço (R$) neste PDF. Marque os produtos na lista abaixo.':'Este PDF não tem texto (as páginas são imagens), então não dá para ler os produtos. No Canva, baixe como "PDF padrão" sem a opção de achatar o PDF, ou marque os produtos na lista abaixo.'}</p>`;
         else toast(qtdTxt(imp.length,'produto encontrado','produtos encontrados'))}
-      catch(e){$('#gimp').innerHTML=`<p class="small" style="margin:8px 0 0;color:var(--wa,#b45309)">Não consegui ler o PDF: ${esc(e.message||'erro')}. Marque os produtos na lista abaixo.</p>`}
+      catch(e){console.error('ler PDF',e);$('#gimp').innerHTML=`<p class="small" style="margin:8px 0 0;color:var(--wa,#b45309)">Não consegui ler o PDF: ${esc(e.message||String(e)||'erro')}. Marque os produtos na lista abaixo.</p>`}
       bt.disabled=false};
     $('#gpfl').onclick=()=>pdfNovo?.arq&&lerPdf(pdfNovo.arq);
     $('#gpf').onchange=e=>{const f=e.target.files?.[0];e.target.value='';if(!f)return;if(!/pdf$/i.test(f.type)&&!/\.pdf$/i.test(f.name)){toast('Escolha um arquivo PDF.');return}
@@ -4543,7 +4551,7 @@ function editCat(c){
       const novos=imp.filter(r=>r.alvo===IMPN&&String(r.nome).trim());
       if(novos.length){$('#gsv').disabled=true;$('#gsv').textContent='Cadastrando produtos…';const ja=new Map();
         try{for(const r of novos){const nm=String(r.nome).trim();const k=normB(nm);const ex=ja.get(k)||S.produtos.find(p=>normB(p.nome)===k)?.id;
-          const pid=ex||await save('produtos',{nome:nm,categoria:String(imp.cat||'').trim(),unidade:'un',preco:num(r.preco),custo:0,estoque:'',minimo:0,ativo:true,descricao:'',origem:'catalogo-pdf'});ja.set(k,pid);
+          const pid=ex||await save('produtos',{nome:nm,categoria:String(imp.cat||'').trim(),unidade:'un',preco:num(r.preco),custo:0,estoque:'',minimo:0,ativo:true,descricao:r.descricao||'',origem:'catalogo-pdf'});ja.set(k,pid);
           if(!itens.some(i=>i.produtoId===pid))itens.push({produtoId:pid,preco:''})}}
         catch(e){$('#gsv').disabled=false;$('#gsv').textContent='Salvar';toast('Não consegui cadastrar os produtos novos: '+(e.message||'tente de novo'));return}}
       const usos={};document.querySelectorAll('#md [data-uso]').forEach(x=>usos[x.dataset.uso]=x.checked);
