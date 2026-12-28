@@ -1700,6 +1700,8 @@ VIEWS.relatorios={
    A cada versão que vai para a produção, acrescente um item NO TOPO (id = data + letra).
    tipo: 'novo' | 'melhoria' | 'correcao'; admin:true = só aparece para o administrador. */
 const NOVIDADES=[
+  {id:'2026-12-28i',dia:'2026-12-28',titulo:'Quadro do Funil sem os pedidos prontos',itens:[
+    ['melhoria','No quadro de orçamentos do Funil de vendas, os aprovados cujo pedido já está Pronto ou Entregue (ou foi cancelado) saem da coluna. O botão no fim da coluna Aprovado mostra de novo. O cartão agora diz Pronto, Entregue ou Em produção.']]},
   {id:'2026-12-28h',dia:'2026-12-28',titulo:'Ordenar a Agenda pelos clientes',itens:[
     ['novo','A Agenda do Funil de vendas ganhou "Ordenar": por data, por quem já comprou (compra mais recente primeiro), pelo maior pedido ou por quem mais compra. Ao ordenar, cada contato mostra quantos pedidos fez e o maior valor.']]},
   {id:'2026-12-28g',dia:'2026-12-28',titulo:'Descartar mensagem da Agenda',itens:[
@@ -3869,10 +3871,15 @@ VIEWS.orcamentos={
   }
 };
 /* Quadro de orçamentos (fica no Funil de vendas) */
-function orcKanban(box,os){const t=today();const lim=addDays(t,-30);
+// Filipe 2026-12-28: orçamento aprovado cujo pedido já está Pronto ou Entregue (ou foi cancelado) sai do quadro; botão na coluna mostra de novo.
+let orcVerFim=false;
+const orcPedEtapa=o=>{if(!o.pedidoId)return '';const p=byId('pedidos',o.pedidoId);if(p)return etapaDe(p);return (S.cancelados||[]).some(c=>c.id===o.pedidoId)?'cancelado':'entregue'};
+const orcFim=o=>['pronto','entregue','cancelado'].includes(orcPedEtapa(o));
+function orcKanban(box,os){const t=today();const lim=addDays(t,-30);let nFim=0;
     box.innerHTML=`<div class="kb">${FUNIL.map(([k,cor],ix)=>{
       let cs=os.filter(o=>(o.status||'rascunho')===k);
       if(k==='aprovado'||k==='recusado')cs=cs.filter(o=>(o.fechadoEm||today())>=lim);
+      if(k==='aprovado'){nFim=cs.filter(orcFim).length;if(!orcVerFim)cs=cs.filter(o=>!orcFim(o))}
       cs.sort((a,b)=>(a.proximoContato||a.evento||'9').localeCompare(b.proximoContato||b.evento||'9'));
       const soma=cs.reduce((s,o)=>s+totalOrc(o),0);
       return `<div class="col" data-s="${k}"><h3><i style="background:${cor}"></i><span>${STATUS_ORC[k][0]}</span><span class="tag no">${cs.length}</span></h3><div class="small muted" style="margin:-6px 4px 10px;font-weight:700">${brl(soma)}</div>${cs.map(o=>{
@@ -3885,8 +3892,9 @@ function orcKanban(box,os){const t=today();const lim=addDays(t,-30);
         ${abertoOrc(o)&&o.proximoContato?`<div class="d ${o.proximoContato<=t?'late':''}"><svg class="i" style="width:13px;height:13px"><use href="#i-relogio"/></svg>${o.proximoContato<t?'Retorno atrasado':o.proximoContato===t?'Retornar hoje':'Retornar '+esc(fdate(o.proximoContato))}</div>`:''}
         ${parado?`<div class="small muted" style="margin-top:4px">Parado há ${parado} dias</div>`:''}
         ${k==='recusado'&&o.motivoPerda?`<div class="small muted" style="margin-top:4px">Motivo: ${esc(o.motivoPerda)}</div>`:''}
-        ${o.pedidoId?'<div style="margin-top:6px"><span class="tag ok">Em produção</span></div>':''}
-        <div class="mv"><button data-m="-1" ${ix===0?'disabled':''} aria-label="Etapa anterior">‹</button><button data-ed="1">Abrir</button><button data-m="1" ${ix===FUNIL.length-1?'disabled':''} aria-label="Próxima etapa">›</button></div></div>`}).join('')||'<p class="small muted" style="margin:6px">Vazio</p>'}</div>`}).join('')}</div>`;
+        ${o.pedidoId?(e=>`<div style="margin-top:6px"><span class="tag ${e==='cancelado'?'no':'ok'}">${e==='pronto'?'Pronto':e==='entregue'?'Entregue':e==='cancelado'?'Pedido cancelado':'Em produção'}</span></div>`)(orcPedEtapa(o)):''}
+        <div class="mv"><button data-m="-1" ${ix===0?'disabled':''} aria-label="Etapa anterior">‹</button><button data-ed="1">Abrir</button><button data-m="1" ${ix===FUNIL.length-1?'disabled':''} aria-label="Próxima etapa">›</button></div></div>`}).join('')||'<p class="small muted" style="margin:6px">Vazio</p>'}${k==='aprovado'&&nFim?`<button type="button" class="btn g s" data-vf style="width:100%;margin-top:6px" title="Orçamentos com o pedido já Pronto ou Entregue">${orcVerFim?'Ocultar':'Mostrar'} ${qtdTxt(nFim,'pronto ou entregue','prontos ou entregues')}</button>`:''}</div>`}).join('')}</div>`;
+    box.querySelector('[data-vf]')?.addEventListener('click',()=>{orcVerFim=!orcVerFim;orcKanban(box,os)});
     box.querySelectorAll('.tk').forEach(c=>{
       c.ondragstart=ev=>ev.dataTransfer.setData('text/plain',c.dataset.id);
       c.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const o=byId('orcamentos',c.dataset.id);const i=FUNIL.findIndex(f=>f[0]===(o.status||'rascunho'))+Number(b.dataset.m);if(FUNIL[i])moverOrc(o,FUNIL[i][0])});
