@@ -529,6 +529,8 @@ function subPed(p){const o=origemDe(p);const cli=p.clienteId||p.clienteNome?clie
   if(o==='ifood'||o==='keeta')return cli;if(o==='encomenda'||o==='loja')return cli?'':'';return ''}
 // nº do orçamento que virou este pedido (Filipe 2026-12-24)
 const orcNumPed=p=>{const o=p&&p.orcamentoId&&byId('orcamentos',p.orcamentoId);return o&&o.numero?String(o.numero):''};
+// cliente que exige nota fiscal (Filipe 2026-12-28): o pedido aparece em Notas fiscais para emitir
+const nfTag=p=>{const c=p?.clienteId&&byId('clientes',p.clienteId);if(!c?.exigeNota)return '';const st=p.nf?.status;return st==='emitida'?'<span class="tag ok" title="Nota fiscal emitida">NF emitida</span>':st==='dispensada'?'':'<span class="tag warn" title="Este cliente exige nota fiscal: emita em Notas fiscais">Emitir NF</span>'};
 const orcTag=p=>{const n=orcNumPed(p);return n?`<span class="tag no" title="Orçamento de origem">Orçamento #${esc(n)}</span>`:''};
 const origemTag=p=>{const o=ORIGENS.find(x=>x[0]===origemDe(p))||ORIGENS[0];return `<span class="tag" style="background:${o[2]};color:${o[3]}">${o[1]}</span>`};
 let kf='';let kv='quadro';try{kv=localStorage.getItem('dg-prod-vista')||'quadro'}catch{}
@@ -1683,6 +1685,9 @@ VIEWS.relatorios={
    A cada versão que vai para a produção, acrescente um item NO TOPO (id = data + letra).
    tipo: 'novo' | 'melhoria' | 'correcao'; admin:true = só aparece para o administrador. */
 const NOVIDADES=[
+  {id:'2026-12-28b',dia:'2026-12-28',titulo:'Nota fiscal só para quem exige',itens:[
+    ['novo','No cadastro do cliente há a opção "Exige nota fiscal". Os pedidos e vendas desse cliente aparecem em Notas fiscais como Falta emitir, e o pedido mostra a etiqueta "Emitir NF".'],
+    ['melhoria','Os pedidos dos outros clientes ficam como "Cliente não exige" e não entram no Falta emitir. Em Notas fiscais > Configurar dá para voltar a controlar todas as vendas.',true]]},
   {id:'2026-12-28a',dia:'2026-12-28',titulo:'Catálogo novo a partir do PDF',itens:[
     ['novo','Ao criar um catálogo e enviar o PDF (do Canva, por exemplo), o sistema lê os produtos e preços e já deixa tudo marcado.'],
     ['novo','Produto do PDF que ainda não existe é cadastrado em Produtos quando você salva o catálogo. Ele já vem com a descrição do PDF. Antes você confere o nome, o preço e a categoria.']]},
@@ -1876,14 +1881,16 @@ function novAuto(){novMarca();if(!meuPerfil()||!novNaoVistas().length)return;
 /* ---------- NOTAS FISCAIS (controle) ---------- */
 const kpiCard=(t,n,sub,ic,c='')=>`<div class="card kpi ${c}"><span class="ki"><svg class="i"><use href="#i-${ic}"/></svg></span><div><div class="t">${t}</div><div class="n">${esc(n)}</div><div class="s">${esc(sub||'no período')}</div></div></div>`;
 const qtdTxt=(n,um,v)=>n+' '+(n===1?um:v);
-const NF_ST={pendente:['Falta emitir','warn'],emitida:['Emitida','ok'],dispensada:['Não precisa','no']};
-const nfCfg=()=>({inicio:'',emissor:'',emissorUrl:'',regime:'',...(EMP.fiscal||{})});
+const NF_ST={pendente:['Falta emitir','warn'],emitida:['Emitida','ok'],dispensada:['Não precisa','no'],naoexige:['Cliente não exige','no']};
+// quem: 'clientes' = só pedidos/vendas de clientes com "Exige nota fiscal" ficam como Falta emitir (padrão desde 2026-12-28); 'todos' = tudo
+const nfCfg=()=>({inicio:'',emissor:'',emissorUrl:'',regime:'',quem:'clientes',...(EMP.fiscal||{})});
+const semNf=st=>st==='dispensada'||st==='naoexige';
 const nf={per:'mes',st:'pendente',org:'',q:''};
 // todos os documentos que podem precisar de nota: vendas (caixa e mesa) e pedidos (sem os que já vieram de uma venda e sem os de mesa)
 function docsFiscais(){const L=[];
   S.vendas.forEach(v=>L.push({col:'vendas',ref:v,id:'v'+v.id,dia:v.dia,origem:v.mesaId||v.origem==='mesa'?'mesa':'loja',titulo:v.mesaNumero?'Mesa '+v.mesaNumero:'Venda no caixa',cli:byId('clientes',v.clienteId),valor:num(v.total),itens:v.itens||[],pag:v.pagamento}));
   S.pedidos.filter(p=>!p.vendaId&&origemDe(p)!=='mesa'&&num(p.valor)>0).forEach(p=>L.push({col:'pedidos',ref:p,id:'p'+p.id,dia:diaPed(p),origem:origemDe(p),titulo:'Pedido Nº '+numPed(p)+' · '+tituloPed(p),cli:byId('clientes',p.clienteId),valor:num(p.valor),itens:p.itens||[],pag:''}));
-  const ini=nfCfg().inicio;return L.filter(d=>!ini||(d.dia||'')>=ini).map(d=>{const n=d.ref.nf||{};return {...d,nf:n,st:n.status||'pendente',tipo:n.tipo||(d.cli?.tipo==='pj'?'NF-e':'NFC-e')}})}
+  const cf=nfCfg(),ini=cf.inicio;return L.filter(d=>!ini||(d.dia||'')>=ini).map(d=>{const n=d.ref.nf||{};return {...d,nf:n,st:n.status||(cf.quem==='todos'||d.cli?.exigeNota?'pendente':'naoexige'),tipo:n.tipo||(d.cli?.tipo==='pj'?'NF-e':'NFC-e')}})}
 function dadosEmissor(d){const c=d.cli;const e=EMP;const L=[`${d.tipo} · ${d.titulo} · ${fdate(d.dia)}`,'',
   'DESTINATÁRIO',c?`${c.tipo==='pj'?(c.razao||c.nome):c.nome}${c.tipo==='pj'?' · CNPJ '+(c.cnpj||'(falta)')+(c.ie?' · IE '+c.ie:''):c.cpf?' · CPF '+c.cpf:' · sem CPF'}`:'Consumidor não identificado',
   ...(c?.endereco?['Endereço: '+c.endereco.replace(/\n/g,', ')]:[]),...(c?.email?['E-mail: '+c.email]:[]),'','ITENS'];
@@ -1894,7 +1901,7 @@ function dadosEmissor(d){const c=d.cli;const e=EMP;const L=[`${d.tipo} · ${d.ti
 function nfModal(d){const n=d.nf;const cfg=nfCfg();const faltaNcm=d.itens.some(i=>!byId('produtos',i.produtoId)?.ncm);
   openModal(`<h2>Nota fiscal · ${esc(d.titulo)}</h2><p class="muted" style="margin-top:-6px">${esc(fdate(d.dia))} · ${esc(d.cli?.nome||'Consumidor')} · <b>${brl(d.valor)}</b></p>
    <div class="fg"><div><label for="nft">Tipo</label><select id="nft">${['NFC-e','NF-e'].map(x=>`<option ${d.tipo===x?'selected':''}>${x}</option>`).join('')}</select></div>
-    <div><label for="nfs">Situação</label><select id="nfs">${Object.entries(NF_ST).map(([k,[l]])=>`<option value="${k}" ${d.st===k?'selected':''}>${l}</option>`).join('')}</select></div>
+    <div><label for="nfs">Situação</label><select id="nfs">${Object.entries(NF_ST).filter(([k])=>k!=='naoexige'||d.st==='naoexige').map(([k,[l]])=>`<option value="${k}" ${d.st===k?'selected':''}>${l}</option>`).join('')}</select></div>
     ${field('nfn','Número',n.numero||'','text','inputmode="numeric"')}${field('nfse','Série',n.serie||'','text','inputmode="numeric"')}${field('nfd','Data de emissão',n.emitidaEm||today(),'date')}</div>
    <div style="margin-top:10px">${field('nfc','Chave de acesso (44 números)',n.chave||'','text','inputmode="numeric" maxlength="60"')}</div>
    <div style="margin-top:10px">${field('nfl','Link do PDF / DANFE (opcional)',n.link||'','url','placeholder="https://"')}</div>
@@ -1907,23 +1914,24 @@ function nfModal(d){const n=d.nf;const cfg=nfCfg();const faltaNcm=d.itens.some(i
     ['nfn','nfc'].forEach(i=>$('#'+i).addEventListener('input',()=>{if(val(i)&&$('#nfs').value==='pendente')$('#nfs').value='emitida',mw()}));
     $('#nfcp').onclick=()=>copiar(dadosEmissor({...d,tipo:$('#nft').value}));$('#nfx').onclick=closeModal;
     $('#nfsv').onclick=async()=>{const ch=val('nfc').replace(/\D/g,'');if(ch&&ch.length!==44){toast('A chave de acesso tem 44 números (tem '+ch.length+').');return}
-      const st=$('#nfs').value;const o={status:st,tipo:$('#nft').value,numero:val('nfn'),serie:val('nfse'),chave:ch,link:val('nfl'),emitidaEm:st==='emitida'?(val('nfd')||today()):'',motivo:st==='dispensada'?val('nfm'):''};
+      const st0=$('#nfs').value;const st=st0==='naoexige'?'':st0;const o={status:st,tipo:$('#nft').value,numero:val('nfn'),serie:val('nfse'),chave:ch,link:val('nfl'),emitidaEm:st==='emitida'?(val('nfd')||today()):'',motivo:st==='dispensada'?val('nfm'):''};
       await save(d.col,{...d.ref,nf:o});closeModal();toast('Nota atualizada')};
   })}
 function nfConfig(){const c=nfCfg();openModal(`<h2>Configurar notas fiscais</h2>
    <div class="fg">${field('nci','Controlar a partir de',c.inicio||today(),'date')}<div><label for="ncr">Regime tributário</label><select id="ncr">${['','MEI','Simples Nacional','Simples Nacional (IBS/CBS por fora)','Lucro Presumido','Lucro Real'].map(x=>`<option ${c.regime===x?'selected':''} value="${x}">${x||'Não informado'}</option>`).join('')}</select></div>
+   <div><label for="ncq">O que precisa de nota</label><select id="ncq"><option value="clientes" ${c.quem!=='todos'?'selected':''}>Só clientes que exigem nota</option><option value="todos" ${c.quem==='todos'?'selected':''}>Todas as vendas e pedidos</option></select></div>
    ${field('nce','Emissor que você usa',c.emissor||'','text','placeholder="Ex.: Focus NFe, NFE.io, Sebrae"')}${field('ncu','Link do painel do emissor',c.emissorUrl||'','url','placeholder="https://"')}</div>
-   <p class="small muted">Pedidos e vendas antes da data acima não aparecem como "falta emitir". ${c.regime==='MEI'?'':'Se for MEI, em geral a venda para pessoa física não exige nota: confirme com o contador.'}</p>
+   <p class="small muted">"Só clientes que exigem nota": marque "Exige nota fiscal" no cadastro do cliente; os pedidos e vendas dele aparecem como Falta emitir e os outros como Cliente não exige. Pedidos e vendas antes da data acima não aparecem como "falta emitir". ${c.regime==='MEI'?'':'Se for MEI, em geral a venda para pessoa física não exige nota: confirme com o contador.'}</p>
    <div class="acts"><button class="btn g" id="ncx">Cancelar</button><button class="btn" id="ncs">Salvar</button></div>`,()=>{
-    $('#ncx').onclick=closeModal;$('#ncs').onclick=async()=>{const u=val('ncu');try{await salvaEmpresa({...EMP,fiscal:{inicio:val('nci'),regime:$('#ncr').value,emissor:val('nce'),emissorUrl:/^https?:\/\//.test(u)?u:(u?'https://'+u:'')}});closeModal();refresh();toast('Configuração salva')}catch{}}})}
+    $('#ncx').onclick=closeModal;$('#ncs').onclick=async()=>{const u=val('ncu');try{await salvaEmpresa({...EMP,fiscal:{inicio:val('nci'),quem:$('#ncq').value,regime:$('#ncr').value,emissor:val('nce'),emissorUrl:/^https?:\/\//.test(u)?u:(u?'https://'+u:'')}});closeModal();refresh();toast('Configuração salva')}catch{}}})}
 async function pdfNotas(l,de,ate){if(!pdfOk())return;const P=novoPdf('Notas fiscais',[de===ate?fdate(de):fdate(de)+' a '+fdate(ate),'Gerado em '+fdate(today())]);
   const sm=f=>l.filter(f).reduce((s,d)=>s+d.valor,0);
-  P.h2('Resumo');P.kv([['Emitidas',brl(sm(d=>d.st==='emitida'))+' · '+l.filter(d=>d.st==='emitida').length],['Falta emitir',brl(sm(d=>d.st==='pendente'))+' · '+l.filter(d=>d.st==='pendente').length],['Não precisa',brl(sm(d=>d.st==='dispensada'))+' · '+l.filter(d=>d.st==='dispensada').length],['Total do período',brl(sm(()=>true))]]);P.y+=3;
+  P.h2('Resumo');P.kv([['Emitidas',brl(sm(d=>d.st==='emitida'))+' · '+l.filter(d=>d.st==='emitida').length],['Falta emitir',brl(sm(d=>d.st==='pendente'))+' · '+l.filter(d=>d.st==='pendente').length],['Não precisa',brl(sm(d=>semNf(d.st)))+' · '+l.filter(d=>semNf(d.st)).length],['Total do período',brl(sm(()=>true))]]);P.y+=3;
   P.h2('Por origem');P.tabela([{t:'Origem',w:.4},{t:'Emitidas',w:.3,a:'r'},{t:'Total',w:.3,a:'r'}],ORIGENS.map(([k,n])=>[n,brl(sm(d=>d.origem===k&&d.st==='emitida')),brl(sm(d=>d.origem===k))]).filter(r=>r[2]!==brl(0)));
   P.h2('Documentos');P.tabela([{t:'Data',w:.12},{t:'Origem / pedido',w:.34},{t:'Tipo',w:.1},{t:'Número',w:.14},{t:'Situação',w:.14},{t:'Valor',w:.16,a:'r'}],l.map(d=>[fdate(d.dia),d.titulo,d.tipo,d.nf.numero||'',NF_ST[d.st][0],brl(d.valor)]));
   await P.fim('notas-fiscais-'+de+'-a-'+ate+'.pdf')}
 VIEWS.notas={
-  shell:()=>`<div class="bar"><div class="grow"><h1>Notas fiscais</h1><p class="sub" style="margin:0">Controle de nota para vendas, mesas, encomendas, iFood e Keeta.</p></div><button class="btn g" id="nfcf">Configurar</button><button class="btn g pdfb" id="nfpdf"><svg class="i"><use href="#i-pdf"/></svg>Relatório para o contador</button></div>`+nfTabs('notas')+`
+  shell:()=>`<div class="bar"><div class="grow"><h1>Notas fiscais</h1><p class="sub" style="margin:0">${nfCfg().quem==='todos'?'Controle de nota para vendas, mesas, encomendas, iFood e Keeta.':'Pedidos e vendas dos clientes que exigem nota fiscal (marcado no cadastro do cliente).'}</p></div><button class="btn g" id="nfcf">Configurar</button><button class="btn g pdfb" id="nfpdf"><svg class="i"><use href="#i-pdf"/></svg>Relatório para o contador</button></div>`+nfTabs('notas')+`
    <div class="grid g4" id="nfk" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr))"></div>
    <div class="fbar" style="margin-top:16px"><select id="nfp" aria-label="Período">${PERIODOS.map(([k,n])=>`<option value="${k}" ${nf.per===k?'selected':''}>${n}</option>`).join('')}</select>
     <select id="nfst" aria-label="Situação"><option value="">Todas as situações</option>${Object.entries(NF_ST).map(([k,[l]])=>`<option value="${k}" ${nf.st===k?'selected':''}>${l}</option>`).join('')}</select>
@@ -1932,15 +1940,15 @@ VIEWS.notas={
   bind(){$('#nfcf').onclick=nfConfig;$('#nfp').onchange=e=>{nf.per=e.target.value;this.fill()};$('#nfst').onchange=e=>{nf.st=e.target.value;this.fill()};$('#nfo').onchange=e=>{nf.org=e.target.value;this.fill()};$('#nfq').oninput=e=>{nf.q=e.target.value;this.fill()};
     $('#nfpdf').onclick=()=>{const [de,ate]=periodo(nf.per);pdfNotas(docsFiscais().filter(d=>d.dia>=de&&d.dia<=ate).sort((a,b)=>a.dia.localeCompare(b.dia)),de,ate)}},
   fill(){const all=docsFiscais();const [de,ate]=periodo(nf.per);const per=all.filter(d=>d.dia>=de&&d.dia<=ate);const pend=all.filter(d=>d.st==='pendente');
-    const sm=l=>l.reduce((s,d)=>s+d.valor,0);const emi=per.filter(d=>d.st==='emitida');const cob=sm(per.filter(d=>d.st!=='dispensada'));
+    const sm=l=>l.reduce((s,d)=>s+d.valor,0);const emi=per.filter(d=>d.st==='emitida');const cob=sm(per.filter(d=>!semNf(d.st)));
     $('#nfk').innerHTML=kpiCard('Falta emitir (todas)',brl(sm(pend)),qtdTxt(pend.length,'documento','documentos'),'alerta',pend.length?'hot':'')+kpiCard('Emitidas no período',brl(sm(emi)),qtdTxt(emi.length,'nota','notas'),'check')
-      +kpiCard('Não precisa no período',brl(sm(per.filter(d=>d.st==='dispensada'))),qtdTxt(per.filter(d=>d.st==='dispensada').length,'documento','documentos'),'nota')+kpiCard('Faturamento com nota',cob?Math.round(sm(emi)/cob*100)+'%':'—',cob?'de '+brl(cob):'sem vendas no período','tend');
+      +kpiCard('Não precisa no período',brl(sm(per.filter(d=>semNf(d.st)))),qtdTxt(per.filter(d=>semNf(d.st)).length,'documento','documentos'),'nota')+kpiCard('Faturamento com nota',cob?Math.round(sm(emi)/cob*100)+'%':'—',cob?'de '+brl(cob):'sem vendas no período','tend');
     const q=nf.q.toLowerCase();const l=(nf.st==='pendente'?all:per).filter(d=>(!nf.st||d.st===nf.st)&&(!nf.org||d.origem===nf.org)&&(!q||[d.titulo,d.cli?.nome,d.nf.numero,d.ref.codigo].join(' ').toLowerCase().includes(q))).sort((a,b)=>(b.dia||'').localeCompare(a.dia||''));
     const cfg=nfCfg();
     $('#nfl2').innerHTML=(!cfg.inicio?`<div class="alb" style="cursor:default"><svg class="i"><use href="#i-alerta"/></svg><span>Toque em <b>Configurar</b> para escolher a partir de quando controlar as notas e o emissor que você usa.</span></div>`:'')+
      (l.length?`<div class="scroll"><table class="stack"><thead><tr><th>Data</th><th>Origem</th><th>Pedido / venda</th><th>Cliente</th><th class="num">Valor</th><th>Nota</th><th class="num"></th></tr></thead><tbody>${l.slice(0,200).map(d=>`<tr data-id="${esc(d.id)}"><td>${esc(fdate(d.dia))}</td><td>${origemTag({origem:d.origem})}</td><td>${esc(d.titulo)}</td><td>${esc(d.cli?.nome||'Consumidor')}${d.cli?.tipo==='pj'?' <span class="tag no">PJ</span>':''}</td><td class="num">${brl(d.valor)}</td>
       <td><span class="tag ${NF_ST[d.st][1]}">${NF_ST[d.st][0]}</span> <span class="small muted">${esc(d.tipo)}${d.nf.numero?' nº '+esc(d.nf.numero):''}</span></td><td class="num" style="white-space:nowrap"><button class="btn l s" data-cp>Copiar dados</button> <button class="btn ${d.st==='pendente'?'':'l'} s" data-nf>${d.st==='pendente'?'Registrar nota':'Abrir'}</button></td></tr>`).join('')}</tbody></table></div>${l.length>200?'<p class="small muted">Mostrando 200 de '+l.length+'. Use os filtros.</p>':''}`
-      :`<div class="empty"><b>${nf.st==='pendente'?'Nenhuma nota pendente':'Nada neste filtro'}</b>${nf.st==='pendente'?'Tudo em dia.':'Mude o período ou a situação.'}</div>`);
+      :`<div class="empty"><b>${nf.st==='pendente'?'Nenhuma nota pendente':'Nada neste filtro'}</b>${nf.st==='pendente'?(cfg.quem==='todos'?'Tudo em dia.':'Tudo em dia. Aqui aparecem os pedidos e vendas dos clientes marcados com "Exige nota fiscal" no cadastro.'):'Mude o período ou a situação.'}</div>`);
     const doc=el=>l.find(d=>d.id===el.closest('tr').dataset.id);
     $('#nfl2').querySelectorAll('[data-nf]').forEach(b=>b.onclick=()=>nfModal(doc(b)));$('#nfl2').querySelectorAll('[data-cp]').forEach(b=>b.onclick=()=>copiar(dadosEmissor(doc(b))));
   }
@@ -3326,7 +3334,7 @@ VIEWS.pedidos={
     const dl=(porDia[pdv.dia]||[]).sort((a,b)=>(a.hora||'99').localeCompare(b.hora||'99'));const POR=4;const np=Math.max(1,Math.ceil(dl.length/POR));pdv.pg=Math.min(pdv.pg,np-1);
     const dataLonga=new Date(pdv.dia+'T12:00').toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'});
     $('#pddia').innerHTML=`<div class="bar" style="align-items:flex-start;margin-bottom:12px"><div class="grow"><h2 style="margin:0">Pedidos do dia</h2><span class="small muted">${esc(dataLonga)}</span></div><div class="tdia"><small>Total do dia</small><b>${brl(dl.reduce((s,p)=>s+num(p.valor),0))}</b></div></div>
-     ${dl.length?dl.slice(pdv.pg*POR,pdv.pg*POR+POR).map(p=>{const tel=byId('clientes',p.clienteId)?.telefone;return `<div class="pdi" data-id="${esc(p.id)}"><div class="l1"><span class="nro">#${esc(numPed(p))}</span><b>${esc(tituloPed(p))}</b>${origemTag(p)}${orcTag(p)}${impTag(p)}<span class="grow"></span><b>${p.valor?brl(p.valor):''}</b></div>
+     ${dl.length?dl.slice(pdv.pg*POR,pdv.pg*POR+POR).map(p=>{const tel=byId('clientes',p.clienteId)?.telefone;return `<div class="pdi" data-id="${esc(p.id)}"><div class="l1"><span class="nro">#${esc(numPed(p))}</span><b>${esc(tituloPed(p))}</b>${origemTag(p)}${orcTag(p)}${nfTag(p)}${impTag(p)}<span class="grow"></span><b>${p.valor?brl(p.valor):''}</b></div>
        <div class="small muted" style="margin-top:2px">${p.hora?'Horário: '+esc(p.hora):'Sem horário'}${subPed(p)?' · '+esc(subPed(p)):''}${p.tipoEntrega?' · '+(p.tipoEntrega==='entrega'?'Entrega'+(entregadorNome(p)?' ('+esc(entregadorNome(p))+')':''):'Retirada'):''}${diaPed(p)<t&&!pedEntregue(p)?' · <span style="color:var(--warn);font-weight:800">Atrasado</span>':''}</div>
        <div class="l3"><label style="display:flex;gap:8px;align-items:center;margin:0;color:var(--ink);font-weight:600"><input type="checkbox" class="ck" data-en ${pedEntregue(p)?'checked':''}>Entregue</label><span class="grow"></span>
         <span class="tag ${pedPago(p)?'ok':'warn'}">${pedPago(p)?'Pago':num(p.pago)>0?'Falta '+brl(num(p.valor)-num(p.pago)):'A pagar'}</span><input type="checkbox" class="ck" data-pg ${pedPago(p)?'checked':''} aria-label="Pago"><button class="ic-b" data-xp aria-expanded="${pdv.abre===p.id}" aria-label="Detalhes">${pdv.abre===p.id?'▴':'▾'}</button></div>
@@ -3623,7 +3631,7 @@ function itensEditor(itens,op={}){
 function verPedido(p){if(!p)return;const ig=integ(p);const cli=p.clienteId||p.clienteNome?clienteNome(p):'';const tel=byId('clientes',p.clienteId)?.telefone||p.contatoTel||'';
   const lin=(r,v)=>v?`<div style="display:flex;gap:12px;padding:7px 0;border-bottom:1px solid var(--line)"><span class="muted" style="min-width:110px">${r}</span><b style="flex:1;font-weight:600">${v}</b></div>`:'';
   const ent=p.tipoEntrega==='entrega'?'Entrega'+(p.bairro?' · '+esc(p.bairro):'')+(p.enderecoEntrega?'<br><span class="small muted">'+esc(p.enderecoEntrega)+'</span>':'')+(entregadorNome(p)?'<br><span class="small muted">Entregador: '+esc(entregadorNome(p))+'</span>':''):p.tipoEntrega==='retirada'?'Retirada na loja':'';
-  openModal(`<h2 style="margin-bottom:6px">Pedido Nº ${esc(numPed(p))} · ${esc(tituloPed(p))}</h2><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:12px">${origemTag(p)}${orcTag(p)}<span class="tag no">${esc((ETAPAS.find(e=>e[0]===etapaDe(p))||ETAPAS[0])[1])}</span>${integTag(p)}</div>
+  openModal(`<h2 style="margin-bottom:6px">Pedido Nº ${esc(numPed(p))} · ${esc(tituloPed(p))}</h2><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:12px">${origemTag(p)}${orcTag(p)}${nfTag(p)}<span class="tag no">${esc((ETAPAS.find(e=>e[0]===etapaDe(p))||ETAPAS[0])[1])}</span>${integTag(p)}</div>
    ${ig?integPainel(p):''}
    ${itensProntosOn(p)?`<div class="card" id="qip" data-id="${esc(p.id)}" style="margin:0 0 14px;padding:12px 14px"></div>`:(p.itens||[]).length?`<div class="card" style="margin:0 0 14px;padding:12px 14px"><b style="display:block;margin-bottom:6px">Itens</b>${p.itens.map(i=>`<div style="padding:3px 0">${esc(fmtQ(i.qtd))}× ${esc(i.nome||'Item')}</div>`).join('')}</div>`:''}
    <div>${lin('Entrega',p.entrega?(p.entrega===today()?'Hoje':esc(fdate(p.entrega)))+(p.hora?' às '+esc(p.hora):''):'')}${lin('Cliente',cli?esc(cli)+(tel?' · '+esc(tel):''):'')}${lin('Como recebe',ent)}${lin('Observações',p.obs?esc(p.obs).replace(/\n/g,'<br>'):'')}</div>
@@ -3964,7 +3972,7 @@ VIEWS.clientes={
     $('#cn2').textContent=S.clientes.length+' cadastrados';
     const q=cliQ.toLowerCase();const cs=S.clientes.filter(c=>(!cliT||(c.tipo||'pf')===cliT)&&(!q||[c.nome,c.telefone,c.email,c.razao,c.cnpj,c.cpf].join(' ').toLowerCase().includes(q))).sort((a,b)=>a.nome.localeCompare(b.nome));
     const gasto=id=>S.vendas.filter(v=>v.clienteId===id).reduce((s,v)=>s+num(v.total),0)+S.orcamentos.filter(o=>o.clienteId===id&&o.status==='aprovado').reduce((s,o)=>s+totalOrc(o),0);
-    $('#cl2').innerHTML=cs.length?`<div class="scroll"><table class="stack"><thead><tr><th>Nome</th><th>Telefone</th><th>Aniversário</th>${veTotais()?'<th class="num">Total comprado</th>':''}<th class="num">Marcado</th><th></th></tr></thead><tbody>${cs.map(c=>`<tr class="click" data-id="${esc(c.id)}"><td><b>${esc(c.nome)}</b>${c.tipo==='pj'?' <span class="tag no">PJ</span>':''}${c.tipo==='pj'&&c.cnpj?'<br><span class="small muted">CNPJ '+esc(c.cnpj)+'</span>':''}${c.email?'<br><span class="small muted">'+esc(c.email)+'</span>':''}</td><td>${esc(c.telefone)}</td><td>${c.aniversario?esc(c.aniversario.slice(8)+'/'+c.aniversario.slice(5,7)):''}</td>${veTotais()?`<td class="num">${brl(gasto(c.id))}</td>`:''}<td class="num">${emAberto(c.id)?`<span class="tag warn">${brl(emAberto(c.id))}</span>`:c.permiteMarcar?'<span class="small muted">Pode marcar</span>':''}</td><td>${waIco(c.telefone,ola(c.nome))}</td></tr>`).join('')}</tbody></table></div>`
+    $('#cl2').innerHTML=cs.length?`<div class="scroll"><table class="stack"><thead><tr><th>Nome</th><th>Telefone</th><th>Aniversário</th>${veTotais()?'<th class="num">Total comprado</th>':''}<th class="num">Marcado</th><th></th></tr></thead><tbody>${cs.map(c=>`<tr class="click" data-id="${esc(c.id)}"><td><b>${esc(c.nome)}</b>${c.tipo==='pj'?' <span class="tag no">PJ</span>':''}${c.exigeNota?' <span class="tag warn" title="Exige nota fiscal">NF</span>':''}${c.tipo==='pj'&&c.cnpj?'<br><span class="small muted">CNPJ '+esc(c.cnpj)+'</span>':''}${c.email?'<br><span class="small muted">'+esc(c.email)+'</span>':''}</td><td>${esc(c.telefone)}</td><td>${c.aniversario?esc(c.aniversario.slice(8)+'/'+c.aniversario.slice(5,7)):''}</td>${veTotais()?`<td class="num">${brl(gasto(c.id))}</td>`:''}<td class="num">${emAberto(c.id)?`<span class="tag warn">${brl(emAberto(c.id))}</span>`:c.permiteMarcar?'<span class="small muted">Pode marcar</span>':''}</td><td>${waIco(c.telefone,ola(c.nome))}</td></tr>`).join('')}</tbody></table></div>`
       :`<div class="empty"><b>${S.clientes.length?'Nenhum cliente encontrado':'Nenhum cliente cadastrado'}</b>Use o botão Novo cliente para começar.</div>`;
     $('#cl2').querySelectorAll('tr[data-id]').forEach(r=>r.onclick=e=>{if(e.target.closest('[data-wa]'))return;editCli(byId('clientes',r.dataset.id))});
   }
@@ -3987,7 +3995,8 @@ function editCli(c,opt){const fechar=opt?opt.close:closeModal;
    <div data-pj ${c.tipo==='pj'?'':'hidden'} style="margin-bottom:12px"><div style="display:flex;align-items:center;gap:10px;margin-bottom:4px"><label style="margin:0" class="grow">Contatos da empresa</label><button class="btn l s bmais" type="button" id="kcta" title="Adicionar contato" aria-label="Adicionar contato">+</button></div><p class="small muted" style="margin:0 0 8px">Pessoas com quem você fala nessa empresa. Na venda ou na encomenda, você escolhe o contato.</p><div class="ctl" id="kctl"></div></div>
    <div style="margin-bottom:12px"><label for="kend">Endereço de entrega</label><textarea id="kend" style="min-height:60px">${esc(c.endereco||'')}</textarea></div>
    <div><label for="ko">Preferências e observações (alergias, sabores favoritos)</label><textarea id="ko">${esc(c.obs||'')}</textarea></div>
-   <div class="card" style="margin-top:14px;padding:14px 16px;box-shadow:none">
+ <div class="card" style="margin-top:14px;padding:14px 16px;box-shadow:none">
+    <label style="display:flex;gap:10px;align-items:center;color:var(--ink);font-size:15px;margin:0 0 12px"><input type="checkbox" id="knf" ${c.exigeNota?'checked':''} style="width:20px;height:20px;min-height:0;accent-color:var(--acc)"><b>Exige nota fiscal</b> <span class="muted small">(os pedidos dele aparecem em Notas fiscais para emitir)</span></label>
     <label style="display:flex;gap:10px;align-items:center;color:var(--ink);font-size:15px;margin:0"><input type="checkbox" id="kpm" ${c.permiteMarcar?'checked':''} style="width:20px;height:20px;min-height:0;accent-color:var(--acc)"><b>Pode deixar compras marcadas</b> <span class="muted small">(paga depois)</span></label>
     <div class="fg" id="kpmf" style="margin-top:10px" ${c.permiteMarcar?'':'hidden'}>${field('klm','Limite (R$, opcional)',c.limiteMarcar?String(c.limiteMarcar).replace('.',','):'','text','inputmode="decimal" placeholder="Sem limite"')}${field('kpz','Prazo para pagar (dias)',c.prazoMarcar??'','number','min="0" placeholder="0"')}</div>
     ${c.id?permResumo('cliente',c.id,'kprm'):''}
@@ -4008,7 +4017,7 @@ function editCli(c,opt){const fechar=opt?opt.close:closeModal;
     if(c.id)$('#kdl').onclick=()=>confirmar('Apagar '+c.nome+'?',()=>del('clientes',c.id));
     $('#ksv').onclick=async()=>{if(!val('kn')){toast('Informe o nome.');$('#kn').focus();return}
       if(opt&&!c.id){const dig=val('kt').replace(/\D/g,'');const ja=dig.length>=8&&S.clientes.find(x=>String(x.telefone||'').replace(/\D/g,'').slice(-8)===dig.slice(-8));if(ja){opt.onSaved(ja.id,ja.nome);fechar();toast('Esse telefone já é de '+ja.nome+'. Selecionei o cadastro existente.');return}}
-      $('#ksv').disabled=true;let sid;try{sid=await save('clientes',{...c,tipo,nome:val('kn'),telefone:val('kt'),email:val('ke'),instagram:igUser(val('kig'))?'@'+igUser(val('kig')):val('kig'),igConversa:igConv(val('kigc'))||val('kigc'),aniversario:tipo==='pf'?val('ka'):'',cpf:tipo==='pf'?val('kd'):'',razao:tipo==='pj'?val('krz'):'',cnpj:tipo==='pj'?val('kcj'):'',ie:tipo==='pj'?val('kie'):'',...(()=>{if(tipo!=='pj')return {responsavel:'',contatos:[]};lerCts();const l=cts.filter(x=>x.nome);return {contatos:l,responsavel:l[0]?.nome||''}})(),endereco:val('kend'),obs:val('ko'),permiteMarcar:$('#kpm').checked,limiteMarcar:$('#kpm').checked?num(val('klm')):'',prazoMarcar:$('#kpm').checked&&val('kpz')!==''?num(val('kpz')):''})}catch(e){$('#ksv').disabled=false;return}if(opt)opt.onSaved(c.id||sid,val('kn'));fechar();toast(opt?'Cliente cadastrado':'Cliente salvo')};
+      $('#ksv').disabled=true;let sid;try{sid=await save('clientes',{...c,tipo,nome:val('kn'),telefone:val('kt'),email:val('ke'),instagram:igUser(val('kig'))?'@'+igUser(val('kig')):val('kig'),igConversa:igConv(val('kigc'))||val('kigc'),aniversario:tipo==='pf'?val('ka'):'',cpf:tipo==='pf'?val('kd'):'',razao:tipo==='pj'?val('krz'):'',cnpj:tipo==='pj'?val('kcj'):'',ie:tipo==='pj'?val('kie'):'',...(()=>{if(tipo!=='pj')return {responsavel:'',contatos:[]};lerCts();const l=cts.filter(x=>x.nome);return {contatos:l,responsavel:l[0]?.nome||''}})(),endereco:val('kend'),obs:val('ko'),permiteMarcar:$('#kpm').checked,exigeNota:$('#knf').checked,limiteMarcar:$('#kpm').checked?num(val('klm')):'',prazoMarcar:$('#kpm').checked&&val('kpz')!==''?num(val('kpz')):''})}catch(e){$('#ksv').disabled=false;return}if(opt)opt.onSaved(c.id||sid,val('kn'));fechar();toast(opt?'Cliente cadastrado':'Cliente salvo')};
   });
 }
 
