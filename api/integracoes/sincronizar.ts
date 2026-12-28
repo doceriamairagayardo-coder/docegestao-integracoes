@@ -15,6 +15,9 @@ async function autorizado(req: Request): Promise<'agendador' | 'dona'> {
   if (!tk) throw new SemPermissao('Sem permissão.');
   const segredo = env('INTEGRACOES_SEGREDO');
   if (segredo && igual(tk, segredo)) return 'agendador';
+  // Não é login (JWT tem 3 partes): é o agendador com um segredo diferente do da Vercel. Não pergunta ao Supabase
+  // (isso só gerava "Token is malformed" a cada 30 s nos logs do Auth).
+  if (tk.split('.').length !== 3) throw new SemPermissao(segredo ? 'O segredo do agendador não confere com INTEGRACOES_SEGREDO da Vercel. Rode de novo o supabase/integracoes_cron.sql com o mesmo valor.' : 'Falta a variável INTEGRACOES_SEGREDO na Vercel.');
   const { data, error } = await db().auth.getUser(tk);
   if (!data?.user) throw new SemPermissao('Entre de novo no sistema e tente outra vez.' + (error?.message ? ` (${error.message})` : ''));
   const { data: u, error: e2 } = await db().from('usuarios').select('dono').eq('id', data.user.id).maybeSingle();
